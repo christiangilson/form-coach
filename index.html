@@ -12,6 +12,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Form Coach</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -147,7 +148,7 @@ video{display:none}
 </style>
 <div class="views">
   <div class="seg" id="viewSeg" role="group" aria-label="View">
-    <button data-v="camera">Camera</button><button data-v="skeleton">Body</button><button data-v="3d">3D</button>
+    <button data-v="camera">Camera</button><button data-v="skeleton">Body</button><button data-v="3d">3D body</button>
   </div>
   <button id="replayBtn" class="outline" style="margin-left:auto" disabled>Replay set</button>
 </div>
@@ -793,7 +794,7 @@ let page = 'home';
 let facing = 'user', stream = null, landmarker = null, running = false, lastT = -1;
 const DEBUG = /debug/.test(location.hash);
 let rep = null, lostAt = 0, cueTimer = 0, liveFault = null, liveRun = 0;
-let yaw = 35, pitch = 12;
+let yaw = 20, pitch = 8;
 let mode = 'live', rSet = null, rT = 0, rPlaying = false, rSpeed = 0.5, rLastWall = 0, rLastMark = -1;
 const MAX_FRAMES = 30 * 60 * 4;
 let cur = null;
@@ -830,6 +831,7 @@ function paintView() {
 viewSeg.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   view = b.dataset.v; if (mode === 'live') store.set('view', view); paintView();
+  if (view === '3d') { loadAvatar(); yaw = 20; pitch = 8; }
   if (mode === 'replay') drawReplay();
 });
 paintView();
@@ -1147,7 +1149,12 @@ function drawFrame(f, A, trail, live, exk, faultNow) {
   if (v === 'camera') { ctx.save(); if (mir) ctx.setTransform(-1, 0, 0, 1, W, 0); ctx.drawImage(vid, 0, 0, W, H); ctx.restore(); }
   else grid(ctx, W, H);
   if (!f.lm) return;
-  if (v === '3d') return draw3D(f, A, s, warn);
+  if (v === '3d') {
+    if (AV.state === 'ready' && f.wl) return drawAvatar(f, A, f.exk || exk);
+    loadAvatar(); draw3D(f, A, s, warn);
+    if (AV.state === 'loading') pill(ctx, 12, 12, 'Loading 3D body…', INK, W, H);
+    return;
+  }
   const P = f.lm.map(p => ({ x: (mir ? 1 - p.x : p.x) * W, y: p.y * H }));
   const ok = i => (f.lm[i].visibility ?? 1) >= .4;
   if (trail.length > 2 && A.ok) {
@@ -1180,6 +1187,113 @@ function drawFrame(f, A, trail, live, exk, faultNow) {
   }
   // live correction drawn on top of the body
   if (faultNow && FAULTS[faultNow]?.ann) FAULTS[faultNow].ann(makeD(ctx, f.lm, mir, W, H, exk, A.side));
+}
+
+
+/* =============== 3D avatar ===============
+   A rigged human model (three.js) posed every frame from the tracked 3D joints:
+   torso orientation from the hip and shoulder lines, then each limb bone rotated to point
+   where the tracked limb points (the same idea as BlazePose GHUM's landmarks → joint rotations). */
+const AV = { state: 'idle' };
+const MODEL_URL = 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/models/gltf/Xbot.glb';
+async function loadAvatar() {
+  if (AV.state !== 'idle') return; AV.state = 'loading';
+  try {
+    const T = AV.T = await import('three');
+    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+    const renderer = AV.renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(1); renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.ACESFilmicToneMapping;
+    const scene = AV.scene = new T.Scene(); scene.background = new T.Color('#0b0f0d');
+    scene.add(new T.HemisphereLight(0xf4f6f0, 0x1a221d, 1.4));
+    const key = new T.DirectionalLight(0xffffff, 2.4); key.position.set(1.5, 3, 2.5); scene.add(key);
+    const rim = new T.DirectionalLight(0xc6ff3d, 1.1); rim.position.set(-2, 2.2, -2.5); scene.add(rim);
+    const floor = new T.Mesh(new T.CircleGeometry(1.6, 48), new T.MeshStandardMaterial({ color: 0x18201d, roughness: 1 }));
+    floor.rotation.x = -Math.PI / 2; scene.add(floor);
+    const grid = new T.GridHelper(3.2, 16, 0x3c5a2a, 0x223028); grid.position.y = .002; scene.add(grid);
+    AV.camera = new T.PerspectiveCamera(32, 1, .05, 60);
+    const gl = await new GLTFLoader().loadAsync(MODEL_URL);
+    const model = AV.model = gl.scene; scene.add(model);
+    const skin = new T.MeshStandardMaterial({ color: 0xd8d2c8, roughness: .5, metalness: .05 });
+    const joint = new T.MeshStandardMaterial({ color: 0x2c3a31, roughness: .6, metalness: .1 });
+    model.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.material = /Joints/.test(o.name) ? joint : skin; } });
+    const B = n => model.getObjectByName('mixamorig' + n);
+    AV.b = {};
+    for (const n of ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightArm', 'RightForeArm', 'RightHand',
+      'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase', 'RightUpLeg', 'RightLeg', 'RightFoot', 'RightToeBase']) AV.b[n] = B(n);
+    AV.rest = {}; for (const [n, b] of Object.entries(AV.b)) AV.rest[n] = b.quaternion.clone();
+    model.updateMatrixWorld(true);
+    AV.restWorld = {}; for (const [n, b] of Object.entries(AV.b)) AV.restWorld[n] = b.getWorldQuaternion(new T.Quaternion());
+    AV.lift = 0;
+    AV.state = 'ready';
+  } catch (e) { console.warn('3D body failed to load', e); AV.state = 'failed'; }
+}
+function avSetWorldQuat(b, q) { const T = AV.T, pq = b.parent.getWorldQuaternion(new T.Quaternion()); b.quaternion.copy(pq.invert().multiply(q)); b.updateMatrixWorld(true); }
+function avBasis(xAxis, up) { // rotation whose +X = xAxis (character's left) and +Y ≈ up
+  const T = AV.T, X = xAxis.clone().normalize(), Z = new T.Vector3().crossVectors(X, up).normalize(), Y = new T.Vector3().crossVectors(Z, X).normalize();
+  return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(X, Y, Z));
+}
+function avAim(name, child, from, to) { // rotate bone so it points from → to (world)
+  const T = AV.T, b = AV.b[name], c = AV.b[child]; if (!b || !c) return;
+  const pb = b.getWorldPosition(new T.Vector3()), pc = c.getWorldPosition(new T.Vector3());
+  const cur = pc.sub(pb).normalize(), tgt = to.clone().sub(from).normalize();
+  if (!isFinite(tgt.x) || tgt.lengthSq() < .5) return;
+  const q = new T.Quaternion().setFromUnitVectors(cur, tgt).multiply(b.getWorldQuaternion(new T.Quaternion()));
+  avSetWorldQuat(b, q);
+}
+function avPose(wl, mir) {
+  const T = AV.T;
+  // MediaPipe world (x right, y down, z away) → model space (x = character's left when facing the camera, y up, z towards camera)
+  const P = wl.map(p => new T.Vector3(mir ? -p.x : p.x, -p.y, -p.z));
+  const L = mir ? { s: 12, e: 14, w: 16, h: 24, k: 26, a: 28, t: 32, ear: 8 } : { s: 11, e: 13, w: 15, h: 23, k: 25, a: 27, t: 31, ear: 7 };
+  const R = mir ? { s: 11, e: 13, w: 15, h: 23, k: 25, a: 27, t: 31, ear: 7 } : { s: 12, e: 14, w: 16, h: 24, k: 26, a: 28, t: 32, ear: 8 };
+  for (const [n, q] of Object.entries(AV.rest)) AV.b[n].quaternion.copy(q);
+  AV.model.position.set(0, 0, 0); AV.model.updateMatrixWorld(true);
+  const hipC = P[L.h].clone().add(P[R.h]).multiplyScalar(.5), shC = P[L.s].clone().add(P[R.s]).multiplyScalar(.5), up = shC.clone().sub(hipC);
+  const qH = avBasis(P[L.h].clone().sub(P[R.h]), up), qC = avBasis(P[L.s].clone().sub(P[R.s]), up);
+  avSetWorldQuat(AV.b.Hips, qH.clone().multiply(AV.restWorld.Hips));
+  avSetWorldQuat(AV.b.Spine, qH.clone().slerp(qC, .33).multiply(AV.restWorld.Spine));
+  avSetWorldQuat(AV.b.Spine1, qH.clone().slerp(qC, .66).multiply(AV.restWorld.Spine1));
+  avSetWorldQuat(AV.b.Spine2, qC.clone().multiply(AV.restWorld.Spine2));
+  const earC = P[L.ear].clone().add(P[R.ear]).multiplyScalar(.5);
+  avAim('Neck', 'Head', shC, earC);
+  for (const [S, J] of [['Left', L], ['Right', R]]) {
+    avAim(S + 'Arm', S + 'ForeArm', P[J.s], P[J.e]);
+    avAim(S + 'ForeArm', S + 'Hand', P[J.e], P[J.w]);
+    avAim(S + 'UpLeg', S + 'Leg', P[J.h], P[J.k]);
+    avAim(S + 'Leg', S + 'Foot', P[J.k], P[J.a]);
+    avAim(S + 'Foot', S + 'ToeBase', P[J.a], P[J.t]);
+  }
+  // stand on the floor (lowest of feet, knees, hands, hips), eased so it doesn't jitter
+  AV.model.updateMatrixWorld(true);
+  let low = Infinity; const v = new T.Vector3();
+  for (const n of ['LeftToeBase', 'RightToeBase', 'LeftFoot', 'RightFoot', 'LeftHand', 'RightHand', 'LeftLeg', 'RightLeg', 'Hips', 'Head']) { AV.b[n].getWorldPosition(v); low = Math.min(low, v.y); }
+  const lift = -low + .03; AV.lift = Math.abs(AV.lift - lift) > .4 ? lift : AV.lift * .8 + lift * .2;
+  AV.model.position.y = AV.lift; AV.model.updateMatrixWorld(true);
+}
+function drawAvatar(f, A, exk) {
+  const T = AV.T, r = AV.renderer;
+  if (r.domElement.width !== W || r.domElement.height !== H) r.setSize(W, H, false);
+  avPose(f.wl, f.mir);
+  const hips = AV.b.Hips.getWorldPosition(new T.Vector3()), tgt = new T.Vector3(0, Math.max(.45, hips.y * .9), 0);
+  const dist = 3.6 * Math.max(1, H / W * .75), cy2 = Math.cos(pitch * Math.PI / 180);
+  AV.camera.aspect = W / H; AV.camera.updateProjectionMatrix();
+  AV.camera.position.set(tgt.x + dist * Math.sin(yaw * Math.PI / 180) * cy2, tgt.y + dist * Math.sin(pitch * Math.PI / 180), tgt.z + dist * Math.cos(yaw * Math.PI / 180) * cy2);
+  AV.camera.lookAt(tgt);
+  r.render(AV.scene, AV.camera);
+  ctx.drawImage(r.domElement, 0, 0, W, H);
+  // joint angle labels at the avatar's joints
+  if (A.ok) {
+    const scr = n => { const p = AV.b[n].getWorldPosition(new T.Vector3()).project(AV.camera); return { x: (p.x + 1) / 2 * W, y: (1 - p.y) / 2 * H }; };
+    const wl = f.wl;
+    for (const sd of A.sides) {
+      const J = SIDE[sd], S = (sd === 'l') !== !!f.mir ? 'Left' : 'Right';
+      for (const [vx, a, c, name] of [['e', 's', 'w', 'Elbow'], ['k', 'h', 'a', 'Knee'], ['h', 's', 'k', 'Hip']]) {
+        const bone = { e: S + 'ForeArm', k: S + 'Leg', h: S + 'UpLeg' }[vx], p = scr(bone);
+        pill(ctx, p.x + 14, p.y - 12, `${name} ${Math.round(ang3(wl[J[a]], wl[J[vx]], wl[J[c]]))}°`, A.active.has(J[vx]) ? GOOD : INK, W, H);
+      }
+    }
+  }
+  pill(ctx, 12, H - 40, 'Drag to turn the body', 'rgba(238,243,239,.8)', W, H);
 }
 
 function draw3D(f, A, s, warn) {
