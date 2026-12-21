@@ -23,7 +23,7 @@
 
 | | During the set | After the set | Over time |
 |---|---|---|---|
-| **See** | Your skeleton, joint angles and bar path, in camera, body or 3D body view | Replay at ¼, ½ or full speed. Jump rep by rep | Your best rep from two periods, overlaid |
+| **See** | You on camera, with the working joints and their angles | Replay at ¼, ½ or full speed. Jump rep by rep | Your best rep from two periods, overlaid |
 | **Hear** | Rep count and short spoken cues | | |
 | **Learn** | Corrections drawn on your body as you go | A coach report: what to fix first, why it matters, how to fix it, and a drill | Better or worse on every measure |
 | **Keep** | | Star a set to keep it as a form example | Every set saved automatically |
@@ -142,6 +142,29 @@ Measured on 450 simulated sets the code was never tuned on. The sets include rea
 
 - These come from different studies, so compare them loosely. This app has not been tested in a lab.
 - Trust changes between your own sets more than any single angle.
+
+---
+
+## Workouts
+
+| Level | How it starts and ends |
+|---|---|
+| **Set** | 3-2-1 once you're in view and still. Saves itself 20 seconds after your last rep |
+| **Exercise** | Tap another exercise to switch |
+| **Workout** | Starts with your first rep. Ends when you tap Finish, or after an hour without a set |
+
+- Every set shows reps, seconds per rep ± SD, depth ± SD, left/right symmetry and form score.
+- Symmetry needs a front-on view. Works for squat, shoulder press and pull-up.
+
+## How steady is the 3D body?
+
+| Version | Shake | Average limb error |
+|---|---|---|
+| Copying tracked points (old) | 2.5° | 6° |
+| Live | 1.1° | 8° (runs 0.2 s behind) |
+| Replay | 0.5° | 5° |
+
+Measured on simulated lifters with `python3 tests/shake.py`.
 
 ---
 

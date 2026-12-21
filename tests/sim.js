@@ -114,7 +114,7 @@
     },
     bench: (B, f) => {
       const J = {}, yb = .25 * B.h, sy = yb + .06 * B.h;
-      for (const [s, sx] of [['L', 1], ['R', -1]]) {
+      for (const [s, sx] of [['L', -1], ['R', 1]]) {
         const sh = V(sx * B.shHalf, sy, 0); J['sh' + s] = sh;
         J['hip' + s] = V(sx * B.hipHalf, yb + .05 * B.h, -B.torso);
         J['kn' + s] = add(J['hip' + s], V(0, .02 * B.h, -B.thigh));
@@ -125,7 +125,7 @@
         J['el' + s] = a.el; J['wr' + s] = a.wr;
       }
       const sc = mul(add(J.shL, J.shR), .5);
-      J.earL = add(sc, V(.045 * B.h, .03 * B.h, .11 * B.h)); J.earR = add(sc, V(-.045 * B.h, .03 * B.h, .11 * B.h)); J.nose = add(sc, V(0, .09 * B.h, .13 * B.h));
+      J.earL = add(sc, V(-.045 * B.h, .03 * B.h, .11 * B.h)); J.earR = add(sc, V(.045 * B.h, .03 * B.h, .11 * B.h)); J.nose = add(sc, V(0, .09 * B.h, .13 * B.h));
       return J;
     },
     pullup: (B, f, o) => {
@@ -278,6 +278,7 @@
     const cam = makeCamera(ex, B, r, opt); opt.walkDir = cam.right;
     const tl = buildTimeline(ex, B, r, opt), track = makeTracker(r, cam, opt);
     const frames = []; let t = 0;
+    const wErr = Array.from({ length: 33 }, () => [0, 0, 0]);
     const dtMs = 1000 / opt.fps;
     let si = 0, segT = 0;
     const total = tl.segs.reduce((a, s) => a + s.dur, 0);
@@ -287,11 +288,19 @@
       const dt = dtMs * uni(r, .8, 1.2);
       const lm = track(J, dt);
       const hc = mul(add(J.hipL, J.hipR), .5);
-      const wl = lm ? Object.entries(IDX).reduce((a, [k, i]) => (a[i] = sub(J[k], hc), a), Array.from({ length: 33 }, () => V(0, 0, 0))).map(p => ({ x: p.x + gauss(r) * .015, y: -p.y + gauss(r) * .015, z: -p.z + gauss(r) * .03 })) : null;
-      frames.push({ t: Math.round(t), lm, wl, lab: tl.segs[si].lab || '' });
+      // 3D points like MediaPipe's world landmarks: hip-centred, lined up with the camera, worst in depth, errors that drift
+      const right = norm(cam.right), away = cross(V(0, 1, 0), right);
+      let wl = null;
+      if (lm) {
+        const raw = Array.from({ length: 33 }, () => V(0, 0, 0)); Object.entries(IDX).forEach(([k, n]) => { raw[n] = sub(J[k], hc); });
+        const keep = Math.exp(-dt / 120), fresh = Math.sqrt(1 - keep * keep);
+        wl = raw.map((p, n) => { const e = wErr[n], g = [gauss(r), gauss(r), gauss(r)]; [.015, .015, .04].forEach((s, a) => { e[a] = e[a] * keep + g[a] * fresh * s * opt.noise; });
+          return { x: dot(p, right) + e[0], y: -p.y + e[1], z: dot(p, away) + e[2] }; });
+      }
+      frames.push({ t: Math.round(t), lm, wl, lab: tl.segs[si].lab || '', truth: J });
       t += dt; segT += dt / 1000;
     }
-    return { ex, seed, W: cam.W, H: cam.H, truth: tl.truth, opt: { yaw: Math.round(opt.yaw), fps: opt.fps, noise: opt.noise, portrait: opt.portrait, setup: opt.setup, reps: opt.reps }, frames };
+    return { ex, seed, W: cam.W, right: norm(cam.right), H: cam.H, truth: tl.truth, opt: { yaw: Math.round(opt.yaw), fps: opt.fps, noise: opt.noise, portrait: opt.portrait, setup: opt.setup, reps: opt.reps }, frames };
   }
   root.FCSim = { scenario, POSES, makeBody, rng };
 })(typeof window !== 'undefined' ? window : globalThis);
