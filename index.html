@@ -1233,7 +1233,7 @@ function avTint(exk) { // working muscles glow lime on the skin, using the model
   if (!AV.surf || AV.tintFor === exk) return; AV.tintFor = exk;
   const T = AV.T, g = AV.surf.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, bones = AV.surf.skeleton.bones;
   const parts = (MUSCLES[exk] || []).flatMap(m => AV_MUSCLE_BONES[m] || []);
-  const hot = bones.map(b => parts.some(p => new RegExp('(Left|Right)?' + p + '$').test(b.name.replace('mixamorig', ''))) ? 1 : 0);
+  const hot = bones.map(b => parts.some(p => new RegExp('^(Left|Right)?' + p + '$').test(b.name.replace('mixamorig', ''))) ? 1 : 0);
   const base = new T.Color(0xd9d3ca), glow = new T.Color(0xc6ff3d), c = new T.Color(), n = si.count, col = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
     let h = 0; for (let k = 0; k < 4; k++) h += hot[si.getComponent(i, k)] * sw.getComponent(i, k);

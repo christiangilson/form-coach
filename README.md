@@ -23,7 +23,7 @@
 
 | | During the set | After the set | Over time |
 |---|---|---|---|
-| **See** | Your skeleton, joint angles and bar path, in camera, skeleton or 3D view | Replay at ¼, ½ or full speed. Jump rep by rep | Your best rep from two periods, overlaid |
+| **See** | Your skeleton, joint angles and bar path, in camera, body or 3D body view | Replay at ¼, ½ or full speed. Jump rep by rep | Your best rep from two periods, overlaid |
 | **Hear** | Rep count and short spoken cues | | |
 | **Learn** | Corrections drawn on your body as you go | A coach report: what to fix first, why it matters, how to fix it, and a drill | Better or worse on every measure |
 | **Keep** | | Star a set to keep it as a form example | Every set saved automatically |
@@ -133,7 +133,7 @@ Measured on 450 simulated sets the code was never tuned on. The sets include rea
 
 ## Limits
 
-- **One camera means estimated depth.** The 3D view is a good guide, not a lab measurement.
+- **One camera means estimated depth.** The 3D body is a good guide, not a lab measurement.
 - **It cannot see your spine.** Watch for a rounded back on deadlifts yourself.
 - **Keep your body in view.** Racks and plates that block a joint will confuse it.
 - **Side-on means side-on.** Turning more than about 45° away from the camera makes the readings less reliable.
@@ -154,6 +154,7 @@ Measured on 450 simulated sets the code was never tuned on. The sets include rea
 | `sw.js` | Lets it install and work offline |
 | `manifest.webmanifest` + icons | Home Screen name and icon |
 | Body tracking | Google MediaPipe Pose, running in the browser |
+| 3D body | three.js moving a ready-made human model. About 4 MB, loaded the first time you open that view |
 | Storage | The browser's own database (IndexedDB) |
 | Hosting | GitHub Pages: every push to `main` goes live in about a minute |
 | `tests/sim.js` | Simulated lifters: 3D body, virtual camera, tracking noise |
