@@ -23,7 +23,7 @@
 
 | | During the set | After the set | Over time |
 |---|---|---|---|
-| **See** | You on camera, with the working joints and their angles | Replay at ¼, ½ or full speed. Jump rep by rep | Your best rep from two periods, overlaid |
+| **See** | You on camera, with the working joints and their angles | Replay at ¼, ½ or full speed. Jump rep by rep | Every workout charted, with the change between two periods |
 | **Hear** | Rep count and short spoken cues | | |
 | **Learn** | Corrections drawn on your body as you go | A coach report: what to fix first, why it matters, how to fix it, and a drill | Better or worse on every measure |
 | **Keep** | | Star a set to keep it as a form example | Every set saved automatically |
@@ -79,7 +79,8 @@ Every exercise also flags **half reps** (not counted) and **rushed reps**.
 | Video | Never saved, never uploaded |
 | Where data lives | Only on the device you trained on |
 | What is kept | Body tracking points, one small photo per rep, scores |
-| Moving between devices | History → **Export backup** on one, **Import backup** on the other |
+| Video | Each set saves the picture you saw, lines included. No sound. The newest 150 are kept, plus starred sets |
+| Moving between devices | History → **Export backup** on one, **Import backup** on the other. Videos are not included |
 | Works offline | Yes, after the first load |
 
 ---
@@ -154,18 +155,8 @@ Measured on 450 simulated sets the code was never tuned on. The sets include rea
 | **Workout** | Starts with your first rep. Ends when you tap Finish, or after an hour without a set |
 
 - Between sets: your result, one thing to improve and a rest countdown. The next set starts by itself, or raise one hand to start early.
-- Every set shows reps, seconds per rep ± SD, depth ± SD, left/right symmetry and form score.
-- Symmetry needs a front-on view. Works for squat, shoulder press and pull-up.
-
-## How steady is the 3D body?
-
-| Version | Shake | Average limb error |
-|---|---|---|
-| Copying tracked points (old) | 2.5° | 6° |
-| Live | 1.1° | 8° (runs 0.2 s behind) |
-| Replay | 0.5° | 5° |
-
-Measured on simulated lifters with `python3 tests/shake.py`.
+- Every set shows reps, seconds per rep ± SD, depth ± SD, left/right balance and form score.
+- Balance needs a front-on view: weight split between legs on squats, leading arm on presses and pull-ups. An estimate from your position over your feet, not a force plate.
 
 ---
 
@@ -183,7 +174,7 @@ Measured on simulated lifters with `python3 tests/shake.py`.
 
 ## Limits
 
-- **One camera means estimated depth.** The 3D body is a good guide, not a lab measurement.
+- **One camera means estimated angles.** A good guide, not a lab measurement. Front-on knee angles were within about 4° on simulated squats.
 - **It cannot see your spine.** Watch for a rounded back on deadlifts yourself.
 - **Keep your body in view.** Racks and plates that block a joint will confuse it.
 - **Side-on means side-on.** Turning more than about 45° away from the camera makes the readings less reliable.
@@ -204,7 +195,6 @@ Measured on simulated lifters with `python3 tests/shake.py`.
 | `sw.js` | Lets it install and work offline |
 | `manifest.webmanifest` + icons | Home Screen name and icon |
 | Body tracking | Google MediaPipe Pose, running in the browser. Uses the most accurate model (Heavy), and drops to a lighter one only if the device is too slow |
-| 3D body | three.js moving a ready-made human model. About 4 MB, loaded the first time you open that view |
 | Storage | The browser's own database (IndexedDB) |
 | Hosting | GitHub Pages: every push to `main` goes live in about a minute |
 | `tests/sim.js` | Simulated lifters: 3D body, virtual camera, tracking noise |

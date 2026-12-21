@@ -70,6 +70,11 @@
     standing: (B) => { const J = standChain(B, 0, 2, 2); armsHang(J, B, 3); return J; },
     squat: (B, f, o) => {
       const J = standChain(B, 26 * f, (o.kmax || 112) * f, 8 + (o.lean || 32) * f);
+      if (o.out) { // knees out: swing each knee around the hip-ankle line, so limb lengths and the knee angle stay the same
+        for (const [s, sx] of [['L', 1], ['R', -1]]) { const h = J['hip' + s], n = norm(sub(J['an' + s], h)), v = sub(J['kn' + s], h), t = rad(o.out) * sx * Math.min(1, f * 1.5), c = Math.cos(t), k = cross(n, v), d = dot(n, v) * (1 - c);
+          const g = sgn => add(h, add(add(mul(v, c), mul(k, Math.sin(t) * sgn)), mul(n, d))), a1 = g(1), a2 = g(-1); J['kn' + s] = a1.x * sx > a2.x * sx ? a1 : a2; }
+      }
+      if (o.shift) for (const k in J) if (!/^(an|he|to)/.test(k)) J[k] = V(J[k].x - o.shift * B.hipHalf * .9 * Math.min(1, f * 1.5) * (/^kn/.test(k) ? .5 : 1), J[k].y, J[k].z); // + = towards the right foot
       for (const [s, sx] of [['L', 1], ['R', -1]]) { const sh = J['sh' + s]; J['wr' + s] = add(sh, V(sx * .1 * B.h, .03 * B.h, -.03 * B.h)); J['el' + s] = add(sh, V(sx * .13 * B.h, -.09 * B.h, -.06 * B.h)); }
       return J;
     },
@@ -268,7 +273,7 @@
       portrait: r() < .65, fps: pick(r, [30, 30, 24, 15]), noise: pick(r, [.7, 1, 1, 1.5, 2.2]),
       reps: 5 + Math.floor(r() * 8), tempo: pick(r, [[.7, 1.2], [1, 2], [1.5, 3]]), topPause: pick(r, [.2, .8, 2]),
       bounce: true, halfRate: .08, setup: r() < .85, tight: r() < .7,
-      o: { kmax: uni(r, 95, 125), lean: uni(r, 25, 45), emax: uni(r, 120, 140) }
+      o: { out: over && over.out || 0, shift: over && over.shift || 0, kmax: uni(r, 95, 125), lean: uni(r, 25, 45), emax: uni(r, 120, 140) }
     }, over);
     if (ex === 'trapdl') opt.o = { kmax: uni(r, 70, 95), lean: uni(r, 40, 55) };
     if (ex === 'rdl') opt.o = { lean: uni(r, 60, 85) };

@@ -12,7 +12,6 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Form Coach</title>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -172,7 +171,7 @@ video{display:none}
   <div class="start" id="startBox">
     <svg width="88" height="88" viewBox="0 0 88 88" aria-hidden="true"><circle cx="44" cy="16" r="8" fill="none" stroke="#c6ff3d" stroke-width="4"/><path d="M44 24v26M44 34l-16 10M44 34l16 -6M44 50l-14 22M44 50l16 20" stroke="#c6ff3d" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="28" cy="44" r="3.5" fill="#eef3ef"/><circle cx="60" cy="28" r="3.5" fill="#eef3ef"/><circle cx="30" cy="72" r="3.5" fill="#eef3ef"/><circle cx="60" cy="70" r="3.5" fill="#eef3ef"/></svg>
     <h2 style="font-size:30px">Prop up your device, step back</h2>
-    <p>Runs entirely on this device. Nothing is uploaded.</p>
+    <p>Everything stays on this device.</p>
     <button class="big" id="go">START CAMERA</button>
     <p id="loadMsg" style="font-size:14px"></p>
   </div>
@@ -196,12 +195,8 @@ video{display:none}
 .ctrls .fin{background:var(--go);color:#0f1412;border-color:var(--go)}
 </style>
 <div class="views">
-  <div class="seg" id="viewSeg" role="group" aria-label="View">
-    <button data-v="camera">Camera</button><button data-v="skeleton" hidden>Body</button><button data-v="3d">3D body</button>
-  </div>
   <button id="replayBtn" class="outline" style="margin-left:auto" disabled>Replay set</button>
 </div>
-<p class="mute" id="legend" style="margin:8px 16px 0;font-size:13px" hidden>Green: the muscles this lift works. Drag to turn the body.</p>
 <div class="rbar" id="rbar" hidden>
   <button id="rPlay">Pause</button>
   <button id="rSpeed">Speed 0.5×</button>
@@ -569,7 +564,7 @@ const FAULTS = {
    end pushes fault ids; rom = the number tracked for depth/range */
 const EX = {
   squat: {
-    name: 'Squat', label: 'Knee', setup: 'Whole body in frame, device at hip height, 2–3 m away. Front-on tracks both legs, symmetry and knees caving in. Side-on is best for depth and back angle.',
+    name: 'Squat', label: 'Knee', setup: 'Whole body in frame, device at hip height, 2–3 m away. Front-on shows left/right balance and knees caving in. Side-on is best for depth and back angle.',
     front: true,
     need: ['s', 'h', 'k', 'a'], rom: { label: 'Knee angle at the bottom', pick: 'min', better: 'lower' },
     metric: C => C.lr ? (C.lr.l + C.lr.r) / 2 : ang(C.j.h, C.j.k, C.j.a),
@@ -896,12 +891,11 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('fc_' +
                 set(k, v) { try { localStorage.setItem('fc_' + k, JSON.stringify(v)); } catch {} } };
 let exKey = store.get('ex', 'squat'); if (!EX[exKey]) exKey = 'squat';
 let voiceOn = store.get('voice', true);
-let view = 'camera';
+
 let page = 'home';
 let facing = 'user', stream = null, landmarker = null, running = false, lastT = -1;
 const DEBUG = /debug/.test(location.hash);
 let rep = null, lostAt = 0, cueTimer = 0, liveFault = null, liveRun = 0;
-let yaw = 20, pitch = 8;
 let mode = 'live', rSet = null, rT = 0, rPlaying = false, rSpeed = 0.5, rLastWall = 0, rLastMark = -1;
 const MAX_FRAMES = 30 * 60 * 4;
 let cur = null;
@@ -931,18 +925,6 @@ const paintVoice = () => { voiceBtn.setAttribute('aria-pressed', voiceOn); voice
 voiceBtn.onclick = () => { voiceOn = !voiceOn; store.set('voice', voiceOn); paintVoice(); if (!voiceOn) speechSynthesis?.cancel(); };
 paintVoice();
 
-const viewSeg = $('viewSeg');
-function paintView() {
-  $('legend').hidden = view !== '3d';
-  for (const b of viewSeg.children) { b.setAttribute('aria-pressed', b.dataset.v === view); b.disabled = b.dataset.v === 'camera' && mode === 'replay'; }
-}
-viewSeg.addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b || b.disabled) return;
-  view = b.dataset.v; paintView();
-  if (view === '3d') { loadAvatar(); AV.viewFor = null; }
-  if (mode === 'replay') drawReplay();
-});
-paintView();
 
 function cue(msg, kind = '') {
   const c = $('cue'); c.textContent = msg; c.className = 'cue ' + kind;
@@ -1011,7 +993,6 @@ function newRep(t0) {
 function trackForm(rp, v, C, t, lm, viewOk) {
   const ex = EX[exKey];
   rp.frames++; if (viewOk) rp.viewOk++;
-  trackSides(rp, C.lr);
   if (dialV != null) rp.dialExt = rp.dialExt == null ? dialV : DIAL[exKey].pick === 'min' ? Math.min(rp.dialExt, dialV) : Math.max(rp.dialExt, dialV);
   const ext = rp.best == null || (ex.rom.pick === 'min' ? v < rp.minV : v > rp.maxV);
   rp.minV = Math.min(rp.minV, v); rp.maxV = Math.max(rp.maxV, v);
@@ -1047,7 +1028,7 @@ function repCounted(e) {
 function scoreRep(rp) {
   const ex = EX[exKey], E = rp.entry; if (!E) return;
   const key = { lm: rp.best, mir: facing === 'user', img: rp.hasImg ? rp.kc.toDataURL('image/jpeg', .72) : null };
-  Object.assign(E, { rom: Math.round(ex.rom.pick === 'min' ? rp.minV : rp.maxV), dial: rp.dialExt == null ? undefined : Math.round(rp.dialExt), key, fk: rp.fk }, sidesResult(rp, exKey));
+  Object.assign(E, { rom: Math.round(ex.rom.pick === 'min' ? rp.minV : rp.maxV), dial: rp.dialExt == null ? undefined : Math.round(rp.dialExt), key, fk: rp.fk });
   if (sweet(E, exKey) != null && !E.partial) dialLast = sweet(E, exKey);
   delete E.pending;
   if (rp.tail?.length) { // full rep time = until the movement levels off back at the start
@@ -1102,21 +1083,17 @@ function bothSidesAngles(C, lm, wl, exk, r = n => refs.get(n)) {
     const J = C[sd === 'l' ? 'L' : 'R'], k = FRONT_SIDES[exk];
     if (k) return okJ(J, ...k) ? ang(J[k[0]], J[k[1]], J[k[2]]) : null;
     if (!EX[exk].front || !frontOn || !okJ(J, 'h', 'k', 'a')) return null;
-    const S = SIDE[sd], bend = (d, ref) => ref > 0 ? Math.acos(Math.min(1, d / ref)) * 180 / Math.PI : NaN;
-    const flat = 180 - bend(dist(J.h, J.k), r('thigh' + sd)) - bend(dist(J.k, J.a), r('shin' + sd)), deep = wl ? ang3(wl[S.h], wl[S.k], wl[S.a]) : NaN;
-    return isNaN(flat) ? deep : isNaN(deep) ? flat : (flat + deep) / 2;
+    // Known limb length + its size in the picture = how far it points towards the camera (Taylor 2000).
+    // At the knee both thigh and shin run back, away from the camera, so the 3D angle follows directly.
+    const t = [J.h.x - J.k.x, J.h.y - J.k.y], a = [J.a.x - J.k.x, J.a.y - J.k.y], T = Math.max(r('thigh' + sd), Math.hypot(...t)), A = Math.max(r('shin' + sd), Math.hypot(...a));
+    if (!(T > 0 && A > 0)) return null;
+    const zt = Math.sqrt(T * T - t[0] ** 2 - t[1] ** 2), S = SIDE[sd];
+    // the shin leans less, so its picture size says little: average with the 3D estimate of its lean
+    const dz = wl ? wl[S.a].z - wl[S.k].z : 0, len = wl ? Math.hypot(wl[S.a].x - wl[S.k].x, wl[S.a].y - wl[S.k].y, dz) || 1 : 1, zs = (Math.sqrt(A * A - a[0] ** 2 - a[1] ** 2) + Math.max(0, dz / len * A)) / 2;
+    const la = Math.hypot(a[0], a[1], zs);
+    return Math.acos(Math.max(-1, Math.min(1, (t[0] * a[0] + t[1] * a[1] + zt * zs) / (T * la)))) * 180 / Math.PI;
   };
   const l = one('l'), q = one('r'); return l == null || q == null || isNaN(l + q) ? null : { l, r: q };
-}
-// symmetry of a rep: the smaller side's movement as a share of the bigger side's (limb symmetry index)
-function trackSides(rp, lr) {
-  if (!lr) return; const q = rp.lr ||= { l: null, r: null, lo: { l: 999, r: 999 }, hi: { l: 0, r: 0 }, n: 0 }; q.n++;
-  for (const k of ['l', 'r']) { q[k] = q[k] == null ? lr[k] : q[k] * .65 + lr[k] * .35; q.lo[k] = Math.min(q.lo[k], q[k]); q.hi[k] = Math.max(q.hi[k], q[k]); }
-}
-function sidesResult(rp, exk) {
-  const q = rp.lr; if (!q || q.n < .6 * rp.frames || (!FRONT_SIDES[exk] && viewScore < .64)) return {}; // legs: within about 30° of facing the camera
-  const pick = EX[exk].rom.pick === 'min' ? q.lo : q.hi, a = q.hi.l - q.lo.l, b = q.hi.r - q.lo.r; if (Math.max(a, b) < 15) return {};
-  return { l: Math.round(pick.l), r: Math.round(pick.r), sym: Math.round(100 * Math.min(a, b) / Math.max(a, b)) };
 }
 const lookFront = lm => { const y = Math.hypot((lm[11].x + lm[12].x - lm[23].x - lm[24].x) / 2 * W, (lm[11].y + lm[12].y - lm[23].y - lm[24].y) / 2 * H) || 1; return Math.abs(lm[11].x - lm[12].x) * W / y > .5; };
 function analyse(lm, exk, sticky) {
@@ -1177,33 +1154,6 @@ function bones(g, P, ok, active, warn, s, dim) {
   }
 }
 // ---- anatomical figure: shaded muscle shapes instead of stick lines ----
-const MUSCLES = { squat: ['thigh', 'shin'], pushup: ['upper', 'torso', 'delt'], curl: ['upper', 'fore'], press: ['delt', 'upper'], trapdl: ['thigh', 'torso'],
-  shrug: ['neck', 'delt'], bench: ['torso', 'upper', 'delt'], rdl: ['thigh', 'torso'], pullup: ['upper', 'fore', 'torso'] };
-const TONE = { edge: '#5e1a18', mid: '#b84a40', light: '#e27f70' }, HOT = { edge: '#7a2a10', mid: '#e2603c', light: '#ffb48c' };
-function fillShape(g, pts, w, a, b, tone) { // pts: outline; shade across the a→b axis
-  const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L * w / 2, ny = dx / L * w / 2, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-  const gr = g.createLinearGradient(mx + nx, my + ny, mx - nx, my - ny);
-  gr.addColorStop(0, tone.edge); gr.addColorStop(.38, tone.light); gr.addColorStop(.62, tone.mid); gr.addColorStop(1, tone.edge);
-  g.fillStyle = gr; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill();
-}
-function limbPts(A, B, w0, wb, w1, bt, grow = 0) {
-  const dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, l = [], r = [];
-  for (let i = 0; i <= 12; i++) {
-    const t = i / 12, w = (t < bt ? w0 + (wb - w0) * Math.sin(t / bt * Math.PI / 2) : wb + (w1 - wb) * (1 - Math.cos((t - bt) / (1 - bt) * Math.PI / 2))) / 2 + grow;
-    l.push([A.x + dx * t + nx * w, A.y + dy * t + ny * w]); r.unshift([A.x + dx * t - nx * w, A.y + dy * t - ny * w]);
-  }
-  // round the ends
-  const cap = (C, w, from) => { const out = []; const a0 = Math.atan2(ny, nx); for (let k = 1; k < 6; k++) { const ang = a0 + from * Math.PI * k / 6; out.push([C.x + Math.cos(ang) * w, C.y + Math.sin(ang) * w]); } return out; };
-  return [...l, ...cap(B, w1 / 2 + grow, -1), ...r, ...cap(A, w0 / 2 + grow, 1)];
-}
-function limb(g, A, B, w0, wb, w1, bt, tone, rim, u) {
-  if (rim) { g.fillStyle = rim; g.beginPath(); limbPts(A, B, w0, wb, w1, bt, Math.max(1.5, u * .035)).forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); }
-  fillShape(g, limbPts(A, B, w0, wb, w1, bt), wb, A, B, tone);
-  // muscle fibre lines
-  const dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
-  g.strokeStyle = 'rgba(60,10,8,.28)'; g.lineWidth = Math.max(.8, u * .012);
-  for (const o of [-.18, .18]) { g.beginPath(); g.moveTo(A.x + dx * .18 + nx * wb * o, A.y + dy * .18 + ny * wb * o); g.quadraticCurveTo(A.x + dx * .5 + nx * wb * o * 1.25, A.y + dy * .5 + ny * wb * o * 1.25, A.x + dx * .82 + nx * wb * o * .7, A.y + dy * .82 + ny * wb * o * .7); g.stroke(); }
-}
 // plain figure for stills: thin neutral limbs, working limbs highlighted
 const LIMBS = [[11, 12], [23, 24], [11, 23], [12, 24], [11, 13], [13, 15], [12, 14], [14, 16], [23, 25], [25, 27], [24, 26], [26, 28], [27, 31], [28, 32]];
 function drawClean(g, P, ok, exk, sides, w, h, base = 'rgba(238,243,239,.55)', hot = GOOD) {
@@ -1211,71 +1161,6 @@ function drawClean(g, P, ok, exk, sides, w, h, base = 'rgba(238,243,239,.55)', h
   g.lineCap = 'round'; for (const [a, b] of LIMBS) line(a, b, base, 5);
   if (ok(7) || ok(8)) { const e = ok(7) && ok(8) ? { x: (P[7].x + P[8].x) / 2, y: (P[7].y + P[8].y) / 2 } : P[ok(7) ? 7 : 8], n = Math.hypot(P[11].x + P[12].x - P[23].x - P[24].x, P[11].y + P[12].y - P[23].y - P[24].y) / 2; g.strokeStyle = base; g.lineWidth = 5 * u; g.beginPath(); g.arc(e.x, e.y, n * .2, 0, 7); g.stroke(); }
   for (const sd of sides) { const c = WORKING[exk][0].map(k => SIDE[sd][k]); for (let i = 1; i < c.length; i++) line(c[i - 1], c[i], hot, 7); for (const q of c) if (ok(q)) { g.fillStyle = '#fff'; g.beginPath(); g.arc(P[q].x, P[q].y, 6 * u, 0, 7); g.fill(); } }
-}
-function drawBody(g, P, ok, o) {
-  const mid = (a, b) => ({ x: (P[a].x + P[b].x) / 2, y: (P[a].y + P[b].y) / 2 });
-  const okB = (a, b) => ok(a) && ok(b);
-  if (!okB(11, 12) && !(ok(11) || ok(12))) return;
-  const sm = ok(11) && ok(12) ? mid(11, 12) : P[ok(11) ? 11 : 12], hm = ok(23) && ok(24) ? mid(23, 24) : ok(23) || ok(24) ? P[ok(23) ? 23 : 24] : null;
-  const seg = (a, b) => okB(a, b) ? dist(P[a], P[b]) : 0;
-  const u = Math.max(hm ? dist(sm, hm) : 0, seg(23, 25) * 1.1, seg(24, 26) * 1.1, seg(11, 13) * 1.45, seg(12, 14) * 1.45, 20);
-  const work = new Set(o.dim ? [] : MUSCLES[o.ex] || []), wsides = new Set(o.sides || []);
-  const hot = (part, sd) => work.has(part) && (sd == null || wsides.has(sd));
-  const rim = (part, sd) => hot(part, sd) ? (o.warn ? WARN : GOOD) : null;
-  const tone = (part, sd) => hot(part, sd) ? HOT : TONE;
-  // which side is nearer the camera: drawn last
-  const near = o.depth ? (o.depth[11] + o.depth[23] < o.depth[12] + o.depth[24] ? 'l' : 'r')
-    : ((o.vis?.[11]?.visibility ?? 1) + (o.vis?.[23]?.visibility ?? 1) >= (o.vis?.[12]?.visibility ?? 1) + (o.vis?.[24]?.visibility ?? 1) ? 'l' : 'r');
-  const far = near === 'l' ? 'r' : 'l';
-  g.save(); g.globalAlpha = o.alpha ?? 1; g.lineJoin = 'round';
-  const side = (sd, farSide) => {
-    const J = SIDE[sd];
-    g.save(); if (farSide) g.globalAlpha = (o.alpha ?? 1) * .62;
-    if (okB(J.h, J.k)) limb(g, P[J.h], P[J.k], u * .34, u * .38, u * .2, .3, tone('thigh', sd), rim('thigh', sd), u);
-    if (okB(J.k, J.a)) limb(g, P[J.k], P[J.a], u * .2, u * .25, u * .12, .28, tone('shin', sd), rim('shin', sd), u);
-    if (okB(J.a, J.t)) limb(g, P[J.a], P[J.t], u * .13, u * .12, u * .09, .3, TONE, null, u);
-    if (okB(J.s, J.e)) limb(g, P[J.s], P[J.e], u * .2, u * .25, u * .15, .4, tone('upper', sd), rim('upper', sd), u);
-    if (okB(J.e, J.w)) {
-      limb(g, P[J.e], P[J.w], u * .17, u * .19, u * .1, .25, tone('fore', sd), rim('fore', sd), u);
-      const dx = P[J.w].x - P[J.e].x, dy = P[J.w].y - P[J.e].y, L = Math.hypot(dx, dy) || 1;
-      limb(g, P[J.w], { x: P[J.w].x + dx / L * u * .17, y: P[J.w].y + dy / L * u * .17 }, u * .1, u * .12, u * .08, .5, TONE, null, u); // hand
-    }
-    for (const j of [J.e, J.k]) if (ok(j)) { g.fillStyle = 'rgba(236,214,190,.85)'; g.beginPath(); g.arc(P[j].x, P[j].y, u * .045, 0, 7); g.fill(); } // tendons at the joints
-    if (ok(J.s) && ok(J.e)) { // deltoid cap
-      const sp = P[J.s], ep = P[J.e];
-      limb(g, { x: sp.x + (sp.x - ep.x) * .12, y: sp.y + (sp.y - ep.y) * .12 }, { x: sp.x + (ep.x - sp.x) * .38, y: sp.y + (ep.y - sp.y) * .38 }, u * .2, u * .27, u * .12, .35, tone('delt', sd), rim('delt', sd), u);
-    }
-    g.restore();
-  };
-  side(far, true);
-  // torso: shoulders → waist → hips, shaded across its width
-  if (hm) {
-    const ax = hm.x - sm.x, ay = hm.y - sm.y, L = Math.hypot(ax, ay) || 1, nx = -ay / L, ny = ax / L, ux = ax / L, uy = ay / L;
-    const shW = Math.max(ok(11) && ok(12) ? dist(P[11], P[12]) / 2 + u * .13 : 0, u * .24), hpW = Math.max(ok(23) && ok(24) ? dist(P[23], P[24]) / 2 + u * .1 : 0, u * .21), wsW = Math.min(shW, hpW) * .86;
-    const at = (t, w, sgn) => [sm.x + ax * t + nx * w * sgn, sm.y + ay * t + ny * w * sgn];
-    const top = [sm.x - ux * u * .06, sm.y - uy * u * .06], bot = [hm.x + ux * u * .1, hm.y + uy * u * .1];
-    const pts = [top, at(.02, shW * .8, 1), at(.12, shW, 1), at(.35, shW * .92, 1), at(.62, wsW, 1), at(.88, hpW, 1), at(1.05, hpW * .8, 1), bot,
-      at(1.05, hpW * .8, -1), at(.88, hpW, -1), at(.62, wsW, -1), at(.35, shW * .92, -1), at(.12, shW, -1), at(.02, shW * .8, -1)];
-    if (rim('torso')) { g.fillStyle = rim('torso'); g.beginPath(); const c = { x: (sm.x + hm.x) / 2, y: (sm.y + hm.y) / 2 }; pts.forEach(([x, y], i) => { const k = 1 + u * .05 / Math.max(1, Math.hypot(x - c.x, y - c.y)); const X = c.x + (x - c.x) * k, Y = c.y + (y - c.y) * k; i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.closePath(); g.fill(); }
-    fillShape(g, pts, shW * 2, sm, hm, tone('torso'));
-    g.strokeStyle = 'rgba(60,10,8,.32)'; g.lineWidth = Math.max(1, u * .014);
-    g.beginPath(); g.moveTo(...at(.08, 0, 1)); g.lineTo(...at(.95, 0, 1)); g.stroke(); // centre line
-    if (shW > u * .3) { for (const t of [.48, .62, .76]) { g.beginPath(); g.moveTo(...at(t, wsW * .45, 1)); g.lineTo(...at(t, wsW * .45, -1)); g.stroke(); } // abs
-      for (const sg of [1, -1]) { g.beginPath(); g.moveTo(...at(.1, shW * .05, sg)); g.quadraticCurveTo(...at(.36, shW * .55, sg), ...at(.14, shW * .9, sg)); g.stroke(); } } // chest
-  }
-  // neck and head
-  if (ok(7) || ok(8) || ok(0)) {
-    const ec = ok(7) && ok(8) ? mid(7, 8) : P[ok(7) ? 7 : ok(8) ? 8 : 0], nose = ok(0) ? P[0] : ec;
-    const hc = { x: ec.x + (nose.x - ec.x) * .3, y: ec.y + (nose.y - ec.y) * .3 };
-    limb(g, sm, hc, u * .2, u * .19, u * .17, .5, tone('neck'), rim('neck'), u);
-    const ang2 = Math.atan2(hc.y - sm.y, hc.x - sm.x);
-    const gr = g.createRadialGradient(hc.x - u * .05, hc.y - u * .08, u * .02, hc.x, hc.y, u * .28);
-    gr.addColorStop(0, TONE.light); gr.addColorStop(.7, TONE.mid); gr.addColorStop(1, TONE.edge);
-    g.fillStyle = gr; g.beginPath(); g.ellipse(hc.x, hc.y, u * .26, u * .2, ang2, 0, 7); g.fill();
-    if (ok(0)) { g.fillStyle = 'rgba(236,214,190,.7)'; g.beginPath(); g.arc(hc.x + (nose.x - hc.x) * .7, hc.y + (nose.y - hc.y) * .7, u * .035, 0, 7); g.fill(); }
-  }
-  side(near, false);
-  g.restore();
 }
 function grid(g, w, h) {
   g.fillStyle = '#0b0f0d'; g.fillRect(0, 0, w, h);
@@ -1305,255 +1190,52 @@ function drawLight(P, ok, A, exk, warn, lr) {
     ctx.lineWidth = 7 * u; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.strokeText(`${deg}°`, p.x + out * 22 * u, p.y); ctx.fillStyle = '#fff'; ctx.fillText(`${deg}°`, p.x + out * 22 * u, p.y); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   }
 }
-function drawFrame(f, A, trail, live, exk, faultNow) {
-  const mir = f.mir, s = Math.max(2, W / 260), warn = !!faultNow;
-  const v = view === 'camera' && !live ? 'skeleton' : view;
-  if (v === 'camera') { ctx.save(); if (mir) ctx.setTransform(-1, 0, 0, 1, W, 0); ctx.drawImage(vid, 0, 0, W, H); ctx.restore(); }
-  else grid(ctx, W, H);
+function drawFrame(f, A, live, exk, faultNow) {
+  const clip = !live && clipReady();
+  if (clip) { ctx.drawImage(clipVid, 0, 0, W, H); return; } // the saved recording already has the lines on it
+  if (live) { ctx.save(); if (f.mir) ctx.setTransform(-1, 0, 0, 1, W, 0); ctx.drawImage(vid, 0, 0, W, H); ctx.restore(); } else grid(ctx, W, H);
   if (!f.lm) return;
-  if (v === '3d') {
-    const p = AV.state === 'ready' && f.pose?.(); if (p) return drawAvatar(p, f, A, f.exk || exk);
-    loadAvatar(); draw3D(f, A, s, warn);
-    if (AV.state === 'loading') pill(ctx, 12, 12, 'Loading 3D body…', INK, W, H);
-    return;
-  }
-  const P = f.lm.map(p => ({ x: (mir ? 1 - p.x : p.x) * W, y: p.y * H }));
-  const ok = i => (f.lm[i].visibility ?? 1) >= .4;
-  if (v !== 'camera' && trail.length > 2 && A.ok) {
-    const wi = SIDE[A.side].w;
-    ctx.lineWidth = s * 1.4; ctx.lineCap = 'round';
-    for (let i = 1; i < trail.length; i++) {
-      const p = trail[i - 1], q = trail[i];
-      ctx.strokeStyle = `rgba(255,111,89,${(i / trail.length).toFixed(2)})`;
-      ctx.beginPath();
-      ctx.moveTo((q.mir ? 1 - p.lm[wi * 3] : p.lm[wi * 3]) * W, p.lm[wi * 3 + 1] * H);
-      ctx.lineTo((q.mir ? 1 - q.lm[wi * 3] : q.lm[wi * 3]) * W, q.lm[wi * 3 + 1] * H);
-      ctx.stroke();
-    }
-  }
-  if (v === 'skeleton' && ok(27) && ok(28)) {
-    const mx = (P[27].x + P[28].x) / 2;
-    ctx.setLineDash([6, 8]); ctx.strokeStyle = 'rgba(238,243,239,.25)'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(mx, 0); ctx.lineTo(mx, H); ctx.stroke(); ctx.setLineDash([]);
-  }
-  if (v === 'camera') { drawLight(P, ok, A, exk, warn, f.lr); return; }
-  drawBody(ctx, P, ok, { ex: exk, sides: A.ok ? A.sides : [], warn, vis: f.lm, alpha: 1 });
-  if (!A.ok) return;
-  for (const sd of A.sides) {
-    const J = SIDE[sd];
-    for (const [vx, a, c, name] of ANGLES) {
-      if (!ok(J[vx]) || !ok(J[a]) || !ok(J[c])) continue;
-      const deg = Math.round(ang(P[J[a]], P[J[vx]], P[J[c]]));
-      const right = P[J[vx]].x > W / 2;
-      pill(ctx, P[J[vx]].x + (right ? 14 : -14 - 9 * W / 48), P[J[vx]].y - 12, `${name} ${deg}°`, A.active.has(J[vx]) ? GOOD : INK, W, H);
-    }
-  }
-  // live correction drawn on top of the body
-  if (faultNow && FAULTS[faultNow]?.ann) FAULTS[faultNow].ann(makeD(ctx, f.lm, mir, W, H, exk, A.side));
+  const P = f.lm.map(p => ({ x: (f.mir ? 1 - p.x : p.x) * W, y: p.y * H })), ok = i => (f.lm[i].visibility ?? 1) >= .4;
+  if (!live) drawClean(ctx, P, ok, exk, [], W, H, 'rgba(238,243,239,.4)');
+  drawLight(P, ok, A, exk, !!faultNow, f.lr);
 }
 
-
-/* =============== 3D avatar ===============
-   A rigged human model (three.js) posed every frame from the tracked 3D joints:
-   torso orientation from the hip and shoulder lines, then each limb bone rotated to point
-   where the tracked limb points (the same idea as BlazePose GHUM's landmarks → joint rotations). */
-const AV = { state: 'idle' };
-const MODEL_URL = 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/models/gltf/Xbot.glb';
-async function loadAvatar() {
-  if (AV.state !== 'idle') return; AV.state = 'loading';
+/* =============== recording ===============
+   Saves exactly what you see: the picture with the lines on it. Stays on this device. No sound. */
+const KEEP_CLIPS = 150; // about 1 GB; older ones fall back to lines only, starred sets are kept
+const clipVid = document.createElement('video'); clipVid.muted = true; clipVid.playsInline = true; clipVid.preload = 'auto';
+let tape = null, clip = null; // recording now / loaded for replay
+const clipReady = () => clip && clip.id === rSet?.id && clipVid.readyState >= 2;
+function startTape() {
+  stopTape(); if (!window.MediaRecorder || !cv.captureStream || !running) return;
+  const mime = ['video/mp4;codecs=avc1.42E01F', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)); if (!mime) return;
   try {
-    const T = AV.T = await import('three');
-    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
-    const renderer = AV.renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-    renderer.setPixelRatio(1); renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.ACESFilmicToneMapping;
-    const scene = AV.scene = new T.Scene(); scene.background = new T.Color('#0b0f0d');
-    scene.add(new T.HemisphereLight(0xf4f6f0, 0x1a221d, 1.4));
-    const key = new T.DirectionalLight(0xffffff, 2.4); key.position.set(1.5, 3, 2.5); scene.add(key);
-    const rim = new T.DirectionalLight(0xc6ff3d, 1.1); rim.position.set(-2, 2.2, -2.5); scene.add(rim);
-    const floor = new T.Mesh(new T.CircleGeometry(1.6, 48), new T.MeshStandardMaterial({ color: 0x18201d, roughness: 1 }));
-    floor.rotation.x = -Math.PI / 2; scene.add(floor);
-    const grid = new T.GridHelper(3.2, 16, 0x3c5a2a, 0x223028); grid.position.y = .002; scene.add(grid);
-    AV.camera = new T.PerspectiveCamera(32, 1, .05, 60);
-    const gl = await new GLTFLoader().loadAsync(MODEL_URL);
-    const model = AV.model = gl.scene; scene.add(model);
-    const skin = new T.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: .55, metalness: .02 });
-    const joint = new T.MeshStandardMaterial({ color: 0x8f8a82, roughness: .6, metalness: .05 });
-    model.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.material = /Joints/.test(o.name) ? joint : skin; if (!/Joints/.test(o.name) && o.isSkinnedMesh) AV.surf = o; } });
-    AV.tintFor = null;
-    const B = n => model.getObjectByName('mixamorig' + n);
-    AV.b = {};
-    for (const n of ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightArm', 'RightForeArm', 'RightHand',
-      'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase', 'RightUpLeg', 'RightLeg', 'RightFoot', 'RightToeBase']) AV.b[n] = B(n);
-    AV.rest = {}; for (const [n, b] of Object.entries(AV.b)) AV.rest[n] = b.quaternion.clone();
-    model.updateMatrixWorld(true);
-    AV.restWorld = {}; for (const [n, b] of Object.entries(AV.b)) AV.restWorld[n] = b.getWorldQuaternion(new T.Quaternion());
-    avGear(); avFists();
-    AV.state = 'ready';
-  } catch (e) { console.warn('3D body failed to load', e); AV.state = 'failed'; }
+    const stream = cv.captureStream(30), rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 1.5e6 }), q = { rec, stream, bits: [], t0: performance.now(), mime };
+    rec.ondataavailable = e => { if (e.data.size) q.bits.push(e.data); }; rec.onstart = () => { q.t0 = performance.now(); }; rec.onerror = () => { q.bad = true; };
+    rec.start(); tape = q;
+  } catch (e) { console.warn('Recording is unavailable', e); }
 }
-const AV_MUSCLE_BONES = { thigh: ['UpLeg', 'Hips'], shin: ['Leg'], upper: ['Arm'], fore: ['ForeArm', 'Hand'], delt: ['Shoulder'], torso: ['Spine1', 'Spine2'], neck: ['Neck', 'Shoulder'] };
-function avTint(exk) { // working muscles glow lime on the skin, using the model's skin weights
-  if (!AV.surf || AV.tintFor === exk) return; AV.tintFor = exk;
-  const T = AV.T, g = AV.surf.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, bones = AV.surf.skeleton.bones;
-  const parts = (MUSCLES[exk] || []).flatMap(m => AV_MUSCLE_BONES[m] || []);
-  const hot = bones.map(b => parts.some(p => new RegExp('^(Left|Right)?' + p + '$').test(b.name.replace('mixamorig', ''))) ? 1 : 0);
-  const base = new T.Color(0xd9d3ca), glow = new T.Color(0xc6ff3d), c = new T.Color(), n = si.count, col = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) {
-    let h = 0; for (let k = 0; k < 4; k++) h += hot[si.getComponent(i, k)] * sw.getComponent(i, k);
-    c.copy(base).lerp(glow, Math.min(1, h) * .75); col.set([c.r, c.g, c.b], i * 3);
-  }
-  g.setAttribute('color', new T.BufferAttribute(col, 3));
+function stopTape() { // → the finished recording
+  const q = tape; tape = null; if (!q) return Promise.resolve(null);
+  return new Promise(res => { const end = () => { q.stream.getTracks().forEach(t => t.stop()); res(q.bad || !q.bits.length ? null : { t0: q.t0, blob: new Blob(q.bits, { type: q.mime.split(';')[0] }) }); };
+    if (q.rec.state === 'inactive') end(); else { q.rec.onstop = end; try { q.rec.stop(); } catch { end(); } setTimeout(end, 4000); } });
 }
-function avSetWorldQuat(b, q) { const T = AV.T, pq = b.parent.getWorldQuaternion(new T.Quaternion()); b.quaternion.copy(pq.invert().multiply(q)); b.updateMatrixWorld(true); }
-function avBasis(xAxis, up) { // rotation whose +X = xAxis (character's left) and +Y ≈ up
-  const T = AV.T, X = xAxis.clone().normalize(), Z = new T.Vector3().crossVectors(X, up).normalize(), Y = new T.Vector3().crossVectors(Z, X).normalize();
-  return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(X, Y, Z));
+async function keepTape(id, tapeDone) {
+  const c = await tapeDone; if (!c) return;
+  try { await DB.putClip({ id, at: Date.now(), ...c });
+    const ids = await DB.clipIds(), star = new Set(saved.filter(s => s.starred).map(s => s.id)), start = i => byId(i)?.start || 0;
+    for (const i of ids.filter(i => !star.has(i)).sort((a, b) => start(b) - start(a)).slice(KEEP_CLIPS)) await DB.delClip(i);
+  } catch { toast('No room to save the video. Reps and charts are saved'); }
 }
-function avAim(name, child, from, to) { // rotate bone so it points from → to (world)
-  const T = AV.T, b = AV.b[name], c = AV.b[child]; if (!b || !c) return;
-  const pb = b.getWorldPosition(new T.Vector3()), pc = c.getWorldPosition(new T.Vector3());
-  const cur = pc.sub(pb).normalize(), tgt = to.clone().sub(from).normalize();
-  if (!isFinite(tgt.x) || tgt.lengthSq() < .5) return;
-  const q = new T.Quaternion().setFromUnitVectors(cur, tgt).multiply(b.getWorldQuaternion(new T.Quaternion()));
-  avSetWorldQuat(b, q);
+async function loadClip(set) {
+  if (clip?.url) URL.revokeObjectURL(clip.url); clip = null; clipVid.removeAttribute('src');
+  const c = await DB.getClip(set.id).catch(() => null); if (!c || rSet !== set) return;
+  clip = { id: set.id, t0: c.t0, url: URL.createObjectURL(c.blob) }; clipVid.src = clip.url;
+  await new Promise(r => { clipVid.onloadeddata = r; clipVid.onerror = () => { clip = null; r(); }; setTimeout(r, 4000); });
+  if (clip && rSet === set && mode === 'replay') { seekClip(); if (rPlaying) setPlaying(true); }
 }
-// what each lift is fixed to, what is held, and where the virtual camera stands
-const RIG = {
-  squat: { yaw: 62 }, curl: { yaw: 50, gear: 'dumbbells', grip: 'under' }, press: { yaw: 18, gear: 'dumbbells', grip: 'over', y: 1.15, dist: 4.5 },
-  trapdl: { yaw: 58, gear: 'trap', grip: 'neutral' }, shrug: { yaw: 25, gear: 'trap', grip: 'neutral' }, rdl: { yaw: 62, gear: 'barbell', grip: 'over' },
-  bench: { yaw: 60, fix: 'hips', gear: 'barbell', grip: 'over', y: .62, z: -.25 }, pushup: { yaw: 72, fix: 'toes', grip: 'floor', y: .42, z: .72 },
-  pullup: { yaw: 20, fix: 'hands', gear: 'bar', grip: 'over', y: 1.45, dist: 5 },
-};
-const BAR_Y = 2.35;
-function avGear() { // bars, plates and bench, built once
-  const T = AV.T, steel = new T.MeshStandardMaterial({ color: 0xc9ced0, roughness: .35, metalness: .7 }), rubber = new T.MeshStandardMaterial({ color: 0x2b3230, roughness: .8, transparent: true, opacity: .55 }), pad = new T.MeshStandardMaterial({ color: 0x232b28, roughness: .9 });
-  const rod = (r, l, axis, m = steel) => { const o = new T.Mesh(new T.CylinderGeometry(r, r, l, 20), m); if (axis === 'x') o.rotation.z = Math.PI / 2; if (axis === 'z') o.rotation.x = Math.PI / 2; return o; };
-  const at = (o, x, y, z) => { o.position.set(x, y, z); return o; }, G = {}, group = (n, ...k) => { const g = G[n] = new T.Group(); g.add(...k); g.visible = false; AV.scene.add(g); };
-  group('barbell', rod(.014, 1.9, 'x'), ...[-1, 1].flatMap(q => [at(rod(.2, .04, 'x', rubber), q * .72, 0, 0), at(rod(.025, .3, 'x'), q * .82, 0, 0)]));
-  group('bar', rod(.017, 1.5, 'x'));
-  const link = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), o = new T.Mesh(new T.CylinderGeometry(.016, .016, d, 14), steel); o.position.set((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2); o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3((b[0] - a[0]) / d, 0, (b[1] - a[1]) / d)); return o; };
-  const hex = [[.42, 0], [.27, .36], [-.27, .36], [-.42, 0], [-.27, -.36], [.27, -.36]];
-  group('trap', ...hex.map((p, i) => link(p, hex[(i + 1) % 6])), ...[-1, 1].flatMap(q => [at(rod(.02, .42, 'x'), q * .62, 0, 0), at(rod(.2, .04, 'x', rubber), q * .6, 0, 0)]));
-  AV.trapHandles = [-1, 1].map(() => { const h = rod(.016, .72, 'z'); G.trap.add(h); return h; });
-  group('dumbbells'); AV.bells = [0, 1].map(() => { const g = new T.Group(); g.add(rod(.014, .2, 'x'), at(rod(.05, .06, 'x', rubber), .1, 0, 0), at(rod(.05, .06, 'x', rubber), -.1, 0, 0)); G.dumbbells.add(g); return g; });
-  const box = (w, h, d) => new T.Mesh(new T.BoxGeometry(w, h, d), pad);
-  group('bench', at(box(.28, .07, 1.25), 0, .4, -.42), at(box(.05, .37, .05), 0, .185, .1), at(box(.05, .37, .05), 0, .185, -.95));
-  AV.gear = G;
-}
-function avFists() { // close the hands: bend each finger towards the palm
-  const T = AV.T; AV.fist = [];
-  AV.model.traverse(b => { const m = b.isBone && /(Left|Right)Hand(Index|Middle|Ring|Pinky|Thumb)([123])$/.exec(b.name); if (!m) return;
-    const axis = new T.Vector3(0, 0, 1).applyQuaternion(b.getWorldQuaternion(new T.Quaternion()).invert()), deg = m[2] === 'Thumb' ? 22 : 68;
-    AV.fist.push([b, b.quaternion.clone(), b.quaternion.clone().multiply(new T.Quaternion().setFromAxisAngle(axis, (m[1] === 'Left' ? -1 : 1) * deg * Math.PI / 180))]); });
-}
-function avHand(S, f, grip) { // f = forearm direction; the grip sets which way the palm faces
-  const T = AV.T, q = S === 'Left' ? 1 : -1; let X, Z;
-  if (grip === 'floor') { X = new T.Vector3(0, 0, q); Z = new T.Vector3(-q, 0, 0); }
-  else { X = f.clone().multiplyScalar(q); Z = grip === 'neutral' ? new T.Vector3(0, 0, 1) : new T.Vector3(grip === 'under' ? q : -q, 0, 0); }
-  Z.addScaledVector(X, -Z.dot(X)).normalize(); const Y = new T.Vector3().crossVectors(Z, X);
-  avSetWorldQuat(AV.b[S + 'Hand'], new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(X, Y, Z)).multiply(AV.restWorld[S + 'Hand']));
-}
-function avPose(p, ex) { // p = lift model segments
-  const T = AV.T, rig = RIG[ex] || {}, O = new T.Vector3(), V = (d, q = 1) => new T.Vector3(d.x * q, d.y, d.z);
-  for (const [n, q] of Object.entries(AV.rest)) AV.b[n].quaternion.copy(q);
-  for (const [b, open, shut] of AV.fist) b.quaternion.copy(rig.grip && rig.grip !== 'floor' || ex === 'squat' ? shut : open);
-  AV.model.position.set(0, 0, 0); AV.model.updateMatrixWorld(true);
-  const qT = avBasis(new T.Vector3(1, 0, 0), V(p.torso)), lift = { shrug: 1 }[ex];
-  for (const n of ['Hips', 'Spine', 'Spine1', 'Spine2']) avSetWorldQuat(AV.b[n], qT.clone().multiply(AV.restWorld[n]));
-  // look roughly ahead: the head follows half of the torso's lean
-  const lying = LYING[ex], qN = lying ? qT.clone() : qT.clone().slerp(new T.Quaternion(), .55);
-  for (const n of ['Neck', 'Head']) avSetWorldQuat(AV.b[n], (n === 'Neck' ? qT.clone().slerp(qN, .5) : qN).multiply(AV.restWorld[n]));
-  for (const [S, q, sd] of [['Left', 1, 'l'], ['Right', -1, 'r']]) {
-    avAim(S + 'Arm', S + 'ForeArm', O, V(p['upper' + sd], q)); avAim(S + 'ForeArm', S + 'Hand', O, V(p['fore' + sd], q));
-    avHand(S, V(p['fore' + sd], q), rig.grip || 'over');
-    avAim(S + 'UpLeg', S + 'Leg', O, V(p['thigh' + sd], q)); avAim(S + 'Leg', S + 'Foot', O, V(p['shin' + sd], q));
-    // planted feet stay flat; on toes for push-ups; hanging for pull-ups
-    if (rig.fix === 'toes') avAim(S + 'Foot', S + 'ToeBase', O, new T.Vector3(0, -.97, .25));
-    else if (rig.fix === 'hands') avAim(S + 'Foot', S + 'ToeBase', O, new T.Vector3(0, -.8, .6));
-    else avSetWorldQuat(AV.b[S + 'Foot'], AV.restWorld[S + 'Foot'].clone());
-  }
-  AV.model.updateMatrixWorld(true);
-  const at = n => AV.b[n].getWorldPosition(new T.Vector3()), mid = (a, b) => at(a).add(at(b)).multiplyScalar(.5), palm = S => at(S + 'Hand').addScaledVector(V(p[S === 'Left' ? 'forel' : 'forer'], S === 'Left' ? 1 : -1), .08);
-  const from = rig.fix === 'hands' ? palm('Left').add(palm('Right')).multiplyScalar(.5) : rig.fix === 'hips' ? at('Hips') : rig.fix === 'toes' ? mid('LeftToeBase', 'RightToeBase') : mid('LeftFoot', 'RightFoot');
-  const to = rig.fix === 'hands' ? [0, BAR_Y, 0] : rig.fix === 'hips' ? [0, .55, 0] : rig.fix === 'toes' ? [0, .03, 0] : [0, .09, 0];
-  AV.model.position.set(to[0] - from.x, to[1] - from.y, to[2] - from.z); AV.model.updateMatrixWorld(true);
-  // the weight goes wherever the hands are
-  const G = AV.gear; for (const k in G) G[k].visible = k === rig.gear || (k === 'bench' && ex === 'bench');
-  if (rig.gear) { const a = palm('Left'), b = palm('Right'), c = a.clone().add(b).multiplyScalar(.5);
-    if (rig.gear === 'bar') G.bar.position.set(0, BAR_Y, 0);
-    else if (rig.gear === 'dumbbells') { AV.bells[0].position.copy(a); AV.bells[1].position.copy(b); }
-    else { G[rig.gear].position.copy(c); if (rig.gear === 'barbell') G.barbell.rotation.z = Math.atan2(a.y - b.y, a.x - b.x); // an uneven press tilts the bar
-      if (rig.gear === 'trap') AV.trapHandles.forEach((h, i) => h.position.set((i ? 1 : -1) * Math.min(.36, Math.abs(a.x - b.x) / 2), 0, 0)); } }
-}
-const drag3d = () => false;
-const modelAngle = (p, sd) => { const a = p['thigh' + sd], b = p['shin' + sd]; return 180 - Math.acos(Math.max(-1, Math.min(1, a.x * b.x + a.y * b.y + a.z * b.z))) * 180 / Math.PI; };
-function drawAvatar(p, f, A, exk) {
-  const T = AV.T, r = AV.renderer, rig = RIG[exk] || {};
-  if (r.domElement.width !== W || r.domElement.height !== H) r.setSize(W, H, false);
-  if (AV.viewFor !== exk) { AV.viewFor = exk; yaw = rig.yaw ?? 40; pitch = 8; }
-  const fr = !!EX[exk].front && A.sides.length > 1; if (A.ok && fr !== AV.front && !drag3d()) { AV.front = fr; if (EX[exk].front) yaw = fr ? 12 : rig.yaw; } // best angle for this lift; drag to change
-  avTint(exk); avPose(p, exk);
-  const tgt = new T.Vector3(0, rig.y ?? .95, rig.z ?? .05), dist = (rig.dist ?? 4) * Math.max(1, H / W * .8), cp = Math.cos(pitch * Math.PI / 180), ya = yaw * Math.PI / 180;
-  AV.camera.aspect = W / H; AV.camera.updateProjectionMatrix();
-  AV.camera.position.set(tgt.x + dist * Math.sin(ya) * cp, tgt.y + dist * Math.sin(pitch * Math.PI / 180), tgt.z + dist * Math.cos(ya) * cp);
-  AV.camera.lookAt(tgt); r.render(AV.scene, AV.camera);
-  ctx.drawImage(r.domElement, 0, 0, W, H);
-  if (!A.ok || !f.lm) return;
-  // label only the joint this lift is judged on: both sides when both are visible
-  const lab = { squat: 'k', trapdl: 'k', rdl: 'h', pushup: 'e', curl: 'e', press: 'e', bench: 'e', pullup: 'e' }[exk]; if (!lab) return;
-  const [a, c, name, bone] = { k: ['h', 'a', 'Knee', 'Leg'], h: ['s', 'k', 'Hip', 'UpLeg'], e: ['s', 'w', 'Elbow', 'ForeArm'] }[lab], q = i => ({ x: f.lm[i].x * W, y: f.lm[i].y * H });
-  const two = A.sides.length > 1, near = ((yaw % 360) + 360) % 360 < 180 ? 'Left' : 'Right';
-  for (const sd of two ? ['l', 'r'] : [A.sides[0]]) {
-    const S = two ? (sd === 'l' ? 'Left' : 'Right') : near, J = SIDE[sd], P3 = AV.b[S + bone].getWorldPosition(new T.Vector3()).project(AV.camera), px = (P3.x + 1) / 2 * W, py = (1 - P3.y) / 2 * H;
-    const deg = fr ? Math.round(modelAngle(p, sd)) : Math.round(ang(q(J[a]), q(J[lab]), q(J[c]))), text = two ? `${S[0]} ${deg}°` : `${name} ${deg}°`;
-    pill(ctx, two && px < W / 2 ? px - 20 - W / 9 : px + 18, py - 12, text, GOOD, W, H);
-  }
-}
-
-function draw3D(f, A, s, warn) {
-  grid(ctx, W, H);
-  if (!f.wl) { pill(ctx, 16, 16, 'No 3D data for this frame', INK, W, H); return; }
-  const wl = f.wl, sx = f.mir ? -1 : 1;
-  const cy = Math.cos(yaw * Math.PI / 180), sy = Math.sin(yaw * Math.PI / 180);
-  const cp = Math.cos(pitch * Math.PI / 180), sp = Math.sin(pitch * Math.PI / 180);
-  const k = Math.min(W, H) * .42, ox = W / 2, oy = H * .48;
-  const proj = (x, y, z) => { x *= sx; const x1 = x * cy - z * sy, z1 = x * sy + z * cy; return { x: ox + x1 * k, y: oy + (y * cp - z1 * sp) * k }; };
-  const floor = Math.max(...[27, 28, 29, 30, 31, 32].map(i => wl[i].y));
-  ctx.strokeStyle = 'rgba(198,255,61,.22)'; ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (let gq = -1; gq <= 1.001; gq += .25) {
-    let a = proj(gq * sx, floor, -1), b = proj(gq * sx, floor, 1); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
-    a = proj(-sx, floor, gq); b = proj(sx, floor, gq); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
-  }
-  ctx.stroke();
-  const h0 = proj(0, floor, 0), h1 = proj(0, floor - 1.9, 0);
-  ctx.setLineDash([6, 8]); ctx.strokeStyle = 'rgba(238,243,239,.25)';
-  ctx.beginPath(); ctx.moveTo(h0.x, h0.y); ctx.lineTo(h1.x, h1.y); ctx.stroke(); ctx.setLineDash([]);
-  const P = wl.map(p => proj(p.x, p.y, p.z));
-  const ok = i => (f.lm[i].visibility ?? 1) >= .3;
-  const depth = wl.map(p => { const x = p.x * sx; return x * sy + p.z * cy; });
-  drawBody(ctx, P, ok, { ex: f.exk || exKey, sides: A.ok ? A.sides : [], warn, depth });
-  if (A.ok) for (const sd of A.sides) {
-    const J = SIDE[sd];
-    for (const [vx, a, c, name] of ANGLES) {
-      if (!ok(J[vx])) continue;
-      pill(ctx, P[J[vx]].x + 14, P[J[vx]].y - 12, `${name} ${Math.round(ang3(wl[J[a]], wl[J[vx]], wl[J[c]]))}°`, A.active.has(J[vx]) ? GOOD : INK, W, H);
-    }
-  }
-  pill(ctx, 12, H - 40, 'Drag to rotate · 3D angles', 'rgba(238,243,239,.8)', W, H);
-}
-{
-  let drag = null;
-  cv.addEventListener('pointerdown', e => { if (view !== '3d') return; drag = { x: e.clientX, y: e.clientY, yaw, pitch }; cv.setPointerCapture(e.pointerId); });
-  cv.addEventListener('pointermove', e => {
-    if (!drag) return;
-    yaw = drag.yaw + (e.clientX - drag.x) * .5;
-    pitch = Math.max(-30, Math.min(70, drag.pitch + (e.clientY - drag.y) * .3));
-    if (mode === 'replay' && !rPlaying) drawReplay();
-  });
-  const end = () => drag = null;
-  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
-}
+const seekClip = () => { if (clip) clipVid.currentTime = Math.max(0, (rT - clip.t0) / 1000); };
+clipVid.onseeked = () => { if (mode === 'replay' && !rPlaying) drawReplay(); };
 
 // ---- motion smoothing for display (counting uses its own filter) ----
 // One Euro filter (Casiez, Roussel & Vogel, CHI 2012): smooths jitter when still, stays responsive when moving fast.
@@ -1588,122 +1270,6 @@ function sampleAt(fr, t, sigma = 55) {
   for (let j = 2; j < 99; j += 3) lm[j] = fr[i].lm[j]; // keep visibility from the nearest frame
   return { t, lm, wl: Ww ? wl : null, v: fr[i].v, mir: fr[i].mir };
 }
-// Bones don't stretch: in the 3D view, hold every limb at its typical length
-const BONE_TREE = [[23, 25], [25, 27], [27, 29], [27, 31], [24, 26], [26, 28], [28, 30], [28, 32], [11, 13], [13, 15], [12, 14], [14, 16]];
-const boneLenLive = BONE_TREE.map(() => []);
-function rigidBones(wl, lengths) {
-  const P = wl.map(p => ({ ...p }));
-  BONE_TREE.forEach(([a, b], k) => {
-    const L = lengths[k]; if (!L) return;
-    const d = { x: P[b].x - P[a].x, y: P[b].y - P[a].y, z: P[b].z - P[a].z }, n = Math.hypot(d.x, d.y, d.z) || 1;
-    P[b] = { x: P[a].x + d.x / n * L, y: P[a].y + d.y / n * L, z: P[a].z + d.z / n * L };
-  });
-  return P;
-}
-const len3 = (wl, a, b) => Math.hypot(wl[a].x - wl[b].x, wl[a].y - wl[b].y, wl[a].z - wl[b].z);
-const medianOf = a => { const b = [...a].sort((x, y) => x - y); return b[b.length >> 1]; };
-function liveBoneLengths(wl) {
-  return BONE_TREE.map(([a, b], k) => { const q = boneLenLive[k]; q.push(len3(wl, a, b)); if (q.length > 150) q.shift(); return medianOf(q); });
-}
-function setBoneLengths(set) {
-  if (set._bones) return set._bones;
-  const fr = set.rec.frames.filter(f => f.wl).filter((_, i) => i % 3 === 0);
-  if (!fr.length) return set._bones = [];
-  return set._bones = BONE_TREE.map(([a, b]) => medianOf(fr.map(f => Math.hypot(f.wl[a * 3] - f.wl[b * 3], f.wl[a * 3 + 1] - f.wl[b * 3 + 1], f.wl[a * 3 + 2] - f.wl[b * 3 + 2]))));
-}
-
-
-/* =============== lift model ===============
-   Tracked points wobble, above all in depth. So the 3D body doesn't copy them. It is a model of the lift:
-   five body segments (shin, thigh, torso, upper arm, forearm) in the lifter's own frame of reference.
-   - front-on, each side moves on its own; side-on, both follow the side the camera sees clearly
-   - facing direction is held steady
-   - side-on lifts use the camera picture (reliable) and not the depth guess (unreliable)
-   - each segment is then smoothed: a Gaussian centred a fifth of a second back when live, zero-lag in replay */
-const SEGS = { shin: ['k', 'a'], thigh: ['h', 'k'], torso: ['h', 's'], upper: ['s', 'e'], fore: ['e', 'w'] };
-const LYING = { pushup: 1, bench: -1 }; // head points forwards / backwards of the way the chest would face standing
-const v3 = (x, y, z) => ({ x, y, z }), n3 = a => { const l = Math.hypot(a.x, a.y, a.z) || 1; return v3(a.x / l, a.y / l, a.z / l); };
-// which way is the lifter's left (horizontal), and which way do they face across the picture (-1..1)?
-function liftHeading(lm, wl, ex) {
-  const p = i => v3(wl[i].x, -wl[i].y, -wl[i].z), q = (a, b) => ({ x: p(a).x - p(b).x, z: p(a).z - p(b).z }), h = q(23, 24), s = q(11, 12);
-  const aw = W, m = (a, b) => (lm[a].x + lm[b].x) / 2 * aw, tl = Math.hypot(m(11, 12) - m(23, 24), ((lm[11].y + lm[12].y) - (lm[23].y + lm[24].y)) / 2 * H) || 1;
-  const face = LYING[ex] ? LYING[ex] * (m(11, 12) - m(23, 24)) / tl : (m(31, 32) - m(29, 30) + (lm[0].x * aw - m(7, 8)) + .5 * (m(11, 12) - m(23, 24))) / tl;
-  return { x: h.x + s.x, z: h.z + s.z, face };
-}
-function liftRaw(lm, wl, ex, head) { // unit directions {x: outwards, y: up, z: forwards} per side
-  const n = Math.hypot(head.x, head.z) || 1, lx = head.x / n, lz = head.z / n; // left; forward = (-lz, lx)
-  const across = Math.min(1, Math.max(0, (Math.abs(lz) - .45) / .25)); // 0 = front-on, 1 = side-on
-  const sgn = head.face >= 0 ? 1 : -1, fx = Math.max(.75, Math.abs(lz)), out = {};
-  for (const [k, [a, b]] of Object.entries(SEGS)) {
-    const D = {}, w = {};
-    for (const sd of ['l', 'r']) {
-      const i = SIDE[sd][a], j = SIDE[sd][b], q = sd === 'l' ? 1 : -1; w[sd] = Math.max(.02, Math.min(lm[i].visibility ?? 1, lm[j].visibility ?? 1)) ** 3;
-      const d = v3(wl[j].x - wl[i].x, -(wl[j].y - wl[i].y), -(wl[j].z - wl[i].z)), l = Math.hypot(d.x, d.y, d.z) || 1;
-      let X = q * (d.x * lx + d.z * lz) / l, Y = d.y / l, Z = (-d.x * lz + d.z * lx) / l;
-      if (across) { // side-on: in-plane direction from the picture, sideways lean from 3D
-        const u = (lm[j].x - lm[i].x) * W * sgn / fx, v = -(lm[j].y - lm[i].y) * H, m = Math.hypot(u, v) || 1, c = Math.sqrt(Math.max(0, 1 - X * X));
-        Y = Y * (1 - across) + v / m * c * across; Z = Z * (1 - across) + u / m * c * across;
-      }
-      D[sd] = v3(X, Y, Z);
-    }
-    const tw = w.l + w.r, m = v3((D.l.x * w.l + D.r.x * w.r) / tw, (D.l.y * w.l + D.r.y * w.r) / tw, (D.l.z * w.l + D.r.z * w.r) / tw);
-    if (k === 'torso') { out.torso = n3(v3(0, m.y, m.z)); continue; }
-    // side-on the far limb is a guess, so both follow the clear one; front-on each limb is its own
-    for (const sd of ['l', 'r']) out[k + sd] = n3(v3(D[sd].x + across * (m.x - D[sd].x), D[sd].y + across * (m.y - D[sd].y), D[sd].z + across * (m.z - D[sd].z)));
-  }
-  return out;
-}
-const SEG_KEYS = ['torso', ...['shin', 'thigh', 'upper', 'fore'].flatMap(k => [k + 'l', k + 'r'])], NV = SEG_KEYS.length * 3;
-const packSeg = o => { const a = new Float32Array(NV); SEG_KEYS.forEach((k, i) => { a[i * 3] = o[k].x; a[i * 3 + 1] = o[k].y; a[i * 3 + 2] = o[k].z; }); return a; };
-const unpackSeg = a => Object.fromEntries(SEG_KEYS.map((k, i) => [k, n3(v3(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]))]));
-const med = a => { const b = [...a].sort((x, y) => x - y); return b[b.length >> 1]; };
-/* A lift is one coordinated movement: joints bend together along a few patterns (principal movements; Daffertshofer 2004, Federolf 2014).
-   Tracking wobble doesn't follow those patterns. So in replays: find the top patterns in the set, keep movement along them, and damp the rest. */
-const PATTERNS = 3;
-const dotN = (a, b) => { let q = 0; for (let i = 0; i < a.length; i++) q += a[i] * b[i]; return q; };
-function orthonormal(vs) { vs.forEach((v, i) => { for (let k = 0; k < i; k++) { const d = dotN(v, vs[k]); for (let j = 0; j < v.length; j++) v[j] -= d * vs[k][j]; } const l = Math.sqrt(dotN(v, v)) || 1; for (let j = 0; j < v.length; j++) v[j] /= l; }); return vs; }
-const applyCov = (C, v) => { const n = v.length, o = new Float64Array(n); for (let i = 0; i < n; i++) { let q = 0; for (let j = 0; j < n; j++) q += C[i * n + j] * v[j]; o[i] = q; } return o; };
-const startPatterns = () => orthonormal(Array.from({ length: PATTERNS }, (_, k) => Float64Array.from({ length: NV }, (_, j) => Math.sin((j + 1) * (k + 1) * 1.7) + .1)));
-const addCov = (C, d, a) => { for (let i = 0; i < NV; i++) for (let j = 0; j < NV; j++) C[i * NV + j] += a * (d[i] * d[j] - C[i * NV + j]); };
-const liftLive = { ex: null, t: 0 };
-const LIVE_DELAY = 200, REPLAY_SIGMA = 95;
-function liftPoseLive(lm, wl, ex, t) {
-  const L = liftLive;
-  if (L.ex !== ex || t - L.t > 1500 || t < L.t) Object.assign(L, { ex, head: null, hist: [], buf: [] });
-  const dt = L.head ? (t - L.t) / 1000 : 0; L.t = t;
-  const h = liftHeading(lm, wl, ex), k = L.head ? 1 - Math.exp(-dt / (L.age < 1 ? .3 : 2.5)) : 1; L.age = (L.head ? L.age : 0) + dt;
-  L.head = L.head ? { x: L.head.x + k * (h.x - L.head.x), z: L.head.z + k * (h.z - L.head.z), face: L.head.face + k * (h.face - L.head.face) } : h;
-  L.buf.push(packSeg(liftRaw(lm, wl, ex, L.head))); if (L.buf.length > 3) L.buf.shift(); // median of 3 drops single-frame glitches
-  L.hist.push([t, Float64Array.from({ length: NV }, (_, i) => med(L.buf.map(b => b[i])))]); while (L.hist.length > 2 && t - L.hist[0][0] > 700) L.hist.shift();
-  const x = new Float64Array(NV); let tw = 0; for (const [ht, h] of L.hist) { const w = Math.exp(-(((ht - (t - LIVE_DELAY)) / 95) ** 2) / 2) + 1e-9; tw += w; for (let i = 0; i < NV; i++) x[i] += w * h[i]; }
-  for (let i = 0; i < NV; i++) x[i] /= tw;
-  return unpackSeg(Float32Array.from(x));
-}
-function liftPoseReplay(set, t) {
-  const fr = set.rec.frames;
-  if (!set._lift || set._liftN !== fr.length) { // worked out once per set
-    const ok = fr.filter(f => f.wl), un = f => [unpackLm(f.lm), Array.from({ length: 33 }, (_, i) => v3(f.wl[i * 3], f.wl[i * 3 + 1], f.wl[i * 3 + 2]))];
-    if (!ok.length) return null;
-    const hs = ok.filter((_, i) => i % 2 === 0).map(f => liftHeading(...un(f), set.ex)), head = { x: med(hs.map(h => h.x)), z: med(hs.map(h => h.z)), face: med(hs.map(h => h.face)) };
-    const raw = ok.map(f => packSeg(liftRaw(...un(f), set.ex, head)));
-    const clean = raw.map((a, i) => a.map((_, j) => med([i - 2, i - 1, i, i + 1, i + 2].map(q => raw[Math.min(raw.length - 1, Math.max(0, q))][j]))));
-    for (let j = 0; j < NV; j += 3) { const m = med(clean.map(a => a[j])); clean.forEach(a => a[j] = m + .4 * (a[j] - m)); } // sideways angles barely change within a lift
-    const mean = new Float64Array(NV); clean.forEach(a => a.forEach((v, i) => { mean[i] += v / clean.length; }));
-    const C = new Float64Array(NV * NV); clean.forEach((a, n) => addCov(C, a.map((v, i) => v - mean[i]), 1 / (n + 1)));
-    let P = startPatterns(); for (let k = 0; k < 40; k++) P = orthonormal(P.map(v => applyCov(C, v)));
-    const ts0 = ok.map(f => f.t), slow = clean.map(a => { const d = a.map((v, i) => v - mean[i]), q = P.map(v => dotN(v, d)); return a.map((v, i) => { let y = 0; P.forEach((p, k) => { y += p[i] * q[k]; }); return v - y; }); });
-    clean.forEach((a, n) => { const d = a.map((v, i) => v - mean[i]), q = P.map(v => dotN(v, d)); let w = 0; const r = new Float64Array(NV); // off-pattern part: averaged over about a second
-      for (let m = Math.max(0, n - 40); m < Math.min(clean.length, n + 41); m++) { const g = Math.exp(-(((ts0[m] - ts0[n]) / 350) ** 2) / 2); w += g; for (let i = 0; i < NV; i++) r[i] += g * slow[m][i]; }
-      for (let i = 0; i < NV; i++) { let y = r[i] / w; P.forEach((p, k) => { y += p[i] * q[k]; }); a[i] = y; } });
-    set._lift = { t: ts0, a: clean }; set._liftN = fr.length;
-  }
-  const { t: ts, a } = set._lift, o = new Float32Array(NV); let tot = 0, lo = 0, hi = ts.length - 1;
-  while (lo < hi) { const m = (lo + hi) >> 1; if (ts[m] < t - 3 * REPLAY_SIGMA) lo = m + 1; else hi = m; }
-  for (let i = lo; i < ts.length && ts[i] < t + 3 * REPLAY_SIGMA; i++) { const w = Math.exp(-(((ts[i] - t) / REPLAY_SIGMA) ** 2) / 2); tot += w; for (let j = 0; j < NV; j++) o[j] += a[i][j] * w; }
-  if (!tot) return unpackSeg(a[Math.min(lo, a.length - 1)]);
-  return unpackSeg(o.map(x => x / tot));
-}
-
 /* =============== sweet-spot dial =============== */
 const dialCv = $('dial'), dg = dialCv.getContext('2d');
 let dialV = null, dialLast = null;
@@ -1785,18 +1351,16 @@ function enterReplay(set, t) {
   mode = 'replay'; rSet = set; rLastMark = -1;
   const fr = set.rec.frames;
   rT = Math.max(fr[0].t, Math.min(t ?? fr[0].t, fr[fr.length - 1].t));
-  view = AV.state === 'failed' ? 'skeleton' : '3d'; AV.viewFor = null;
   W = cv.width = set.rec.W; H = cv.height = set.rec.H;
   $('rbar').hidden = false; $('rtag').hidden = false; $('startBox').hidden = true;
   $('countBox').hidden = false; $('read').hidden = !DEBUG; $('dial').hidden = DEBUG;
   $('exLabel').textContent = plural(EX[set.ex].name);
   speechSynthesis?.cancel(); cue('');
-  paintView(); setPlaying(true);
+  setPlaying(true); loadClip(set);
   $('stage').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function exitReplay() {
   mode = 'live'; setPlaying(false);
-  view = 'camera'; paintView();
   $('rbar').hidden = true; $('rtag').hidden = true; cue('');
   if (running) { W = cv.width = vid.videoWidth || W; H = cv.height = vid.videoHeight || H; }
   else { $('startBox').hidden = false; $('countBox').hidden = true; $('read').hidden = true; $('dial').hidden = true; }
@@ -1804,23 +1368,23 @@ function exitReplay() {
 }
 function setPlaying(p) {
   rPlaying = p; $('rPlay').textContent = p ? 'Pause' : 'Play';
-  if (p) { const fr = rSet.rec.frames; if (rT >= fr[fr.length - 1].t) rT = fr[0].t; rLastWall = performance.now(); requestAnimationFrame(replayLoop); }
+  if (p) { const fr = rSet.rec.frames; if (rT >= fr[fr.length - 1].t) rT = fr[0].t; rLastWall = performance.now(); rTick++; requestAnimationFrame(replayLoop); if (clipReady()) { seekClip(); clipVid.playbackRate = rSpeed; clipVid.play().catch(() => {}); } }
+  else clipVid.pause();
 }
+let rTick = 0, rSeen = 0;
 function replayLoop(now) {
-  if (mode !== 'replay' || !rPlaying) return;
+  if (mode !== 'replay' || !rPlaying || (rSeen === now)) return; rSeen = now; // one loop at a time
   const fr = rSet.rec.frames;
-  rT += (now - rLastWall) * rSpeed; rLastWall = now;
+  if (clipReady() && !clipVid.seeking && !clipVid.paused) rT = clip.t0 + clipVid.currentTime * 1000; else if (!(clipReady() && clipVid.seeking)) rT += Math.max(0, now - rLastWall) * rSpeed; rLastWall = now;
   if (rT >= fr[fr.length - 1].t) { rT = fr[fr.length - 1].t; drawReplay(); setPlaying(false); return; }
   drawReplay(); requestAnimationFrame(replayLoop);
 }
 function drawReplay() {
-  const fr = rSet.rec.frames, i = frameAt(fr, rT), f = sampleAt(fr, rT), u = unpack(f);
-  if (u.wl) u.wl = rigidBones(u.wl, setBoneLengths(rSet));
+  const fr = rSet.rec.frames, f = sampleAt(fr, rT), u = unpack(f);
   const A = analyse(u.lm, rSet.ex);
   { const C = buildC(u.lm, null, A.side), dv = ownDial(rSet.ex) ? dialValue(C, rSet.ex) : f.v; const lastR = rSet.reps.filter(r => r.t1 && r.t1 <= rT && sweet(r, rSet.ex) != null && !r.partial).pop(); drawDial(dv, lastR ? sweet(lastR, rSet.ex) : null, rSet.ex); }
-  const trail = fr.slice(Math.max(0, i - 60), i + 1).filter(g => rT - g.t < 2500);
   const inRep = rSet.reps.find(r => r.t0 <= rT && rT <= r.t1 && r.faults.length && r.faults[0] !== 'partial' && r.faults[0] !== 'tempo');
-  drawFrame({ lm: u.lm, wl: u.wl, mir: f.mir, exk: rSet.ex, pose: () => liftPoseReplay(rSet, rT) }, A, trail, false, rSet.ex, inRep?.faults[0]);
+  drawFrame({ lm: u.lm, mir: f.mir, lr: EX[rSet.ex].front && A.sides.length > 1 && f.v != null ? { l: f.v, r: f.v } : null }, A, false, rSet.ex, inRep?.faults[0]);
   const done = rSet.reps.filter(r => r.t1 && r.t1 <= rT);
   $('count').textContent = done.filter(r => !r.partial).length;
   const ex = EX[rSet.ex];
@@ -1837,34 +1401,36 @@ function drawReplay() {
 $('replayBtn').onclick = () => { if (cur.rec.frames.length > 30) enterReplay(cur, cur.rec.frames[0].t); };
 $('rLive').onclick = exitReplay;
 $('rPlay').onclick = () => setPlaying(!rPlaying);
-$('rSpeed').onclick = () => { rSpeed = rSpeed === .25 ? .5 : rSpeed === .5 ? 1 : .25; $('rSpeed').textContent = `Speed ${rSpeed}×`; if (!rPlaying) drawReplay(); };
+$('rSpeed').onclick = () => { rSpeed = rSpeed === .25 ? .5 : rSpeed === .5 ? 1 : .25; $('rSpeed').textContent = `Speed ${rSpeed}×`; clipVid.playbackRate = rSpeed; if (!rPlaying) drawReplay(); };
 const jumpRep = dir => {
   const starts = rSet.reps.map(r => r.t0 - 400);
   const nxt = dir > 0 ? starts.find(t => t > rT + 50) : [...starts].reverse().find(t => t < rT - 500);
-  if (nxt != null) { rT = Math.max(rSet.rec.frames[0].t, nxt); rLastMark = -1; drawReplay(); }
+  if (nxt != null) { rT = Math.max(rSet.rec.frames[0].t, nxt); rLastMark = -1; seekClip(); drawReplay(); }
 };
 $('rPrev').onclick = () => jumpRep(-1);
 $('rNext').onclick = () => jumpRep(1);
 addEventListener('keydown', e => {
   if (mode !== 'replay' || e.target.closest('input,textarea,select')) return;
   if (e.key === ' ') { e.preventDefault(); setPlaying(!rPlaying); }
-  else if (e.key === 'ArrowRight') { setPlaying(false); rT += 1000 / 30; drawReplay(); }
-  else if (e.key === 'ArrowLeft') { setPlaying(false); rT = Math.max(rSet.rec.frames[0].t, rT - 1000 / 30); drawReplay(); }
+  else if (e.key === 'ArrowRight') { setPlaying(false); rT += 1000 / 30; seekClip(); drawReplay(); }
+  else if (e.key === 'ArrowLeft') { setPlaying(false); rT = Math.max(rSet.rec.frames[0].t, rT - 1000 / 30); seekClip(); drawReplay(); }
 });
 
 /* =============== storage (on this device) =============== */
 const DB = (() => {
   let p;
   const open = () => p ??= new Promise((res, rej) => {
-    const r = indexedDB.open('formcoach', 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('sets', { keyPath: 'id' });
-    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    const r = indexedDB.open('formcoach', 2);
+    r.onupgradeneeded = () => { for (const n of ['sets', 'clips']) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n, { keyPath: 'id' }); };
+    r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); p = null; }; res(r.result); };
+    r.onblocked = () => toast('Close Form Coach in your other tabs to finish updating'); r.onerror = () => rej(r.error);
   });
-  const run = (mode, fn) => open().then(db => new Promise((res, rej) => {
-    const t = db.transaction('sets', mode), q = fn(t.objectStore('sets'));
-    t.oncomplete = () => res(q.result); t.onerror = () => rej(t.error);
+  const run = (mode, fn, store = 'sets') => open().then(db => new Promise((res, rej) => {
+    const t = db.transaction(store, mode), q = fn(t.objectStore(store));
+    t.oncomplete = () => res(q.result); t.onerror = t.onabort = () => rej(t.error);
   }));
-  return { put: o => run('readwrite', s => s.put(o)), del: id => run('readwrite', s => s.delete(id)), all: () => run('readonly', s => s.getAll()) };
+  return { put: o => run('readwrite', s => s.put(o)), del: id => run('readwrite', s => s.delete(id)), all: () => run('readonly', s => s.getAll()),
+    putClip: o => run('readwrite', s => s.put(o), 'clips'), getClip: id => run('readonly', s => s.get(id), 'clips'), delClip: id => run('readwrite', s => s.delete(id), 'clips'), clipIds: () => run('readonly', s => s.getAllKeys(), 'clips') };
 })();
 let saved = [];
 const byId = id => saved.find(s => s.id === id);
@@ -1882,7 +1448,7 @@ async function saveSet(set) {
   if (!set.reps.length) return null;
   if (set.kg === undefined) set.kg = carryKg(set.ex);
   set.wid ??= activeWorkout()?.id ?? 'w-' + set.id;
-  const o = compact(set);
+  const o = rateSet(compact(set));
   try { await DB.put(o); } catch (e) { toast('Could not save this set on this device'); return null; }
   const i = saved.findIndex(s => s.id === o.id); if (i >= 0) saved[i] = o; else saved.push(o);
   return o;
@@ -1963,7 +1529,7 @@ function tickRest() {
   $('wbSplit').innerHTML = splitBar(T.work, T.rest);
 }
 $('hClock').onclick = () => { const w = activeWorkout(); w ? openWorkout(w.id) : showPage('train'); };
-setInterval(() => { if (document.visibilityState !== 'visible') return; if (page === 'train') { autoEnd(); paintRest(); } tickRest(); }, 500);
+setInterval(() => { if (document.visibilityState !== 'visible') return; if (page === 'train') { autoEnd(); trimTape(); paintRest(); } tickRest(); }, 500);
 $('sKg').onchange = e => { const v = parseFloat(e.target.value); cur.kg = v >= 0 && v < 1000 ? v : null; };
 $('wbOpen').onclick = () => { const w = activeWorkout(); if (w) openWorkout(w.id); };
 async function finishWorkout() {
@@ -1977,7 +1543,7 @@ $('wbDone').onclick = finishWorkout;
 // one line per set: reps, time per rep ± SD, depth ± SD, form score
 const setRow = (s, i) => { const q = stats([s]), u = EX[s.ex].unit || '°', cell = (v, l, c) => `<span><span class="v"${c ? ` style="color:${c}"` : ''}>${v}</span><small>${l}</small></span>`; return `<button class="wset" data-set="${esc(s.id)}" aria-label="Open set ${i + 1}">
             <span class="wh"><b>${s.starred ? '★ ' : ''}Set ${i + 1}</b><small>${s.kg != null ? esc(s.kg) + ' kg · ' : ''}${esc(fmtTime(s.start))}</small></span>
-            ${cell(setReps(s), 'reps')}${cell(pm(q.dur, q.durSd, one), 'sec / rep')}${cell(pm(q.key, q.keySd, whole, u), 'depth')}${cell(q.symN ? Math.round(q.sym) + '%' : '–', 'L/R even', symCol(q.sym))}${cell(q.n ? Math.round(q.score) : '–', 'form', scCol(q.score))}</button>`; };
+            ${cell(setReps(s), 'reps')}${cell(pm(q.dur, q.durSd, one), 'sec / rep')}${cell(pm(q.key, q.keySd, whole, u), 'depth')}${BALANCE[s.ex] ? cell(q.balN ? balText(q.bal, s.ex).replace('Right', 'R').replace('Left', 'L').replace('%', '') : '–', 'balance') : '<span></span>'}${cell(q.n ? Math.round(q.score) : '–', 'form', scCol(q.score))}</button>`; };
 
 let wkId = null, wkEdit = false;
 function openWorkout(id) { wkId = id; wkEdit = false; showPage('workout'); scrollTo({ top: 0 }); }
@@ -2007,7 +1573,7 @@ function renderWorkout() {
           <div><span class="num">${pm(a.dur, a.durSd, one)}</span><span>seconds per rep</span></div>
           <div><span class="num">${pm(a.key, a.keySd, whole, keyUnit(g.ex))}</span><span>${esc(keyLabel(g.ex).toLowerCase())}</span></div>
           <div><span class="num">${a.n ? Math.round(a.score) : '–'}${d ? ` <em>${d > 0 ? '▲' : '▼'}${Math.abs(d)}</em>` : ''}</span><span>form score${d !== null ? `, vs ${esc(fmtDate(last[0].start))}` : ''}</span></div>
-          ${a.symN ? `<div style="grid-column:1/-1"><span class="num">${Math.round(a.sym)}%</span><span>left/right symmetry · ${esc(sideNote(a, g.ex).toLowerCase())}</span></div>` : ''}
+          ${balTile(a, g.ex)}
         </div>
         ${exerciseCharts(g.ex, g.sets)}
         ${faultBars(a.faults, a.n)}
@@ -2077,6 +1643,8 @@ function nextExercise(ex) { // what you did next last time, if it isn't done yet
   const did = new Set(activeWorkout()?.groups.map(g => g.ex)), now = activeWorkout()?.id;
   for (const w of allWorkouts()) if (w.id !== now && w.groups.some(g => g.ex === ex)) return w.groups.map(g => g.ex).find(k => !did.has(k)) || null; return null;
 }
+// waiting around after Go: start the tape again so it stays short
+function trimTape() { if (tape && !cur.reps.length && !rep && performance.now() - tape.t0 > 45000) startTape(); }
 function startRest(s) { resting = { id: s.id, hand: 0 }; gate = null; $('cd').hidden = true; cue(''); paintRest(true); }
 function startNext() { if (!resting) return; const n = doneSets(exKey).length + 1; resting = null; paintRest(); openGate(); cue(`Set ${n}: get into position`); say(`Set ${n}. Get into position.`); renderTrain(); }
 function paintRest(full) {
@@ -2110,7 +1678,7 @@ function handUp(lm, now) { // exactly one hand held above the head for a second
 }
 async function endSet(showReport) {
   flushReps();
-  const done = cur.reps.length ? await saveSet(cur) : null;
+  const taped = stopTape(), done = cur.reps.length ? await saveSet(cur) : null; if (done) keepTape(done.id, taped);
   resetCounter(); refs.reset(); centreWin.length = 0; pending = null; viewScore = null; frontOn = false; lockedSide = null; visAvg.l = visAvg.r = null; visAvg.n = 0; shrugBase = 0; liveRun = 0;
   newSet(); cue(''); renderTrain();
   if (done && showReport) openReport(done.id);
@@ -2142,11 +1710,74 @@ function rateRep(r, exk) {
   const depth = miss == null ? 40 * (tech + speed) / 60 : 40 * clamp01(1 - miss / 30);
   r.parts = { depth, tech, speed }; r.score = Math.round(depth + tech + speed); return r;
 }
-const rateSet = s => { s.reps.forEach(r => rateRep(r, s.ex)); return s; };
+const rateSet = s => { delete s._base; delete s._arm; s.reps.forEach(r => { rateRep(r, s.ex); const b = balanceOf(s, r); if (b == null) delete r.bal; else r.bal = b; }); return s; };
 const keyLabel = exk => ownDial(exk) ? 'Knee angle at the bottom' : EX[exk].rom.label.replace(' (% of relaxed)', '');
 const keyUnit = exk => DIAL[exk].pct ? '%' : '°';
 
+/* =============== left/right balance ===============
+   Worked out from the saved tracking, front-on only. Plus = right, minus = left.
+   Squat: the weight split, compared with how you stand between reps. Standing still or moving slowly, each foot carries more the closer the body's centre is to it,
+          so where hips and shoulders sit between the ankles, in the lower half of the rep, gives the split. An estimate, not a force plate.
+   Press: how much higher one hand is than the other, as a share of arm length. Pull-up: the same for the shoulders under the bar. */
+const BALANCE = { squat: { even: 3, max: 15, word: (r, v) => `${r} leg is taking more weight` }, press: { even: 4, max: 15, word: r => `${r} arm is leading` }, pullup: { even: 4, max: 15, word: r => `${r} arm is leading` } };
+const isFront = (f, W, H) => { const p = i => [f.lm[i * 3] * W, f.lm[i * 3 + 1] * H], a = p(11), b = p(12), c = p(23), d = p(24); return Math.abs(a[0] - b[0]) / (Math.hypot((a[0] + b[0] - c[0] - d[0]) / 2, (a[1] + b[1] - c[1] - d[1]) / 2) || 1); };
+// where the body's centre is relative to the feet: sideways (plus = towards the right foot), height above them, and stance width
+// turn = which way the feet face (from the 3D tracking), so sitting back isn't mistaken for leaning sideways when you aren't square to the camera
+const over = (f, P, mid, turn) => {
+  const a = P(f, 27), b = P(f, 28), m = mid(a, b), c = mid(mid(P(f, 23), P(f, 24)), mid(P(f, 11), P(f, 12))), sg = Math.sign(b.x - a.x) || 1; let off = (c.x - m.x) * sg, wide = Math.abs(b.x - a.x) || 1;
+  if (turn && f.wl) { const w = (i, k) => f.wl[i * 3 + k], av = (k, ...q) => q.reduce((z, i) => z + w(i, k), 0) / q.length, px = Math.hypot(P(f, 11).x + P(f, 12).x - P(f, 23).x - P(f, 24).x, P(f, 11).y + P(f, 12).y - P(f, 23).y - P(f, 24).y) / 2 / (Math.hypot(av(0, 11, 12) - av(0, 23, 24), av(1, 11, 12) - av(1, 23, 24)) || 1);
+    off = off * turn.x + (av(2, 11, 12, 23, 24) - av(2, 27, 28)) * px * turn.z; wide /= Math.max(.6, turn.x); }
+  return { off, up: m.y - c.y, wide }; };
+const turnOf = fr => { const g = fr.filter(f => f.wl).map(f => { const d = k => [[23, 24], [11, 12], [27, 28]].reduce((z, [l, r]) => z + f.wl[r * 3 + k] - f.wl[l * 3 + k], 0); return [d(0), d(2)]; }); if (g.length < 10) return null;
+  const x = medOf(g.map(q => q[0])), z = medOf(g.map(q => q[1])), n = Math.hypot(x, z) || 1; return { x: Math.abs(x) / n, z: z / n }; };
+/* The camera is rarely level or dead straight. Work that out once per set, from things that should be level:
+   squat: how far you seem to lean when standing between reps. Arms: the slope of the hip line and the shoulder line (or the bar), carried up or down to the height being measured. */
+function balanceBase(set, P, mid) {
+  if (set._base) return set._base; const fr = set.rec.frames, out = { a: 0, b: 0, lean: null };
+  if (set.ex === 'squat') { out.turn = turnOf(fr); const vs = fr.filter(f => f.v != null).map(f => f.v), top = vs.length ? quant(vs, .75) : 0, st = fr.filter(f => f.v >= top).map(f => over(f, P, mid, out.turn)); if (st.length > 5) out.lean = medOf(st.map(q => q.off / (q.up || 1))); }
+  else { const pts = []; for (const [l, q] of [[23, 24], set.ex === 'press' ? [11, 12] : [15, 16]]) { const g = fr.map(f => [P(f, l), P(f, q)]).filter(([a, b]) => Math.abs(b.x - a.x) > 8).map(([a, b]) => [(a.y + b.y) / 2, (b.y - a.y) / (b.x - a.x)]); if (g.length) pts.push([medOf(g.map(z => z[0])), medOf(g.map(z => z[1]))]); }
+    if (pts.length === 2) { out.b = (pts[1][1] - pts[0][1]) / ((pts[1][0] - pts[0][0]) || 1e9); out.a = pts[0][1] - out.b * pts[0][0]; } }
+  return set._base = out;
+}
+function balanceOf(set, r) {
+  const B = BALANCE[set.ex]; if (!B || r.partial) return null;
+  const { W, H } = set.rec, fr = set.rec.frames.filter(f => f.t >= r.t0 && f.t <= r.t1); if (fr.length < 5) return null;
+  if (medOf(fr.map(f => isFront(f, W, H))) < (set.ex === 'squat' ? .6 : .5)) return null;
+  const P = (f, i) => ({ x: f.lm[i * 3] * W, y: f.lm[i * 3 + 1] * H }), mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }), seen = (f, ...k) => k.every(i => f.lm[i * 3 + 2] >= .4);
+  const arm = () => { const q = set.rec.frames.map(f => Math.max(dist(P(f, 11), P(f, 13)) + dist(P(f, 13), P(f, 15)), dist(P(f, 12), P(f, 14)) + dist(P(f, 14), P(f, 16)))).sort((x, y) => x - y); return set._arm ??= q[Math.floor(q.length * .9)]; };
+  const base = balanceBase(set, P, mid);
+  const higher = (f, l, q) => { const a = P(f, l), b = P(f, q); return (a.y - b.y) + (base.a + base.b * (a.y + b.y) / 2) * (b.x - a.x); };
+  let v = [];
+  if (set.ex === 'squat') { if (base.lean == null) return null; const half = medOf(fr.map(f => f.v ?? 0));
+    v = fr.filter(f => (f.v ?? 0) <= half && seen(f, 11, 12, 23, 24, 27, 28)).map(f => { const q = over(f, P, mid, base.turn); return 100 * (q.off - base.lean * q.up) / q.wide; }); }
+  else if (set.ex === 'press') v = fr.filter(f => seen(f, 15, 16, 23, 24)).map(f => 100 * higher(f, 15, 16) / arm());
+  else v = fr.filter(f => seen(f, 11, 12, 15, 16)).map(f => 100 * higher(f, 11, 12) / arm());
+  return v.length < 4 ? null : Math.round(Math.max(-50, Math.min(50, mean(v))) * 10) / 10;
+}
+const medOf = a => { const b = [...a].sort((x, y) => x - y); return b[b.length >> 1]; };
+const balSide = v => v > 0 ? 'Right' : 'Left';
+const balText = (v, ex) => v == null || isNaN(v) ? '–' : Math.abs(v) < BALANCE[ex].even ? 'Even' : ex === 'squat' ? `${balSide(v)} ${Math.round(50 + Math.abs(v))}%` : `${balSide(v)} +${Math.round(Math.abs(v))}%`;
+const balWords = (v, ex) => Math.abs(v) < BALANCE[ex].even ? (ex === 'squat' ? 'weight split between legs' : 'both arms level') : BALANCE[ex].word(balSide(v).toLowerCase());
+const balTile = (st, ex) => st.balN ? `<div style="grid-column:1/-1"><span class="num">${balText(st.bal, ex)}</span><span>${balWords(st.bal, ex)}</span></div>` : '';
+
 /* =============== charts =============== */
+// left on the left, right on the right. items: { label, name, attr, vals }
+function balanceChart(ex, items) {
+  items = items.filter(q => q.vals.length); if (!items.length) return '';
+  const B = BALANCE[ex], w = 360, L = 54, Rt = 46, T = 20, single = items.every(q => q.vals.length === 1), rh = single ? 19 : 36, h = T + rh * items.length + 20, all = items.flatMap(q => q.vals.map(Math.abs)), m = Math.max(B.max, Math.ceil(Math.max(...all) / 5) * 5), cx = L + (w - L - Rt) / 2, X = v => cx + v / m * (w - L - Rt) / 2, o = [];
+  const tick = v => ex === 'squat' ? `${50 + Math.abs(v)}` : v ? `+${Math.abs(v)}` : '0', st = m > 20 ? 10 : 5;
+  o.push(`<rect x="${X(-B.even)}" y="${T}" width="${X(B.even) - X(-B.even)}" height="${h - T - 20}" fill="${GOOD}" opacity=".13"/><text x="${L}" y="12" fill="#eef3ef" font-weight="600">◀ Left</text><text x="${w - Rt}" y="12" text-anchor="end" fill="#eef3ef" font-weight="600">Right ▶</text>`);
+  for (let v = -m; v <= m; v += st) o.push(`<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${h - 20}" stroke="${v ? '#2a3430' : '#9aa8a1'}"/><text x="${X(v)}" y="${h - 5}" text-anchor="middle" fill="${MUTE}">${tick(v)}</text>`);
+  items.forEach((q, i) => { const y = T + rh * (i + .5), v = q.vals, md = quant(v, .5), bh = single ? 11 : 20;
+    if (v.length === 1) { const a = Math.min(cx, X(v[0])), b = Math.max(cx, X(v[0])); o.push(`<rect x="${a}" y="${y - bh / 2}" width="${Math.max(1.5, b - a)}" height="${bh}" rx="2" fill="${v[0] > 0 ? '#d95926' : BLUE}"/>`); }
+    else { const q1 = quant(v, .25), q3 = quant(v, .75), k = 1.5 * (q3 - q1), a = Math.min(...v.filter(z => z >= q1 - k)), b = Math.max(...v.filter(z => z <= q3 + k));
+      if (v.length > 2) o.push(`<path d="M${X(a)} ${y}H${X(q1)}M${X(q3)} ${y}H${X(b)}M${X(a)} ${y - 5}v10M${X(b)} ${y - 5}v10" stroke="${BLUE}" stroke-width="2"/><rect x="${X(q1)}" y="${y - bh / 2}" width="${Math.max(1, X(q3) - X(q1))}" height="${bh}" rx="3" fill="${BLUE}" fill-opacity=".35" stroke="${BLUE}" stroke-width="2"/>`);
+      v.forEach((z, j) => o.push(`<circle cx="${X(z)}" cy="${y + ((j * 7) % 5 - 2) * 3}" r="2.4" fill="#eef3ef" opacity=".6"/>`)); o.push(`<line x1="${X(md)}" x2="${X(md)}" y1="${y - bh / 2}" y2="${y + bh / 2}" stroke="#fff" stroke-width="3"/>`); }
+    const sh = Math.abs(md) < B.even ? 'Even' : ex === 'squat' ? `${md > 0 ? 'R' : 'L'} ${Math.round(50 + Math.abs(md))}` : `${md > 0 ? 'R' : 'L'} +${Math.round(Math.abs(md))}`;
+    o.push(`<text x="${L - 6}" y="${y + 4}" text-anchor="end" fill="${MUTE}">${esc(q.label)}</text><text x="${w - Rt + 6}" y="${y + 4}" class="pv">${sh}</text><rect x="0" y="${y - rh / 2}" width="${w}" height="${rh}" fill="transparent" class="ph" ${q.attr} data-tip="${esc(q.name)} · ${esc(balText(md, ex))}"/>`); });
+  return `<figure class="plot"><figcaption><b>${ex === 'squat' ? 'Weight split, %' : 'Leading arm, %'}</b><span class="ro"><i class="aim"></i>even</span><span class="rt" hidden></span></figcaption><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Left and right balance">${o.join('')}</svg></figure>`;
+}
+
 const quant = (a, q) => { const b = [...a].sort((x, y) => x - y), i = (b.length - 1) * q, l = Math.floor(i); return b[l] + (b[Math.min(b.length - 1, l + 1)] - b[l]) * (i - l); };
 const niceStep = (span, n = 4) => { const p = 10 ** Math.floor(Math.log10(span / n)), m = span / n / p; return p * (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10); };
 const BLUE = '#3987e5', MUTE = '#9aa8a1';
@@ -2165,7 +1796,7 @@ function plot({ title, items, kind, band, u = '', f = whole, zero, max, min, ste
   const val = (x, y, t, a = 'middle') => `<text x="${x}" y="${y}" text-anchor="${a}" class="pv">${t}</text>`;
   const every = Math.ceil(n / 15), labels = sl > 22;
   items.forEach((q, i) => {
-    const x = X(i); let tip = '';
+    const x = X(i) - (kind === 'box' && sl > 62 ? 14 : 0); let tip = '';
     if (q.parts) { let a = 0; const last = PARTS.filter(p => q.parts[p[0]] >= .5).pop();
       PARTS.forEach(p => { const v = q.parts[p[0]]; if (v < .5) return; o.push(bar(x, a, a + v, p[3], p === last)); if (a) o.push(`<line x1="${x - bw / 2 - 1}" x2="${x + bw / 2 + 1}" y1="${Y(a)}" y2="${Y(a)}" stroke="#18201d" stroke-width="2"/>`); a += v; });
       const tot = Math.round(q.total ?? a); if (labels) o.push(val(x, Y(a) - 5, tot)); tip = `${tot}: ${PARTS.map(p => `${p[1].toLowerCase()} ${Math.round(q.parts[p[0]])}/${p[2]}`).join(', ')}`;
@@ -2179,7 +1810,7 @@ function plot({ title, items, kind, band, u = '', f = whole, zero, max, min, ste
     else { if (kind === 'dot') o.push(`<circle cx="${x}" cy="${Y(q.v)}" r="5" fill="${BLUE}" stroke="#18201d" stroke-width="2"/>`); else o.push(bar(x, 0, q.v, BLUE, true));
       if (labels) o.push(val(x, Y(q.v) - (kind === 'dot' ? 9 : 5), f(q.v))); tip = f(q.v) + u; }
     if (i % every === 0) o.push(`<text x="${x}" y="${h - 5}" text-anchor="middle" fill="${MUTE}">${esc(q.label)}</text>`);
-    o.push(`<rect x="${x - sl / 2}" y="0" width="${sl}" height="${h}" fill="transparent" class="ph" ${q.attr || ''} data-tip="${esc(q.name)} · ${esc(tip)}"><title>${esc(q.name)} · ${esc(tip)}</title></rect>`);
+    o.push(`<rect x="${X(i) - sl / 2}" y="0" width="${sl}" height="${h}" fill="transparent" class="ph" ${q.attr || ''} data-tip="${esc(q.name)} · ${esc(tip)}"><title>${esc(q.name)} · ${esc(tip)}</title></rect>`);
   });
   const def = band ? `<i class="aim"></i>${esc(band[2])}` : '';
   return `<figure class="plot"><figcaption><b>${esc(title)}</b><span class="ro">${def}</span><span class="rt" hidden></span></figcaption><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(title)}: ${esc(items.map(q => q.name).join(', '))}">${o.join('')}</svg>${items[0].parts ? `<div class="pk">${PARTS.map(p => `<span><i style="background:${p[3]}"></i>${p[1]} <em>/${p[2]}</em></span>`).join('')}</div>` : ''}</figure>`;
@@ -2191,21 +1822,24 @@ const angleBand = exk => { const D = DIAL[exk], u = keyUnit(exk); return [D.lo, 
 const timeBand = exk => { const [a, b] = speedAim(exk); return [a, b, `aim ${a}–${b} s`]; };
 const fullReps = s => s.reps.filter(r => !r.partial && r.parts);
 const meanParts = rs => Object.fromEntries(PARTS.map(p => [p[0], mean(rs.map(r => r.parts[p[0]]))]));
-// one exercise: a bar or box for each set
-function exerciseCharts(ex, sets) {
-  const it = (s, i, o) => ({ label: sets.length > 6 ? i + 1 : `Set ${i + 1}`, name: `Set ${i + 1}`, attr: `data-set="${esc(s.id)}"`, ...o });
-  return `<div class="plots">${plot({ title: 'Reps per set', kind: 'bar', zero: true, min: 1, items: sets.map((s, i) => it(s, i, { v: setReps(s) })) })}
-    ${plot({ title: 'Seconds per rep', kind: 'box', zero: true, f: one, u: ' s', band: timeBand(ex), items: sets.map((s, i) => it(s, i, { vals: fullReps(s).map(r => r.dur) })) })}
-    ${plot({ title: keyLabel(ex), kind: 'box', u: keyUnit(ex), min: 10, band: angleBand(ex), items: sets.map((s, i) => it(s, i, { vals: fullReps(s).map(r => sweet(r, ex)).filter(v => v != null) })) })}
-    ${plot({ title: 'Form score per set', zero: true, max: 110, step: 25, items: sets.filter(s => fullReps(s).length).map(s => it(s, sets.indexOf(s), { parts: meanParts(fullReps(s)), total: stats([s]).score })) })}</div>`;
+// a bar or box per column. cols: { label, name, attr, sets }
+function chartSet(ex, cols, per) {
+  const it = (c, o) => ({ label: c.label, name: c.name, attr: c.attr, ...o }), reps = c => c.sets.flatMap(fullReps), kg = c => Math.max(...c.sets.map(s => s.kg || 0));
+  return `<div class="plots">${plot({ title: `Reps per ${per}`, kind: 'bar', zero: true, min: 1, items: cols.map(c => it(c, { v: c.sets.reduce((a, s) => a + setReps(s), 0) })) })}
+    ${per === 'workout' && cols.some(kg) ? plot({ title: 'Heaviest set, kg', kind: 'bar', zero: true, f: v => +v.toFixed(1), items: cols.map(c => it(c, { v: kg(c) || null })) }) : ''}
+    ${plot({ title: 'Seconds per rep', kind: 'box', zero: true, f: one, u: ' s', band: timeBand(ex), items: cols.map(c => it(c, { vals: reps(c).map(r => r.dur) })) })}
+    ${plot({ title: keyLabel(ex), kind: 'box', u: keyUnit(ex), min: 10, band: angleBand(ex), items: cols.map(c => it(c, { vals: reps(c).map(r => sweet(r, ex)).filter(v => v != null) })) })}
+    ${plot({ title: `Form score per ${per}`, zero: true, max: 110, step: 25, items: cols.filter(c => reps(c).length).map(c => it(c, { parts: meanParts(reps(c)), total: stats(c.sets).score })) })}
+    ${BALANCE[ex] ? balanceChart(ex, cols.map(c => it(c, { vals: reps(c).map(r => r.bal).filter(v => v != null) }))) : ''}</div>`;
 }
+const exerciseCharts = (ex, sets) => chartSet(ex, sets.map((s, i) => ({ label: sets.length > 6 ? i + 1 : `Set ${i + 1}`, name: `Set ${i + 1}`, attr: `data-set="${esc(s.id)}"`, sets: [s] })), 'set');
 // one set: a mark for each rep
 function setCharts(set) {
   const rs = fullReps(set), it = (r, o) => ({ label: r.n, name: `Rep ${r.n}`, attr: `data-rep="${r.t0}"`, ...o }), ex = set.ex; if (!rs.length) return '';
   return `<div class="plots">${plot({ title: 'Form score per rep', zero: true, max: 110, step: 25, items: rs.map(r => it(r, { parts: r.parts, total: r.score })) })}
     ${plot({ title: keyLabel(ex), kind: 'dot', u: keyUnit(ex), min: 10, band: angleBand(ex), items: rs.map(r => it(r, { v: sweet(r, ex) })) })}
     ${plot({ title: 'Seconds per rep', kind: 'bar', zero: true, f: one, u: ' s', band: timeBand(ex), items: rs.map(r => it(r, { v: r.dur })) })}
-    ${rs.some(r => r.sym != null) ? plot({ title: 'Left/right symmetry', kind: 'dot', u: '%', min: 5, max: 105, band: [90, 100, 'aim 90–100%'], items: rs.map(r => it(r, { v: r.sym })) }) : ''}</div>`;
+    ${BALANCE[ex] ? balanceChart(ex, rs.map(r => ({ ...it(r, { vals: r.bal == null ? [] : [r.bal] }), label: `Rep ${r.n}` }))) : ''}</div>`;
 }
 const faultBars = (faults, n) => { const q = Object.entries(faults).filter(([f]) => FAULTS[f]).sort((a, b) => b[1] - a[1]); return q.length ? `<figure class="plot"><figcaption><b>Faults, share of reps</b></figcaption>${q.map(([f, k]) => `<div class="fb"><span>${esc(FAULTS[f].t)}</span><i><u style="width:${100 * k / n}%"></u></i><b>${k} of ${n}</b></div>`).join('')}</figure>` : ''; };
 
@@ -2222,16 +1856,9 @@ function stats(sets) {
     score: mean(full.map(r => r.score)), good: full.length ? 100 * full.filter(r => r.score >= 85).length / full.length : NaN,
     rom: mean(full.map(r => r.rom)), romSd: sd(full.map(r => r.rom)), ...(() => { const k = sets.length ? full.map(r => sweet(r, sets[0].ex)).filter(v => v != null) : []; return { key: mean(k), keySd: sd(k) }; })(), dur: mean(full.map(r => r.dur)), durSd: sd(full.map(r => r.dur)),
     early: mean(full.slice(0, half).map(r => r.score)), late: mean(full.slice(half).map(r => r.score)),
-    faults, ...(() => { const q = full.filter(r => r.sym != null); return { symN: q.length, sym: mean(q.map(r => r.sym)), symSd: sd(q.map(r => r.sym)), left: mean(q.map(r => r.l)), right: mean(q.map(r => r.r)) }; })()
+    faults, ...(() => { const q = full.map(r => r.bal).filter(v => v != null); return { balN: q.length, bal: mean(q), balSd: sd(q) }; })()
   };
 }
-// "Left 4° deeper" – which side went further
-function sideNote(st, exk) {
-  if (!st.symN) return ''; const d = Math.round(st.left - st.right), more = EX[exk].rom.pick === 'min' ? d < 0 : d > 0;
-  return Math.abs(d) < 3 ? 'Even' : `${more ? 'Left' : 'Right'} ${Math.abs(d)}° further`;
-}
-const symCol = v => isNaN(v) ? 'var(--mute)' : v >= 90 ? GOOD : v >= 80 ? WARN : BAD;
-const canSym = exk => !!(EX[exk].front || FRONT_SIDES[exk]);
 const fmtDate = ms => new Date(ms).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 const fmtTime = ms => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
@@ -2276,24 +1903,21 @@ function openReport(id) {
       <div><span class="num">${pm(st.dur, st.durSd, one)}</span><span>seconds per rep</span></div>
       <div><span class="num" style="color:${scCol(st.score)}">${st.n ? Math.round(st.score) : '–'}</span><span>form score</span></div>
       <div><span class="num">${pm(st.key, st.keySd, whole, keyUnit(set.ex))}</span><span>${esc(keyLabel(set.ex).toLowerCase())}</span></div>
-      <div style="grid-column:1/-1"><span class="num" style="color:${symCol(st.sym)}">${st.symN ? pm(st.sym, st.symSd, whole, '%') : '–'}</span><span>${st.symN ? `left/right symmetry · left ${Math.round(st.left)}°, right ${Math.round(st.right)}° · ${sideNote(st, set.ex).toLowerCase()}` : canSym(set.ex) ? 'left/right symmetry – film front-on to measure it' : 'left/right symmetry – not visible side-on'}</span></div>
+      ${st.balN ? balTile(st, set.ex) : BALANCE[set.ex] ? '<div style="grid-column:1/-1"><span class="num">–</span><span>left/right balance: film front-on</span></div>' : ''}
     </div>
     <div class="fixcount"><span>Count wrong? Set the right number</span><span class="fcctl"><button id="fcMinus" aria-label="One fewer rep">−</button><b id="fcVal">${set.trueCount ?? st.n}</b><button id="fcPlus" aria-label="One more rep">+</button></span><span id="fcNote">${st.partial ? many(st.partial, 'half rep') + ' not counted' : ''}</span></div>
     ${setCharts(set)}
     ${ranked.length ? `<h3>Fix these first</h3>` : ''}
     ${ranked.map(([fid, n], i) => { const F = FAULTS[fid]; return `
       <div class="card"><canvas id="fc${i}" aria-label="${esc(F.t)} – your rep with the correction drawn on"></canvas>
-        <div><h4>${esc(F.t)}</h4><div class="freq">In ${n} of ${st.n} reps</div>
+        <div><h4>${esc(F.t)}</h4><div class="freq">${n} of ${st.n} reps</div>
           <div class="legend"><span><b style="background:${BAD}"></b>What happened</span><span><b style="background:${GOOD}"></b>Aim for</span></div>
-          <div class="lbl">Why it matters</div><div>${esc(F.why)}</div>
-          <div class="lbl">How to fix it</div><ul>${F.fix.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
-          <div class="lbl">Drill</div><div>${esc(F.drill)}</div>
+          <ul>${F.fix.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
           <button data-watch="${esc(fid)}">Watch that rep</button></div></div>`; }).join('')}
-    ${best ? `<h3>${ranked.length ? 'Your best rep' : 'Clean set – your best rep'}</h3>
+    ${best ? `<h3>${ranked.length ? 'Best rep' : 'Best rep'}</h3>
       <div class="card"><canvas id="fcBest" aria-label="Your best rep"></canvas>
-        <div><h4>Rep ${best.n} · score ${best.score}</h4>
-          <ul><li>${esc(ex.rom.label)}: ${best.rom}${unit}</li><li>Rep time: ${best.dur.toFixed(1)} s</li>${best.faults.length ? '' : '<li>No faults flagged</li>'}</ul>
-          <div class="lbl">Use this as your reference</div><div>Star this set to save it as a form example you can compare against later.</div>
+        <div><h4>Rep ${best.n} · form ${best.score}</h4>
+          <div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr));margin:8px 0"><div><span class="num">${Math.round(sweet(best, set.ex) ?? best.rom)}${keyUnit(set.ex)}</span><span>${esc(keyLabel(set.ex).toLowerCase())}</span></div><div><span class="num">${best.dur.toFixed(1)}</span><span>seconds</span></div></div>
           <button data-rep="${best.t0}">Watch this rep</button></div></div>` : ''}
     <div class="ractions">
       <button class="star" id="rpStar" aria-pressed="${!!set.starred}">${set.starred ? '★ Saved as example' : '☆ Save as example'}</button>
@@ -2369,11 +1993,11 @@ let selecting = false; const selected = new Set();
 // delete one or more sets, with Undo
 async function deleteSets(ids) {
   const gone = saved.filter(s => ids.includes(s.id)); if (!gone.length) return;
-  for (const s of gone) await DB.del(s.id);
+  const clips = []; for (const s of gone) { const c = await DB.getClip(s.id).catch(() => null); if (c) { clips.push(c); await DB.delClip(s.id); } await DB.del(s.id); }
   saved = saved.filter(s => !ids.includes(s.id));
   refreshLists();
   toast(`Deleted ${gone.length} set${gone.length > 1 ? 's' : ''}`, 'Undo', async () => {
-    for (const s of gone) { await DB.put(s); saved.push(s); }
+    for (const s of gone) { await DB.put(s); saved.push(s); } for (const c of clips) await DB.putClip(c).catch(() => {});
     refreshLists(); renderHome(); renderTrain();
   });
   renderHome();
@@ -2465,121 +2089,23 @@ function renderProgress() {
   const all = saved.filter(s => s.ex === exk).sort((a, b) => a.start - b.start);
   const P = periods(all);
   const body = $('pBody');
-  stopGhost();
   if (!all.length) { body.innerHTML = `<p class="mute">No saved ${esc(ex.name.toLowerCase())} sets yet.</p>`; return; }
-  if (!P || P.missing) { body.innerHTML = `<p class="mute">${P ? 'Pick both date ranges.' : 'Needs at least 2 workouts with this exercise.'}</p>`; return; }
-  const SA = all.filter(s => inP(s, P.A)), SB = all.filter(s => inP(s, P.B));
+  if (P?.missing) { body.innerHTML = '<p class="mute">Pick both date ranges.</p>'; return; }
+  const SA = P ? all.filter(s => inP(s, P.A)) : [], SB = P ? all.filter(s => inP(s, P.B)) : all; // one workout so far: just show it
   const a = stats(SA), b = stats(SB);
-  const rows = [
-    ['Form score', a.score, b.score, 'higher', v => Math.round(v)],
-    ['Reps with good form', a.good, b.good, 'higher', v => Math.round(v) + '%'],
-    [ex.rom.label, a.rom, b.rom, ex.rom.better, v => Math.round(v) + unit],
-    ['Consistency (spread)', a.romSd, b.romSd, 'lower', v => '±' + Math.round(v) + unit],
-    ['Left/right symmetry', a.sym, b.sym, 'higher', v => Math.round(v) + '%'],
-    ['Rep time', a.dur, b.dur, null, v => v.toFixed(1) + ' s'],
-  ];
-  const fids = [...new Set([...Object.keys(a.faults), ...Object.keys(b.faults)])].filter(f => f !== 'partial');
-  fids.forEach(f => rows.push([FAULTS[f].t, a.n ? 100 * (a.faults[f] || 0) / a.n : NaN, b.n ? 100 * (b.faults[f] || 0) / b.n : NaN, 'lower', v => Math.round(v) + '% of reps']));
-  const badge = (va, vb, better) => {
-    if (isNaN(va) || isNaN(vb)) return '<span class="badge same">–</span>';
-    const d = vb - va, rel = Math.abs(d) / (Math.abs(va) || 1);
-    if (rel < .03 && Math.abs(d) < 1.5) return '<span class="badge same">Same</span>';
-    if (!better) return `<span class="badge same">${d > 0 ? '▲' : '▼'} ${Math.abs(d) < 10 ? Math.abs(d).toFixed(1) : Math.round(Math.abs(d))}</span>`;
-    const up = (d > 0) === (better === 'higher');
-    return `<span class="badge ${up ? 'up' : 'down'}">${up ? 'Better' : 'Worse'}</span>`;
-  };
-  const row = ([name, va, vb, better, f]) => {
-    const mx = Math.max(isNaN(va) ? 0 : Math.abs(va), isNaN(vb) ? 0 : Math.abs(vb)) || 1;
-    const bar = (cls, v) => `<div class="bar ${cls}"><i style="width:${isNaN(v) ? 0 : Math.max(2, 70 * Math.abs(v) / mx)}%"></i>${isNaN(v) ? '–' : esc(f(v))}</div>`;
-    return `<div class="mrow"><div>${esc(name)}</div><div class="bars">${bar('a', va)}${bar('b', vb)}</div>${badge(va, vb, better)}</div>`;
-  };
-  body.innerHTML = `
-    <div class="legend" style="margin-bottom:6px"><span><b style="background:${ACOL}"></b>A: ${esc(P.la)} · ${a.sessions} session${a.sessions === 1 ? '' : 's'}, ${a.n} reps</span><span><b style="background:${GOOD}"></b>B: ${esc(P.lb)} · ${b.sessions} session${b.sessions === 1 ? '' : 's'}, ${b.n} reps</span></div>
-    ${!a.n || !b.n ? `<p class="mute">${!a.n ? 'No reps in period A.' : 'No reps in period B.'} Try another comparison.</p>` : ''}
-    ${rows.map(row).join('')}
-    <h3>Best rep, A vs B</h3>
-    <canvas class="pcanvas" id="ghost" width="800" height="560" aria-label="Your best rep from each period overlaid"></canvas>
-    <div class="legend"><span><b style="background:${ACOL}"></b>A</span><span><b style="background:${GOOD}"></b>B</span><span>Lined up at the hips and scaled to your torso</span></div>
-    <h3>Form score by session</h3>
-    <canvas class="pcanvas" id="trend" width="800" height="300" aria-label="Form score for each session"></canvas>`;
-  const bestOf = S => { let bs = null, br = null; for (const s of S) for (const r of s.reps) if (!r.partial && (!br || r.score > br.score)) { br = r; bs = s; } return br ? normRep(bs, br) : null; };
-  startGhost(bestOf(SA), bestOf(SB), exk);
-  drawTrendChart(all, P);
+  const ws = [...new Set(all.map(s => s.wid))].map(id => ({ id, sets: all.filter(s => s.wid === id) })).slice(-12), days = ws.map(w => new Date(w.sets[0].start).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }));
+  const cols = ws.map((w, i) => ({ label: ws.length > 7 ? days[i].split(' ')[0] : days[i], name: days[i], attr: `data-wk="${esc(w.id)}"`, sets: w.sets }));
+  // tile: now, and the change since the earlier period. Green = better, red = worse
+  const tile = (v, was, f, u, name, better) => { const d = v - was, sig = !isNaN(d) && f(Math.abs(d)) != 0; return `<div><span class="num">${isNaN(v) ? '–' : f(v) + u}${sig ? ` <em style="color:${!better ? 'var(--mute)' : (d > 0) === (better === 'higher') ? GOOD : BAD}">${d > 0 ? '▲' : '▼'}${f(Math.abs(d))}</em>` : ''}</span><span>${esc(name)}</span></div>`; };
+  const D = DIAL[exk], hit = S => { const r = S.flatMap(fullReps), q = r.filter(z => z.parts.depth >= 39.5); return r.length ? 100 * q.length / r.length : NaN; };
+  body.innerHTML = `<p class="mute" style="margin:0 0 8px">${P ? esc(P.lb) : 'So far'}${a.n ? ` · arrows show the change since ${esc(P.la.toLowerCase())}` : ''}</p>
+    <div class="kpis">${tile(b.n, a.n || NaN, whole, '', 'reps', 'higher')}${tile(b.score, a.score, whole, '', 'form score', 'higher')}${tile(hit(SB), hit(SA), whole, '%', 'reps deep enough'.replace('deep enough', D.pick === 'max' ? 'fully locked out' : ['curl', 'shrug', 'pullup'].includes(exk) ? 'at full range' : 'deep enough'), 'higher')}${tile(b.dur, a.dur, one, '', 'seconds per rep', null)}</div>
+    ${chartSet(exk, cols, 'workout')}
+    ${faultBars(b.faults, b.n)}`;
+  body.querySelectorAll('[data-wk]').forEach(e => e.onclick = () => openWorkout(e.dataset.wk));
 }
 pEx.onchange = renderProgress; pPeriod.onchange = renderProgress;
 ['aFrom', 'aTo', 'bFrom', 'bTo'].forEach(id => $(id).onchange = renderProgress);
-
-function normRep(set, r) {
-  const fr = set.rec.frames.filter(f => f.t >= r.t0 && f.t <= r.t1);
-  if (fr.length < 4) return null;
-  const ex = EX[set.ex], Wp = set.rec.W, Hp = set.rec.H;
-  const mid = unpackLm(fr[fr.length >> 1].lm), A = analyse(mid, set.ex);
-  const pts = f => { const lm = unpackLm(f.lm); return lm.map(p => ({ x: (f.mir ? 1 - p.x : p.x) * Wp, y: p.y * Hp, v: p.visibility })); };
-  const first = pts(fr[0]);
-  const J = k => ex.both ? { x: (first[SIDE.l[k]].x + first[SIDE.r[k]].x) / 2, y: (first[SIDE.l[k]].y + first[SIDE.r[k]].y) / 2 } : first[SIDE[A.side][k]];
-  const torso = dist(J('s'), J('h')) || 1;
-  const mj = pts(fr[fr.length >> 1]), jj = {}; for (const [k, i] of Object.entries(SIDE[A.side])) jj[k] = mj[i];
-  const flip = !ex.both && facingDir(jj) < 0 ? -1 : 1;
-  const N = 48, out = [];
-  for (let i = 0; i < N; i++) {
-    const t = r.t0 + (r.t1 - r.t0) * i / (N - 1), f = fr[frameAt(fr, t)], p = pts(f);
-    const o = ex.both ? { x: (p[23].x + p[24].x) / 2, y: (p[23].y + p[24].y) / 2 } : p[SIDE[A.side].h];
-    out.push(p.map(q => ({ x: flip * (q.x - o.x) / torso, y: (q.y - o.y) / torso, v: q.v })));
-  }
-  return { seq: out, score: r.score, rom: r.rom, active: A.active };
-}
-let ghostRAF = 0;
-const stopGhost = () => cancelAnimationFrame(ghostRAF);
-function startGhost(ga, gb, exk) {
-  const c = $('ghost'); if (!c) return;
-  const g = c.getContext('2d'), w = c.width, h = c.height;
-  if (!ga && !gb) { grid(g, w, h); pill(g, 16, 16, 'Needs a saved rep in each period', INK, w, h); return; }
-  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-  for (const G of [ga, gb]) if (G) for (const fr of G.seq) for (const i of JOINTS) if (fr[i].v > .4) { x0 = Math.min(x0, fr[i].x); x1 = Math.max(x1, fr[i].x); y0 = Math.min(y0, fr[i].y); y1 = Math.max(y1, fr[i].y); }
-  const k = Math.min((w - 80) / (x1 - x0 || 1), (h - 90) / (y1 - y0 || 1));
-  const ox = (w - (x1 - x0) * k) / 2 - x0 * k, oy = (h - (y1 - y0) * k) / 2 - y0 * k + 10;
-  const ex = EX[exk], unit = ex.unit || '°';
-  const drawSeq = (G, ph, col, wdt) => {
-    const fr = G.seq[Math.min(G.seq.length - 1, Math.round(ph * (G.seq.length - 1)))];
-    const P = fr.map(q => ({ x: ox + q.x * k, y: oy + q.y * k }));
-    g.strokeStyle = col; g.lineWidth = wdt; g.lineCap = 'round';
-    for (const [a, b] of BONES) { if (fr[a].v < .4 || fr[b].v < .4) continue; g.beginPath(); g.moveTo(P[a].x, P[a].y); g.lineTo(P[b].x, P[b].y); g.stroke(); }
-    g.fillStyle = col; for (const i of JOINTS) if (fr[i].v >= .4) { g.beginPath(); g.arc(P[i].x, P[i].y, wdt * .9, 0, 7); g.fill(); }
-  };
-  const T = 2600;
-  const tick = now => {
-    const raw = (now % T) / T, ph = raw < .85 ? raw / .85 : 1;
-    grid(g, w, h);
-    if (ga) drawSeq(ga, ph, ACOL, 6);
-    if (gb) drawSeq(gb, ph, GOOD, 6);
-    let y = 14;
-    if (ga) { pill(g, 14, y, `A best rep: score ${ga.score} · ${ex.rom.label.split(' at')[0].toLowerCase()} ${ga.rom}${unit}`, ACOL, w, h); y += 34; }
-    if (gb) pill(g, 14, y, `B best rep: score ${gb.score} · ${ex.rom.label.split(' at')[0].toLowerCase()} ${gb.rom}${unit}`, GOOD, w, h);
-    if (page === 'progress') ghostRAF = requestAnimationFrame(tick);
-  };
-  ghostRAF = requestAnimationFrame(tick);
-}
-function drawTrendChart(all, P) {
-  const c = $('trend'); if (!c) return;
-  const g = c.getContext('2d'), w = c.width, h = c.height, L = 44, R = 16, T = 16, B = 34;
-  g.clearRect(0, 0, w, h);
-  const pts = all.map(s => ({ s, st: stats([s]) })).filter(p => p.st.n);
-  if (!pts.length) return;
-  const t0 = pts[0].s.start, t1 = pts[pts.length - 1].s.start, span = Math.max(DAY, t1 - t0);
-  const X = t => L + (w - L - R) * (pts.length === 1 ? .5 : (t - t0) / span), Y = v => T + (h - T - B) * (1 - (v - 40) / 60);
-  g.font = '14px Barlow, system-ui, sans-serif'; g.fillStyle = '#9aa8a1'; g.strokeStyle = 'rgba(238,243,239,.1)'; g.lineWidth = 1;
-  for (const v of [40, 60, 80, 100]) { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(w - R, Y(v)); g.stroke(); g.fillText(v, 8, Y(v) + 5); }
-  for (const [p, col] of [[P.A, 'rgba(124,196,255,.12)'], [P.B, 'rgba(198,255,61,.12)']]) {
-    const a = Math.max(p[0], t0 - span), b = Math.min(p[1], t1 + span);
-    if (b > a) { g.fillStyle = col; g.fillRect(Math.max(L, X(a)), T, Math.min(w - R, X(b)) - Math.max(L, X(a)), h - T - B); }
-  }
-  g.strokeStyle = INK; g.lineWidth = 2.5; g.beginPath();
-  pts.forEach((p, i) => i ? g.lineTo(X(p.s.start), Y(p.st.score)) : g.moveTo(X(p.s.start), Y(p.st.score))); g.stroke();
-  for (const p of pts) { g.fillStyle = inP(p.s, P.B) ? GOOD : inP(p.s, P.A) ? ACOL : INK; g.beginPath(); g.arc(X(p.s.start), Y(p.st.score), 6, 0, 7); g.fill(); }
-  g.fillStyle = '#9aa8a1';
-  g.fillText(fmtDate(t0), L, h - 10);
-  if (pts.length > 1) { const s = fmtDate(t1); g.fillText(s, w - R - g.measureText(s).width, h - 10); }
-}
 
 /* =============== navigation =============== */
 const navBtns = document.querySelectorAll('nav button');
@@ -2589,7 +2115,6 @@ function showPage(p) {
   $('pHome').hidden = p !== 'home';
   $('pTrain').hidden = p !== 'train'; $('pReport').hidden = p !== 'report'; $('pHistory').hidden = p !== 'history'; $('pWorkout').hidden = p !== 'workout'; $('pProgress').hidden = p !== 'progress';
   navBtns.forEach(b => b.dataset.p === (p === 'workout' || p === 'report' ? 'history' : p) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  if (p !== 'progress') stopGhost();
   if (p === 'history') renderHistory();
   if (p === 'progress') renderProgress();
   if (p === 'workout') renderWorkout();
@@ -2691,11 +2216,8 @@ function loop() {
   const res = landmarker.detectForVideo(vid, now);
   const lm = res.landmarks?.[0], wl = res.worldLandmarks?.[0], took = performance.now() - now;
   const A = processFrame(lm, wl, now);
-  const fr = cur.rec.frames;
-  const trail = lm ? fr.slice(-60).filter(g => now - g.t < 2500) : [];
-  const [sl, swl] = smoothLive(lm, wl, now);
-  const rwl = swl ? rigidBones(swl, liveBoneLengths(swl)) : null;
-  drawFrame({ lm: sl, wl: rwl, mir: facing === 'user', lr: lrShow, pose: () => lm && wl ? liftPoseLive(lm, wl, exKey, now) : null }, A, trail, true, exKey, liveRun >= 5 && rep ? liveFault : null);
+  const [sl] = smoothLive(lm, null, now);
+  drawFrame({ lm: sl, mir: facing === 'user', lr: lrShow }, A, true, exKey, liveRun >= 5 && rep ? liveFault : null);
   if (!DEBUG) drawDial(dialV, dialLast, exKey);
   drawTrace();
   if (lm) timeTier(took);
@@ -2762,7 +2284,7 @@ function runGate(now, seen, still) { // → true once counting may start
   if (gate.count) {
     if (now < gate.next) return false;
     if (--gate.count) { gate.next = now + BEAT; show(gate.count); say(String(gate.count)); return false; }
-    gate = null; show(0); cue('Go', 'good'); say('Go'); resetCounter(); centreWin.length = 0; return true;
+    gate = null; show(0); cue('Go', 'good'); say('Go'); resetCounter(); centreWin.length = 0; startTape(); return true;
   }
   if (!still) { gate.since = 0; if (gate.msg !== 2) { gate.msg = 2; cue('Got you. Stand still for a second'); } return false; }
   gate.since ||= now;
@@ -2844,7 +2366,7 @@ DB.all().then(async all => { for (const x of all || []) if (x.kind === 'workout'
 navigator.storage?.persist?.().catch(() => {});
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) $('loadMsg').textContent = 'Camera is not available here. Open the app from its https:// link in Safari or Chrome, or from the Home Screen icon.';
-window.__fc = { fakeRun: v => { running = v; $('startBox').hidden = v; $('countBox').hidden = !v; }, get resting() { return resting; }, paintRest, store, dial: () => dialV, drawNow: (f, A) => { drawFrame({ lm: f.lm, wl: f.wl, mir: false, lr: lrShow }, A, [], true, exKey, null); drawDial(dialV, dialLast, exKey); }, openGate, get gated() { return !!gate; }, get viewState() { return { frontOn, viewScore }; }, stats, packLm: pack, setEx: k => { exKey = k; }, liftPoseLive, liftPoseReplay, smoothLive, rigidBones, liveBoneLengths, liftLive, openWorkout, wMeta, allWorkouts, get tier() { return { tier, busy: tierBusy, ms: [...tierMs] }; }, AV, processFrame, EX, FAULTS, analyse, joints, makeCounter, get cur() { return cur; }, endSet, openReport, showPage, get saved() { return saved; }, DB,
+window.__fc = { fakeRun: v => { running = v; $('startBox').hidden = v; $('countBox').hidden = !v; }, get resting() { return resting; }, paintRest, store, dial: () => dialV, drawNow: (f, A) => { drawFrame({ lm: f.lm, mir: false, lr: lrShow }, A, true, exKey, null); drawDial(dialV, dialLast, exKey); }, bothSidesAngles, startTape, get tape() { return tape; }, clipReady, get replayT() { return rT; }, openGate, get gated() { return !!gate; }, get viewState() { return { frontOn, viewScore }; }, stats, setEx: k => { exKey = k; }, smoothLive, openWorkout, wMeta, allWorkouts, get tier() { return { tier, busy: tierBusy, ms: [...tierMs] }; }, processFrame, EX, FAULTS, analyse, joints, makeCounter, get cur() { return cur; }, endSet, openReport, showPage, get saved() { return saved; }, DB,
   setWH: (w, h) => { W = w; H = h; cv.width = w; cv.height = h; cur.rec.W = w; cur.rec.H = h; },
   flush: () => flushReps(),
   selectExercise: async k => { if (k === exKey) { resetCounter(); return; } exKey = k; store.set('ex', k); for (const c of chips.children) c.setAttribute('aria-pressed', c.dataset.k === k); await endSet(false); cur.ex = k; resetCounter(); renderTrain(); } };
