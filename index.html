@@ -145,10 +145,11 @@ video{display:none}
 </style>
 <div class="views">
   <div class="seg" id="viewSeg" role="group" aria-label="View">
-    <button data-v="camera">Camera</button><button data-v="skeleton">Skeleton</button><button data-v="3d">3D</button>
+    <button data-v="camera">Camera</button><button data-v="skeleton">Body</button><button data-v="3d">3D</button>
   </div>
   <button id="replayBtn" class="outline" style="margin-left:auto" disabled>Replay set</button>
 </div>
+<p class="mute" id="legend" style="margin:8px 16px 0;font-size:13px">Bright muscles: the ones this lift works. Amber outline: a form fault right now.</p>
 <div class="rbar" id="rbar" hidden>
   <button id="rPlay">Pause</button>
   <button id="rSpeed">Speed 0.5×</button>
@@ -814,11 +815,12 @@ function say(text) {
   const u = new SpeechSynthesisUtterance(text); u.rate = 1.1; speechSynthesis.speak(u);
 }
 
+const plural = n => { n = n.toLowerCase(); return /(s|sh|ch)$/.test(n) ? n + 'es' : n + 's'; };
 const grade = s => s >= 85 ? ['', 'Good'] : s >= 65 ? ['ok', 'OK'] : ['fix', 'Needs work'];
 function renderTrain() {
   const ex = EX[exKey];
   $('setup').textContent = ex.setup;
-  $('exLabel').textContent = ex.name.toLowerCase() + 's';
+  $('exLabel').textContent = plural(ex.name);
   $('setTitle').textContent = `This set – ${EX[cur.ex].name}`;
   const full = cur.reps.filter(r => !r.partial);
   if (mode === 'live') $('count').textContent = full.length;
@@ -999,6 +1001,99 @@ function bones(g, P, ok, active, warn, s, dim) {
     g.beginPath(); g.arc(P[i].x, P[i].y, s * (active.has(i) && !dim ? 2 : 1.5), 0, 7); g.fill();
   }
 }
+// ---- anatomical figure: shaded muscle shapes instead of stick lines ----
+const MUSCLES = { squat: ['thigh', 'shin'], pushup: ['upper', 'torso', 'delt'], curl: ['upper', 'fore'], press: ['delt', 'upper'], trapdl: ['thigh', 'torso'],
+  shrug: ['neck', 'delt'], bench: ['torso', 'upper', 'delt'], rdl: ['thigh', 'torso'], pullup: ['upper', 'fore', 'torso'] };
+const TONE = { edge: '#5e1a18', mid: '#b84a40', light: '#e27f70' }, HOT = { edge: '#7a2a10', mid: '#e2603c', light: '#ffb48c' };
+function fillShape(g, pts, w, a, b, tone) { // pts: outline; shade across the a→b axis
+  const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L * w / 2, ny = dx / L * w / 2, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+  const gr = g.createLinearGradient(mx + nx, my + ny, mx - nx, my - ny);
+  gr.addColorStop(0, tone.edge); gr.addColorStop(.38, tone.light); gr.addColorStop(.62, tone.mid); gr.addColorStop(1, tone.edge);
+  g.fillStyle = gr; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill();
+}
+function limbPts(A, B, w0, wb, w1, bt, grow = 0) {
+  const dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, l = [], r = [];
+  for (let i = 0; i <= 12; i++) {
+    const t = i / 12, w = (t < bt ? w0 + (wb - w0) * Math.sin(t / bt * Math.PI / 2) : wb + (w1 - wb) * (1 - Math.cos((t - bt) / (1 - bt) * Math.PI / 2))) / 2 + grow;
+    l.push([A.x + dx * t + nx * w, A.y + dy * t + ny * w]); r.unshift([A.x + dx * t - nx * w, A.y + dy * t - ny * w]);
+  }
+  // round the ends
+  const cap = (C, w, from) => { const out = []; const a0 = Math.atan2(ny, nx); for (let k = 1; k < 6; k++) { const ang = a0 + from * Math.PI * k / 6; out.push([C.x + Math.cos(ang) * w, C.y + Math.sin(ang) * w]); } return out; };
+  return [...l, ...cap(B, w1 / 2 + grow, -1), ...r, ...cap(A, w0 / 2 + grow, 1)];
+}
+function limb(g, A, B, w0, wb, w1, bt, tone, rim, u) {
+  if (rim) { g.fillStyle = rim; g.beginPath(); limbPts(A, B, w0, wb, w1, bt, Math.max(1.5, u * .035)).forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); }
+  fillShape(g, limbPts(A, B, w0, wb, w1, bt), wb, A, B, tone);
+  // muscle fibre lines
+  const dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+  g.strokeStyle = 'rgba(60,10,8,.28)'; g.lineWidth = Math.max(.8, u * .012);
+  for (const o of [-.18, .18]) { g.beginPath(); g.moveTo(A.x + dx * .18 + nx * wb * o, A.y + dy * .18 + ny * wb * o); g.quadraticCurveTo(A.x + dx * .5 + nx * wb * o * 1.25, A.y + dy * .5 + ny * wb * o * 1.25, A.x + dx * .82 + nx * wb * o * .7, A.y + dy * .82 + ny * wb * o * .7); g.stroke(); }
+}
+function drawBody(g, P, ok, o) {
+  const mid = (a, b) => ({ x: (P[a].x + P[b].x) / 2, y: (P[a].y + P[b].y) / 2 });
+  const okB = (a, b) => ok(a) && ok(b);
+  if (!okB(11, 12) && !(ok(11) || ok(12))) return;
+  const sm = ok(11) && ok(12) ? mid(11, 12) : P[ok(11) ? 11 : 12], hm = ok(23) && ok(24) ? mid(23, 24) : ok(23) || ok(24) ? P[ok(23) ? 23 : 24] : null;
+  const seg = (a, b) => okB(a, b) ? dist(P[a], P[b]) : 0;
+  const u = Math.max(hm ? dist(sm, hm) : 0, seg(23, 25) * 1.1, seg(24, 26) * 1.1, seg(11, 13) * 1.45, seg(12, 14) * 1.45, 20);
+  const work = new Set(o.dim ? [] : MUSCLES[o.ex] || []), wsides = new Set(o.sides || []);
+  const hot = (part, sd) => work.has(part) && (sd == null || wsides.has(sd));
+  const rim = (part, sd) => hot(part, sd) ? (o.warn ? WARN : GOOD) : null;
+  const tone = (part, sd) => hot(part, sd) ? HOT : TONE;
+  // which side is nearer the camera: drawn last
+  const near = o.depth ? (o.depth[11] + o.depth[23] < o.depth[12] + o.depth[24] ? 'l' : 'r')
+    : ((o.vis?.[11]?.visibility ?? 1) + (o.vis?.[23]?.visibility ?? 1) >= (o.vis?.[12]?.visibility ?? 1) + (o.vis?.[24]?.visibility ?? 1) ? 'l' : 'r');
+  const far = near === 'l' ? 'r' : 'l';
+  g.save(); g.globalAlpha = o.alpha ?? 1; g.lineJoin = 'round';
+  const side = (sd, farSide) => {
+    const J = SIDE[sd];
+    g.save(); if (farSide) g.globalAlpha = (o.alpha ?? 1) * .62;
+    if (okB(J.h, J.k)) limb(g, P[J.h], P[J.k], u * .34, u * .38, u * .2, .3, tone('thigh', sd), rim('thigh', sd), u);
+    if (okB(J.k, J.a)) limb(g, P[J.k], P[J.a], u * .2, u * .25, u * .12, .28, tone('shin', sd), rim('shin', sd), u);
+    if (okB(J.a, J.t)) limb(g, P[J.a], P[J.t], u * .13, u * .12, u * .09, .3, TONE, null, u);
+    if (okB(J.s, J.e)) limb(g, P[J.s], P[J.e], u * .2, u * .25, u * .15, .4, tone('upper', sd), rim('upper', sd), u);
+    if (okB(J.e, J.w)) {
+      limb(g, P[J.e], P[J.w], u * .17, u * .19, u * .1, .25, tone('fore', sd), rim('fore', sd), u);
+      const dx = P[J.w].x - P[J.e].x, dy = P[J.w].y - P[J.e].y, L = Math.hypot(dx, dy) || 1;
+      limb(g, P[J.w], { x: P[J.w].x + dx / L * u * .17, y: P[J.w].y + dy / L * u * .17 }, u * .1, u * .12, u * .08, .5, TONE, null, u); // hand
+    }
+    for (const j of [J.e, J.k]) if (ok(j)) { g.fillStyle = 'rgba(236,214,190,.85)'; g.beginPath(); g.arc(P[j].x, P[j].y, u * .045, 0, 7); g.fill(); } // tendons at the joints
+    if (ok(J.s) && ok(J.e)) { // deltoid cap
+      const sp = P[J.s], ep = P[J.e];
+      limb(g, { x: sp.x + (sp.x - ep.x) * .12, y: sp.y + (sp.y - ep.y) * .12 }, { x: sp.x + (ep.x - sp.x) * .38, y: sp.y + (ep.y - sp.y) * .38 }, u * .2, u * .27, u * .12, .35, tone('delt', sd), rim('delt', sd), u);
+    }
+    g.restore();
+  };
+  side(far, true);
+  // torso: shoulders → waist → hips, shaded across its width
+  if (hm) {
+    const ax = hm.x - sm.x, ay = hm.y - sm.y, L = Math.hypot(ax, ay) || 1, nx = -ay / L, ny = ax / L, ux = ax / L, uy = ay / L;
+    const shW = Math.max(ok(11) && ok(12) ? dist(P[11], P[12]) / 2 + u * .13 : 0, u * .24), hpW = Math.max(ok(23) && ok(24) ? dist(P[23], P[24]) / 2 + u * .1 : 0, u * .21), wsW = Math.min(shW, hpW) * .86;
+    const at = (t, w, sgn) => [sm.x + ax * t + nx * w * sgn, sm.y + ay * t + ny * w * sgn];
+    const top = [sm.x - ux * u * .06, sm.y - uy * u * .06], bot = [hm.x + ux * u * .1, hm.y + uy * u * .1];
+    const pts = [top, at(.02, shW * .8, 1), at(.12, shW, 1), at(.35, shW * .92, 1), at(.62, wsW, 1), at(.88, hpW, 1), at(1.05, hpW * .8, 1), bot,
+      at(1.05, hpW * .8, -1), at(.88, hpW, -1), at(.62, wsW, -1), at(.35, shW * .92, -1), at(.12, shW, -1), at(.02, shW * .8, -1)];
+    if (rim('torso')) { g.fillStyle = rim('torso'); g.beginPath(); const c = { x: (sm.x + hm.x) / 2, y: (sm.y + hm.y) / 2 }; pts.forEach(([x, y], i) => { const k = 1 + u * .05 / Math.max(1, Math.hypot(x - c.x, y - c.y)); const X = c.x + (x - c.x) * k, Y = c.y + (y - c.y) * k; i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.closePath(); g.fill(); }
+    fillShape(g, pts, shW * 2, sm, hm, tone('torso'));
+    g.strokeStyle = 'rgba(60,10,8,.32)'; g.lineWidth = Math.max(1, u * .014);
+    g.beginPath(); g.moveTo(...at(.08, 0, 1)); g.lineTo(...at(.95, 0, 1)); g.stroke(); // centre line
+    if (shW > u * .3) { for (const t of [.48, .62, .76]) { g.beginPath(); g.moveTo(...at(t, wsW * .45, 1)); g.lineTo(...at(t, wsW * .45, -1)); g.stroke(); } // abs
+      for (const sg of [1, -1]) { g.beginPath(); g.moveTo(...at(.1, shW * .05, sg)); g.quadraticCurveTo(...at(.36, shW * .55, sg), ...at(.14, shW * .9, sg)); g.stroke(); } } // chest
+  }
+  // neck and head
+  if (ok(7) || ok(8) || ok(0)) {
+    const ec = ok(7) && ok(8) ? mid(7, 8) : P[ok(7) ? 7 : ok(8) ? 8 : 0], nose = ok(0) ? P[0] : ec;
+    const hc = { x: ec.x + (nose.x - ec.x) * .3, y: ec.y + (nose.y - ec.y) * .3 };
+    limb(g, sm, hc, u * .2, u * .19, u * .17, .5, tone('neck'), rim('neck'), u);
+    const ang2 = Math.atan2(hc.y - sm.y, hc.x - sm.x);
+    const gr = g.createRadialGradient(hc.x - u * .05, hc.y - u * .08, u * .02, hc.x, hc.y, u * .28);
+    gr.addColorStop(0, TONE.light); gr.addColorStop(.7, TONE.mid); gr.addColorStop(1, TONE.edge);
+    g.fillStyle = gr; g.beginPath(); g.ellipse(hc.x, hc.y, u * .26, u * .2, ang2, 0, 7); g.fill();
+    if (ok(0)) { g.fillStyle = 'rgba(236,214,190,.7)'; g.beginPath(); g.arc(hc.x + (nose.x - hc.x) * .7, hc.y + (nose.y - hc.y) * .7, u * .035, 0, 7); g.fill(); }
+  }
+  side(near, false);
+  g.restore();
+}
 function grid(g, w, h) {
   g.fillStyle = '#0b0f0d'; g.fillRect(0, 0, w, h);
   g.strokeStyle = 'rgba(198,255,61,.08)'; g.lineWidth = 1;
@@ -1036,7 +1131,7 @@ function drawFrame(f, A, trail, live, exk, faultNow) {
     ctx.setLineDash([6, 8]); ctx.strokeStyle = 'rgba(238,243,239,.25)'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(mx, 0); ctx.lineTo(mx, H); ctx.stroke(); ctx.setLineDash([]);
   }
-  bones(ctx, P, ok, A.active, warn, s);
+  drawBody(ctx, P, ok, { ex: exk, sides: A.ok ? A.sides : [], warn, vis: f.lm, alpha: v === 'camera' ? .8 : 1 });
   if (!A.ok) return;
   for (const sd of A.sides) {
     const J = SIDE[sd];
@@ -1072,7 +1167,8 @@ function draw3D(f, A, s, warn) {
   ctx.beginPath(); ctx.moveTo(h0.x, h0.y); ctx.lineTo(h1.x, h1.y); ctx.stroke(); ctx.setLineDash([]);
   const P = wl.map(p => proj(p.x, p.y, p.z));
   const ok = i => (f.lm[i].visibility ?? 1) >= .3;
-  bones(ctx, P, ok, A.active, warn, s);
+  const depth = wl.map(p => { const x = p.x * sx; return x * sy + p.z * cy; });
+  drawBody(ctx, P, ok, { ex: f.exk || exKey, sides: A.ok ? A.sides : [], warn, depth });
   if (A.ok) for (const sd of A.sides) {
     const J = SIDE[sd];
     for (const [vx, a, c, name] of ANGLES) {
@@ -1093,6 +1189,63 @@ function draw3D(f, A, s, warn) {
   });
   const end = () => drag = null;
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+}
+
+// ---- motion smoothing for display (counting uses its own filter) ----
+// One Euro filter (Casiez, Roussel & Vogel, CHI 2012): smooths jitter when still, stays responsive when moving fast.
+function oneEuro(minCut = 1.2, beta = 1.5, dCut = 1) {
+  let x = null, dx = 0, t0 = 0;
+  const a = (cut, dt) => 1 / (1 + 1 / (2 * Math.PI * cut * dt));
+  return (v, t) => {
+    if (x == null || t - t0 > 500) { x = v; dx = 0; t0 = t; return v; }
+    const dt = Math.max(.001, (t - t0) / 1000); t0 = t;
+    const d = (v - x) / dt; dx += a(dCut, dt) * (d - dx);
+    x += a(minCut + beta * Math.abs(dx), dt) * (v - x); return x;
+  };
+}
+const liveF = { lm: Array.from({ length: 66 }, () => oneEuro()), wl: Array.from({ length: 99 }, () => oneEuro(1.2, 3)) };
+function smoothLive(lm, wl, t) {
+  const L = lm && lm.map((p, i) => ({ x: liveF.lm[i * 2](p.x, t), y: liveF.lm[i * 2 + 1](p.y, t), visibility: p.visibility }));
+  const Wl = wl && wl.map((p, i) => ({ x: liveF.wl[i * 3](p.x, t), y: liveF.wl[i * 3 + 1](p.y, t), z: liveF.wl[i * 3 + 2](p.z, t) }));
+  return [L, Wl];
+}
+// Replay: zero-lag smoothing + interpolation – a Gaussian-weighted average of the recorded frames around time t
+function sampleAt(fr, t, sigma = 55) {
+  const i = frameAt(fr, t); let a = i, b = i;
+  while (a > 0 && t - fr[a - 1].t < 3 * sigma) a--;
+  while (b < fr.length - 1 && fr[b + 1].t - t < 3 * sigma) b++;
+  const lm = new Float32Array(99), wl = fr[i].wl ? new Float32Array(99) : null; let W = 0, Ww = 0;
+  for (let k = a; k <= b; k++) {
+    const w = Math.exp(-(((fr[k].t - t) / sigma) ** 2) / 2); W += w;
+    for (let j = 0; j < 99; j++) lm[j] += fr[k].lm[j] * w;
+    if (wl && fr[k].wl) { Ww += w; for (let j = 0; j < 99; j++) wl[j] += fr[k].wl[j] * w; }
+  }
+  for (let j = 0; j < 99; j++) { lm[j] /= W; if (wl) wl[j] /= Ww || 1; }
+  for (let j = 2; j < 99; j += 3) lm[j] = fr[i].lm[j]; // keep visibility from the nearest frame
+  return { t, lm, wl: Ww ? wl : null, v: fr[i].v, mir: fr[i].mir };
+}
+// Bones don't stretch: in the 3D view, hold every limb at its typical length
+const BONE_TREE = [[23, 25], [25, 27], [27, 29], [27, 31], [24, 26], [26, 28], [28, 30], [28, 32], [11, 13], [13, 15], [12, 14], [14, 16]];
+const boneLenLive = BONE_TREE.map(() => []);
+function rigidBones(wl, lengths) {
+  const P = wl.map(p => ({ ...p }));
+  BONE_TREE.forEach(([a, b], k) => {
+    const L = lengths[k]; if (!L) return;
+    const d = { x: P[b].x - P[a].x, y: P[b].y - P[a].y, z: P[b].z - P[a].z }, n = Math.hypot(d.x, d.y, d.z) || 1;
+    P[b] = { x: P[a].x + d.x / n * L, y: P[a].y + d.y / n * L, z: P[a].z + d.z / n * L };
+  });
+  return P;
+}
+const len3 = (wl, a, b) => Math.hypot(wl[a].x - wl[b].x, wl[a].y - wl[b].y, wl[a].z - wl[b].z);
+const medianOf = a => { const b = [...a].sort((x, y) => x - y); return b[b.length >> 1]; };
+function liveBoneLengths(wl) {
+  return BONE_TREE.map(([a, b], k) => { const q = boneLenLive[k]; q.push(len3(wl, a, b)); if (q.length > 150) q.shift(); return medianOf(q); });
+}
+function setBoneLengths(set) {
+  if (set._bones) return set._bones;
+  const fr = set.rec.frames.filter(f => f.wl).filter((_, i) => i % 3 === 0);
+  if (!fr.length) return set._bones = [];
+  return set._bones = BONE_TREE.map(([a, b]) => medianOf(fr.map(f => Math.hypot(f.wl[a * 3] - f.wl[b * 3], f.wl[a * 3 + 1] - f.wl[b * 3 + 1], f.wl[a * 3 + 2] - f.wl[b * 3 + 2]))));
 }
 
 /* =============== angle trace =============== */
@@ -1153,7 +1306,7 @@ function enterReplay(set, t) {
   W = cv.width = set.rec.W; H = cv.height = set.rec.H;
   $('rbar').hidden = false; $('rtag').hidden = false; $('startBox').hidden = true;
   $('countBox').hidden = false; $('read').hidden = false;
-  $('exLabel').textContent = EX[set.ex].name.toLowerCase() + 's';
+  $('exLabel').textContent = plural(EX[set.ex].name);
   speechSynthesis?.cancel(); cue('');
   paintView(); setPlaying(true);
   $('stage').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1178,11 +1331,12 @@ function replayLoop(now) {
   drawReplay(); requestAnimationFrame(replayLoop);
 }
 function drawReplay() {
-  const fr = rSet.rec.frames, i = frameAt(fr, rT), f = fr[i], u = unpack(f);
+  const fr = rSet.rec.frames, i = frameAt(fr, rT), f = sampleAt(fr, rT), u = unpack(f);
+  if (u.wl) u.wl = rigidBones(u.wl, setBoneLengths(rSet));
   const A = analyse(u.lm, rSet.ex);
   const trail = fr.slice(Math.max(0, i - 60), i + 1).filter(g => rT - g.t < 2500);
   const inRep = rSet.reps.find(r => r.t0 <= rT && rT <= r.t1 && r.faults.length && r.faults[0] !== 'partial' && r.faults[0] !== 'tempo');
-  drawFrame({ lm: u.lm, wl: u.wl, mir: f.mir }, A, trail, false, rSet.ex, inRep?.faults[0]);
+  drawFrame({ lm: u.lm, wl: u.wl, mir: f.mir, exk: rSet.ex }, A, trail, false, rSet.ex, inRep?.faults[0]);
   const done = rSet.reps.filter(r => r.t1 && r.t1 <= rT);
   $('count').textContent = done.filter(r => !r.partial).length;
   const ex = EX[rSet.ex];
@@ -1286,7 +1440,7 @@ function drawShot(canvas, shot, exk, faultId, aspect, labelText) {
     if (!shot?.lm) return;
     const lm = unpackLm(shot.lm), A = analyse(lm, exk);
     const P = lm.map(p => ({ x: (shot.mir ? 1 - p.x : p.x) * w, y: p.y * h }));
-    bones(g, P, i => (lm[i].visibility ?? 1) >= .4, A.active, false, Math.max(2, w / 260), !!faultId);
+    drawBody(g, P, i => (lm[i].visibility ?? 1) >= .4, { ex: exk, sides: A.ok ? A.sides : [], dim: !!faultId, vis: lm, alpha: img ? .85 : 1 });
     const D = makeD(g, lm, shot.mir, w, h, exk, A.side);
     if (faultId && FAULTS[faultId]) FAULTS[faultId].ann(D);
     if (labelText) D.label(D.j(EX[exk].need[Math.min(2, EX[exk].need.length - 1)]), labelText, GOOD);
@@ -1683,7 +1837,9 @@ function loop() {
   const A = processFrame(lm, wl, now);
   const fr = cur.rec.frames;
   const trail = lm ? fr.slice(-60).filter(g => now - g.t < 2500) : [];
-  drawFrame({ lm, wl, mir: facing === 'user' }, A, trail, true, exKey, liveRun >= 5 && rep ? liveFault : null);
+  const [sl, swl] = smoothLive(lm, wl, now);
+  const rwl = swl ? rigidBones(swl, liveBoneLengths(swl)) : null;
+  drawFrame({ lm: sl, wl: rwl, mir: facing === 'user' }, A, trail, true, exKey, liveRun >= 5 && rep ? liveFault : null);
   drawTrace();
   frames++;
   if (now - fpsT > 1000) { $('fps')?.replaceChildren(frames + ' fps'); frames = 0; fpsT = now; }

@@ -1,5 +1,5 @@
 // Form Coach service worker: makes the app installable and usable offline after the first load.
-const CACHE = 'form-coach-v6';
+const CACHE = 'form-coach-v7';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 const CDN = /^https:\/\/(cdn\.jsdelivr\.net|storage\.googleapis\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
 
