@@ -167,7 +167,7 @@ Measured on 450 simulated sets the code was never tuned on. The sets include rea
 | `index.html` | The whole app: one file, no build step |
 | `sw.js` | Lets it install and work offline |
 | `manifest.webmanifest` + icons | Home Screen name and icon |
-| Body tracking | Google MediaPipe Pose, running in the browser. Starts on Full, moves to Heavy on fast devices and Lite on slow ones |
+| Body tracking | Google MediaPipe Pose, running in the browser. Uses the most accurate model (Heavy), and drops to a lighter one only if the device is too slow |
 | 3D body | three.js moving a ready-made human model. About 4 MB, loaded the first time you open that view |
 | Storage | The browser's own database (IndexedDB) |
 | Hosting | GitHub Pages: every push to `main` goes live in about a minute |
