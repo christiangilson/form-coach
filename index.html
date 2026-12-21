@@ -1213,9 +1213,10 @@ async function loadAvatar() {
     AV.camera = new T.PerspectiveCamera(32, 1, .05, 60);
     const gl = await new GLTFLoader().loadAsync(MODEL_URL);
     const model = AV.model = gl.scene; scene.add(model);
-    const skin = new T.MeshStandardMaterial({ color: 0xd8d2c8, roughness: .5, metalness: .05 });
-    const joint = new T.MeshStandardMaterial({ color: 0x2c3a31, roughness: .6, metalness: .1 });
-    model.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.material = /Joints/.test(o.name) ? joint : skin; } });
+    const skin = new T.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: .55, metalness: .02 });
+    const joint = new T.MeshStandardMaterial({ color: 0x8f8a82, roughness: .6, metalness: .05 });
+    model.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.material = /Joints/.test(o.name) ? joint : skin; if (!/Joints/.test(o.name) && o.isSkinnedMesh) AV.surf = o; } });
+    AV.tintFor = null;
     const B = n => model.getObjectByName('mixamorig' + n);
     AV.b = {};
     for (const n of ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightArm', 'RightForeArm', 'RightHand',
@@ -1226,6 +1227,19 @@ async function loadAvatar() {
     AV.lift = 0;
     AV.state = 'ready';
   } catch (e) { console.warn('3D body failed to load', e); AV.state = 'failed'; }
+}
+const AV_MUSCLE_BONES = { thigh: ['UpLeg', 'Hips'], shin: ['Leg'], upper: ['Arm'], fore: ['ForeArm', 'Hand'], delt: ['Shoulder'], torso: ['Spine1', 'Spine2'], neck: ['Neck', 'Shoulder'] };
+function avTint(exk) { // working muscles glow lime on the skin, using the model's skin weights
+  if (!AV.surf || AV.tintFor === exk) return; AV.tintFor = exk;
+  const T = AV.T, g = AV.surf.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, bones = AV.surf.skeleton.bones;
+  const parts = (MUSCLES[exk] || []).flatMap(m => AV_MUSCLE_BONES[m] || []);
+  const hot = bones.map(b => parts.some(p => new RegExp('(Left|Right)?' + p + '$').test(b.name.replace('mixamorig', ''))) ? 1 : 0);
+  const base = new T.Color(0xd9d3ca), glow = new T.Color(0xc6ff3d), c = new T.Color(), n = si.count, col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    let h = 0; for (let k = 0; k < 4; k++) h += hot[si.getComponent(i, k)] * sw.getComponent(i, k);
+    c.copy(base).lerp(glow, Math.min(1, h) * .75); col.set([c.r, c.g, c.b], i * 3);
+  }
+  g.setAttribute('color', new T.BufferAttribute(col, 3));
 }
 function avSetWorldQuat(b, q) { const T = AV.T, pq = b.parent.getWorldQuaternion(new T.Quaternion()); b.quaternion.copy(pq.invert().multiply(q)); b.updateMatrixWorld(true); }
 function avBasis(xAxis, up) { // rotation whose +X = xAxis (character's left) and +Y ≈ up
@@ -1273,7 +1287,7 @@ function avPose(wl, mir) {
 function drawAvatar(f, A, exk) {
   const T = AV.T, r = AV.renderer;
   if (r.domElement.width !== W || r.domElement.height !== H) r.setSize(W, H, false);
-  avPose(f.wl, f.mir);
+  avTint(exk); avPose(f.wl, f.mir);
   const hips = AV.b.Hips.getWorldPosition(new T.Vector3()), tgt = new T.Vector3(0, Math.max(.45, hips.y * .9), 0);
   const dist = 3.6 * Math.max(1, H / W * .75), cy2 = Math.cos(pitch * Math.PI / 180);
   AV.camera.aspect = W / H; AV.camera.updateProjectionMatrix();
