@@ -41,6 +41,7 @@ h1 b{color:var(--go)}
 nav{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
 nav button{background:none;padding:0 14px;min-height:40px;border-radius:9px;font-weight:600}
 nav button[aria-current=page]{background:var(--go);color:#0f1412}
+.toast button{margin-left:12px;min-height:32px;padding:0 12px;background:#0f1412;color:var(--go);font-weight:700}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#0f1412;font-weight:600;padding:10px 16px;border-radius:12px;z-index:9;max-width:90vw}
 </style>
 <header>
@@ -234,6 +235,14 @@ ol.log .g{font-weight:600}
 .hbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 12px}
 .hbar button{padding:0 14px;border:1px solid var(--line);font-weight:600}
 .hlist{display:grid;gap:8px}
+.hrow{display:flex;gap:8px;align-items:stretch}
+.hrow .hitem{flex:1}
+.hdel{flex:none;width:52px;border:1px solid var(--line);color:var(--mute);display:grid;place-items:center}
+.hdel:hover,.hdel:focus-visible{color:var(--bad);border-color:var(--bad)}
+.hchk{flex:none;width:52px;display:grid;place-items:center;border:1px solid var(--line);border-radius:14px}
+.hchk input{width:24px;height:24px;accent-color:var(--bad);min-height:0}
+.hrow.sel .hitem{border-color:var(--bad)}
+.hbar .danger{background:var(--bad);color:#fff;border-color:var(--bad)}
 .hitem{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;padding:8px;border:1px solid var(--line);border-radius:14px;width:100%}
 .hitem img,.hitem .ph{width:64px;height:64px;object-fit:cover;border-radius:10px;background:var(--deep);display:block}
 .hitem b{font-weight:600}
@@ -245,6 +254,8 @@ ol.log .g{font-weight:600}
   <div class="hbar">
     <select id="hEx" aria-label="Filter by exercise"></select>
     <button id="hStar" aria-pressed="false">★ Examples only</button>
+    <button id="hSelect" aria-pressed="false">Select</button>
+    <button id="hDelSel" class="danger" hidden>Delete</button>
     <span style="flex:1"></span>
     <button id="exportBtn">Export backup</button>
     <button id="importBtn">Import backup</button>
@@ -758,7 +769,11 @@ let cur = null;
 const newSet = () => cur = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ex: exKey, start: Date.now(), reps: [], rec: { W, H, frames: [] }, starred: false, note: '' };
 newSet();
 
-const toast = msg => { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, 2600); };
+const toast = (msg, action, fn) => {
+  const t = $('toast'); t.textContent = msg;
+  if (action) { const b = document.createElement('button'); b.textContent = action; b.onclick = () => { t.hidden = true; fn(); }; t.append(b); }
+  t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, action ? 6000 : 2600);
+};
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /* =============== train UI =============== */
@@ -1348,11 +1363,7 @@ function openReport(id) {
   $('fcMinus').onclick = () => setCount((set.trueCount ?? st.n) - 1);
   $('fcPlus').onclick = () => setCount((set.trueCount ?? st.n) + 1);
   $('rpNote').onchange = async e => { set.note = e.target.value.slice(0, 200); await DB.put(set); };
-  let armed = false;
-  $('rpDel').onclick = async () => {
-    if (!armed) { armed = true; $('rpDel').textContent = 'Tap again to delete'; setTimeout(() => { armed = false; if ($('rpDel')) $('rpDel').textContent = 'Delete'; }, 3000); return; }
-    await DB.del(set.id); saved = saved.filter(s => s.id !== set.id); toast('Set deleted'); showPage('history');
-  };
+  $('rpDel').onclick = async () => { showPage('history'); await deleteSets([set.id]); };
   reportFrom = page === 'report' ? reportFrom : page;
   showPage('report');
   scrollTo({ top: 0 });
@@ -1375,12 +1386,42 @@ function renderHistory() {
     const st = stats([s]), day = fmtDate(s.start), thumb = s.reps.find(r => r.key?.img)?.key.img;
     const top = Object.entries(st.faults).sort((a, b) => b[1] - a[1])[0];
     const head = day !== lastDay ? `<p class="hday">${esc(day)}</p>` : ''; lastDay = day;
-    return `${head}<button class="hitem" data-id="${esc(s.id)}">${thumb ? `<img src="${thumb}" alt="">` : '<span class="ph"></span>'}
+    const id = esc(s.id), on = selected.has(s.id);
+    return `${head}<div class="hrow${on ? ' sel' : ''}">${selecting ? `<label class="hchk"><input type="checkbox" data-sel="${id}" ${on ? 'checked' : ''} aria-label="Select this set"></label>` : ''}<button class="hitem" data-id="${id}">${thumb ? `<img src="${thumb}" alt="">` : '<span class="ph"></span>'}
       <span><b>${s.starred ? '★ ' : ''}${esc(EX[s.ex].name)}</b><small>${esc(fmtTime(s.start))} · ${s.trueCount ?? st.n} reps${top ? ' · ' + esc(FAULTS[top[0]].t.toLowerCase()) : ' · clean'}${s.note ? ' · ' + esc(s.note) : ''}</small></span>
-      <span class="sc" style="color:${st.score >= 85 ? GOOD : st.score >= 65 ? WARN : BAD}">${st.n ? Math.round(st.score) : '–'}</span></button>`;
+      <span class="sc" style="color:${st.score >= 85 ? GOOD : st.score >= 65 ? WARN : BAD}">${st.n ? Math.round(st.score) : '–'}</span></button>${selecting ? '' : `<button class="hdel" data-del="${id}" aria-label="Delete this set"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>`}</div>`;
   }).join('');
 }
-$('hList').addEventListener('click', e => { const b = e.target.closest('.hitem'); if (b) openReport(b.dataset.id); });
+let selecting = false; const selected = new Set();
+// delete one or more sets, with Undo
+async function deleteSets(ids) {
+  const gone = saved.filter(s => ids.includes(s.id)); if (!gone.length) return;
+  for (const s of gone) await DB.del(s.id);
+  saved = saved.filter(s => !ids.includes(s.id));
+  renderHistory();
+  toast(`Deleted ${gone.length} set${gone.length > 1 ? 's' : ''}`, 'Undo', async () => {
+    for (const s of gone) { await DB.put(s); saved.push(s); }
+    renderHistory(); renderHome();
+  });
+  renderHome();
+}
+function paintSelect() {
+  $('hSelect').setAttribute('aria-pressed', selecting); $('hSelect').textContent = selecting ? 'Done' : 'Select';
+  $('hDelSel').hidden = !selecting || !selected.size; $('hDelSel').textContent = `Delete ${selected.size}`;
+}
+$('hSelect').onclick = () => { selecting = !selecting; selected.clear(); paintSelect(); renderHistory(); };
+$('hDelSel').onclick = async () => { const ids = [...selected]; selected.clear(); selecting = false; paintSelect(); await deleteSets(ids); };
+$('hList').addEventListener('change', e => {
+  const c = e.target.closest('[data-sel]'); if (!c) return;
+  if (c.checked) selected.add(c.dataset.sel); else selected.delete(c.dataset.sel);
+  c.closest('.hrow').classList.toggle('sel', c.checked); paintSelect();
+});
+$('hList').addEventListener('click', e => {
+  const d = e.target.closest('[data-del]'); if (d) { deleteSets([d.dataset.del]); return; }
+  const b = e.target.closest('.hitem'); if (!b) return;
+  if (selecting) { const c = b.parentElement.querySelector('[data-sel]'); c.checked = !c.checked; c.dispatchEvent(new Event('change', { bubbles: true })); }
+  else openReport(b.dataset.id);
+});
 hEx.onchange = renderHistory;
 hStar.onclick = () => { hStar.setAttribute('aria-pressed', hStar.getAttribute('aria-pressed') !== 'true'); renderHistory(); };
 
