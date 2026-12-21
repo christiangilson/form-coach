@@ -98,6 +98,7 @@ video{display:none}
 .count{position:absolute;left:14px;top:8px;line-height:.9;text-shadow:0 2px 12px #000;pointer-events:none}
 .count .num{font-size:96px;font-weight:800;color:var(--go)}
 .count small{display:block;font-size:14px;opacity:.85}
+.stage #dial{position:absolute;right:10px;top:10px;width:150px;height:95px;pointer-events:none}
 .read{position:absolute;right:14px;top:14px;background:#000a;padding:6px 10px;border-radius:10px;font-size:14px;pointer-events:none}
 .cue{position:absolute;left:12px;right:12px;bottom:12px;padding:12px 14px;border-radius:14px;background:#000c;font-weight:600;font-size:19px;border-left:6px solid var(--mute);pointer-events:none}
 .cue.good{border-color:var(--go)}.cue.warn{border-color:var(--warn)}.cue.bad{border-color:var(--bad)}
@@ -115,6 +116,7 @@ video{display:none}
   <canvas id="cv" width="720" height="960" aria-label="Camera view with body tracking"></canvas>
   <div class="count" id="countBox" hidden><span class="num" id="count">0</span><small id="exLabel">reps</small></div>
   <div class="read" id="read" hidden></div>
+  <canvas id="dial" width="300" height="190" aria-label="Sweet spot dial" hidden></canvas>
   <div class="rtag" id="rtag" hidden>REPLAY</div>
   <div class="cue" id="cue" role="status" aria-live="polite"></div>
   <div class="start" id="startBox">
@@ -625,6 +627,34 @@ const COUNTING = {
 };
 for (const [k, c] of Object.entries(COUNTING)) Object.assign(EX[k], c);
 
+/* Sweet spots: the key joint angle at the end of each rep (inside angle: 180° = straight).
+   Ranges come from the research where it exists, otherwise standard coaching practice. */
+const DIAL = {
+  squat:  { label: 'Knee', j: ['h', 'k', 'a'], pick: 'min', lo: 55, hi: 90, okLo: 45, okHi: 105, min: 30, max: 180,
+            src: 'Parallel or deeper (hip crease level with the knee). Heavy back squats bottom out near 60° (Stahl et al., hex bar vs back squat study).' },
+  pushup: { label: 'Elbow', j: ['s', 'e', 'w'], pick: 'min', lo: 60, hi: 95, okLo: 50, okHi: 110, min: 40, max: 180,
+            src: 'Elbows to about 90° or deeper at the bottom (standard push-up descriptions, e.g. Topalidou).' },
+  curl:   { label: 'Elbow', j: ['s', 'e', 'w'], pick: 'min', lo: 30, hi: 55, okLo: 25, okHi: 70, min: 20, max: 180, src: 'Full curl: forearm close to the upper arm (coaching standard).' },
+  press:  { label: 'Elbows', j: ['s', 'e', 'w'], both: true, pick: 'max', lo: 160, hi: 180, okLo: 150, okHi: 180, min: 60, max: 180, src: 'Full lockout overhead (coaching standard).' },
+  trapdl: { label: 'Knee', j: ['h', 'k', 'a'], pick: 'min', lo: 85, hi: 110, okLo: 75, okHi: 125, min: 60, max: 180,
+            src: 'Hex bar start ≈ 98° knee angle (Jo et al., 2022); ≈ 87° at 1RM (Stahl et al.). More bend = more quads.' },
+  shrug:  { label: 'Neck', pct: true, pick: 'min', lo: 60, hi: 82, okLo: 55, okHi: 88, min: 50, max: 105, src: 'Shoulders up towards the ears: neck about 20% shorter at the top (coaching standard).' },
+  bench:  { label: 'Elbow', j: ['s', 'e', 'w'], pick: 'min', lo: 70, hi: 95, okLo: 60, okHi: 105, min: 50, max: 180,
+            src: 'Bar to chest with elbows near 90° at the bottom (standard technique descriptions); upper arm 45–70° from the body is easier on the shoulder than 90° (Noteboom et al., 2024).' },
+  rdl:    { label: 'Hip', j: ['s', 'h', 'k'], pick: 'min', lo: 80, hi: 110, okLo: 70, okHi: 125, min: 50, max: 180,
+            src: 'Hip flexion ≈ 80° with knees only softly bent ≈ 15–35° (Lee et al., 2018).' },
+  pullup: { label: 'Elbows', j: ['s', 'e', 'w'], both: true, pick: 'min', lo: 30, hi: 70, okLo: 25, okHi: 85, min: 20, max: 180, src: 'Chin over the bar (coaching standard).' },
+};
+const TEMPO = { lo: 2, hi: 8, src: 'Rep times of about 0.5–8 s build muscle equally well; very slow (>10 s) reps do worse (Schoenfeld et al., 2015 meta-analysis). 2–8 s is the usual recommendation.' };
+function dialValue(C, exk) {
+  const d = DIAL[exk];
+  if (d.pct) return null; // shrug uses the shrug metric itself
+  const one = J => okJ(J, ...d.j) ? ang(J[d.j[0]], J[d.j[1]], J[d.j[2]]) : null;
+  if (d.both) { const a = [one(C.L), one(C.R)].filter(x => x != null); return a.length ? a.reduce((x, y) => x + y) / a.length : null; }
+  return one(C.b);
+}
+const dialZone = (d, v) => v == null ? '' : v >= d.lo && v <= d.hi ? 'good' : v >= d.okLo && v <= d.okHi ? 'ok' : 'off';
+
 /* Body-length references: the 90th percentile of a length over a recent window, so a limb
    that is pointing at the camera (and looks short) doesn't shrink the scale. */
 function makeRefs() {
@@ -862,7 +892,7 @@ const snapURL = () => { const c = document.createElement('canvas'); return snapI
 let counter = makeCounter(EX[exKey].count), refs = makeRefs(), vEma = null, viewScore = null, viewTipAt = 0;
 let frozenR = null;
 let pending = null; // a counted rep still collecting its last frames (e.g. the lockout) before it is scored
-function resetCounter() { counter = makeCounter(EX[exKey].count); rep = null; vEma = null; frozenR = null; }
+function resetCounter() { counter = makeCounter(EX[exKey].count); rep = null; vEma = null; frozenR = null; dialV = null; dialLast = null; }
 
 function newRep(t0) {
   return { t0, minV: Infinity, maxV: -Infinity, frames: 0, viewOk: 0, faults: {}, fk: {}, reached: false, tAway: 0, data: {}, kc: document.createElement('canvas'), best: null };
@@ -871,6 +901,7 @@ function newRep(t0) {
 function trackForm(rp, v, C, t, lm, viewOk) {
   const ex = EX[exKey];
   rp.frames++; if (viewOk) rp.viewOk++;
+  if (dialV != null) rp.dialExt = rp.dialExt == null ? dialV : DIAL[exKey].pick === 'min' ? Math.min(rp.dialExt, dialV) : Math.max(rp.dialExt, dialV);
   const ext = rp.best == null || (ex.rom.pick === 'min' ? v < rp.minV : v > rp.maxV);
   rp.minV = Math.min(rp.minV, v); rp.maxV = Math.max(rp.maxV, v);
   if (ext && !rp.t1) { rp.best = pack(lm); rp.hasImg = snapInto(rp.kc); }
@@ -898,15 +929,20 @@ function repCounted(e) {
     cue(`Rep ${n}`, 'good'); say(String(n));
   }
   cur.reps.push(rep.entry);
-  rep.tailUntil = e.t + 450;
+  rep.tailUntil = e.t + 900;
   pending = rep; rep = null;
   renderTrain();
 }
 function scoreRep(rp) {
   const ex = EX[exKey], E = rp.entry; if (!E) return;
   const key = { lm: rp.best, mir: facing === 'user', img: rp.hasImg ? rp.kc.toDataURL('image/jpeg', .72) : null };
-  Object.assign(E, { rom: Math.round(ex.rom.pick === 'min' ? rp.minV : rp.maxV), key, fk: rp.fk });
+  Object.assign(E, { rom: Math.round(ex.rom.pick === 'min' ? rp.minV : rp.maxV), dial: rp.dialExt == null ? undefined : Math.round(rp.dialExt), key, fk: rp.fk });
+  if (E.dial != null && !E.partial) dialLast = E.dial;
   delete E.pending;
+  if (rp.tail?.length) { // full rep time = until the movement levels off back at the start
+    const lo = Math.min(...rp.tail.map(x => x[1])), hit = rp.tail.find(x => x[1] <= lo + .1 * (rp.amp || 0));
+    if (hit) E.dur = (hit[0] - rp.t0) / 1000;
+  }
   if (E.partial) { renderTrain(); return; }
   const out = [], formOk = rp.frames && rp.viewOk / rp.frames > .6;
   if (formOk) {
@@ -1248,6 +1284,34 @@ function setBoneLengths(set) {
   return set._bones = BONE_TREE.map(([a, b]) => medianOf(fr.map(f => Math.hypot(f.wl[a * 3] - f.wl[b * 3], f.wl[a * 3 + 1] - f.wl[b * 3 + 1], f.wl[a * 3 + 2] - f.wl[b * 3 + 2]))));
 }
 
+
+/* =============== sweet-spot dial =============== */
+const dialCv = $('dial'), dg = dialCv.getContext('2d');
+let dialV = null, dialLast = null;
+function drawDial(v, last, exk) {
+  const d = DIAL[exk], w = 300, h = 190, cx = w / 2, cy = 142, R = 102;
+  dg.clearRect(0, 0, w, h);
+  dg.fillStyle = 'rgba(0,0,0,.62)'; dg.beginPath(); dg.roundRect ? dg.roundRect(0, 0, w, h, 26) : dg.rect(0, 0, w, h); dg.fill();
+  const A = x => Math.PI + Math.PI * (Math.min(d.max, Math.max(d.min, x)) - d.min) / (d.max - d.min);
+  const arc = (a, b, col, lw) => { dg.strokeStyle = col; dg.lineWidth = lw; dg.beginPath(); dg.arc(cx, cy, R, A(a), A(b)); dg.stroke(); };
+  dg.lineCap = 'butt';
+  arc(d.min, d.max, 'rgba(238,243,239,.18)', 18);
+  arc(d.okLo, d.okHi, 'rgba(255,176,32,.75)', 18);
+  arc(d.lo, d.hi, GOOD, 18);
+  if (last != null) { // last rep's deepest / highest point
+    const a = A(last), z = dialZone(d, last);
+    dg.fillStyle = z === 'good' ? GOOD : z === 'ok' ? WARN : BAD;
+    dg.beginPath(); dg.moveTo(cx + Math.cos(a) * (R + 14), cy + Math.sin(a) * (R + 14)); dg.lineTo(cx + Math.cos(a - .07) * (R + 30), cy + Math.sin(a - .07) * (R + 30)); dg.lineTo(cx + Math.cos(a + .07) * (R + 30), cy + Math.sin(a + .07) * (R + 30)); dg.fill();
+  }
+  if (v != null) {
+    const a = A(v); dg.strokeStyle = '#fff'; dg.lineWidth = 6; dg.lineCap = 'round';
+    dg.beginPath(); dg.moveTo(cx, cy); dg.lineTo(cx + Math.cos(a) * (R - 4), cy + Math.sin(a) * (R - 4)); dg.stroke();
+    dg.fillStyle = '#fff'; dg.beginPath(); dg.arc(cx, cy, 9, 0, 7); dg.fill();
+  }
+  dg.fillStyle = INK; dg.textAlign = 'center';
+  dg.font = '800 40px "Barlow Condensed", system-ui'; dg.fillText(v == null ? '–' : Math.round(v) + (d.pct ? '%' : '°'), cx, cy - 26);
+  dg.font = '600 20px Barlow, system-ui'; dg.fillStyle = 'rgba(238,243,239,.8)'; dg.fillText(`${d.label} · aim ${d.lo}–${d.hi}${d.pct ? '%' : '°'}`, cx, 178);
+}
 /* =============== angle trace =============== */
 const trace = $('trace'), tctx = trace.getContext('2d');
 function drawTrace() {
@@ -1305,7 +1369,7 @@ function enterReplay(set, t) {
   if (view === 'camera') view = 'skeleton';
   W = cv.width = set.rec.W; H = cv.height = set.rec.H;
   $('rbar').hidden = false; $('rtag').hidden = false; $('startBox').hidden = true;
-  $('countBox').hidden = false; $('read').hidden = false;
+  $('countBox').hidden = false; $('read').hidden = !DEBUG; $('dial').hidden = DEBUG;
   $('exLabel').textContent = plural(EX[set.ex].name);
   speechSynthesis?.cancel(); cue('');
   paintView(); setPlaying(true);
@@ -1316,7 +1380,7 @@ function exitReplay() {
   view = store.get('view', 'camera'); paintView();
   $('rbar').hidden = true; $('rtag').hidden = true; cue('');
   if (running) { W = cv.width = vid.videoWidth || W; H = cv.height = vid.videoHeight || H; }
-  else { $('startBox').hidden = false; $('countBox').hidden = true; $('read').hidden = true; }
+  else { $('startBox').hidden = false; $('countBox').hidden = true; $('read').hidden = true; $('dial').hidden = true; }
   renderTrain(); drawTrace();
 }
 function setPlaying(p) {
@@ -1334,6 +1398,7 @@ function drawReplay() {
   const fr = rSet.rec.frames, i = frameAt(fr, rT), f = sampleAt(fr, rT), u = unpack(f);
   if (u.wl) u.wl = rigidBones(u.wl, setBoneLengths(rSet));
   const A = analyse(u.lm, rSet.ex);
+  { const C = buildC(u.lm, null, A.side), dv = DIAL[rSet.ex].pct ? f.v : dialValue(C, rSet.ex); const lastR = rSet.reps.filter(r => r.t1 && r.t1 <= rT && r.dial != null && !r.partial).pop(); drawDial(dv, lastR?.dial ?? null, rSet.ex); }
   const trail = fr.slice(Math.max(0, i - 60), i + 1).filter(g => rT - g.t < 2500);
   const inRep = rSet.reps.find(r => r.t0 <= rT && rT <= r.t1 && r.faults.length && r.faults[0] !== 'partial' && r.faults[0] !== 'tempo');
   drawFrame({ lm: u.lm, wl: u.wl, mir: f.mir, exk: rSet.ex }, A, trail, false, rSet.ex, inRep?.faults[0]);
@@ -1455,7 +1520,9 @@ function openReport(id) {
   const aspect = set.rec.H / set.rec.W, unit = ex.unit || '°';
   const facts = [];
   if (st.n) facts.push(`${ex.rom.label}: ${Math.round(st.rom)}${unit} average, varies by ±${Math.round(st.romSd)}${unit}`);
-  if (st.n) facts.push(`Rep time: ${st.dur.toFixed(1)} s average`);
+  const D = DIAL[set.ex], withDial = full.filter(r => r.dial != null);
+  if (withDial.length) facts.push(`Sweet spot (${D.label.toLowerCase()} ${D.lo}–${D.hi}${D.pct ? '%' : '°'}): ${withDial.filter(r => dialZone(D, r.dial) === 'good').length} of ${withDial.length} reps. ${D.src}`);
+  if (st.n) facts.push(`Rep time: ${st.dur.toFixed(1)} s average – ${full.filter(r => r.dur >= TEMPO.lo && r.dur <= TEMPO.hi).length} of ${st.n} reps in the 2–8 s range. ${TEMPO.src}`);
   if (st.n >= 4) facts.push(Math.abs(st.late - st.early) < 5 ? 'Form held steady through the set' : st.late < st.early ? `Form dropped off later in the set (score ${Math.round(st.early)} → ${Math.round(st.late)}) – consider a lighter weight or fewer reps` : `Form improved as you warmed up (score ${Math.round(st.early)} → ${Math.round(st.late)})`);
   if (st.partial) facts.push(`${st.partial} half rep${st.partial > 1 ? 's' : ''} not counted – ${ex.partialTip.toLowerCase()}`);
   const ranked = Object.entries(st.faults).sort((a, b) => b[1] - a[1]);
@@ -1805,7 +1872,7 @@ $('go').onclick = async () => {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera is not available here. Open the app from its https:// link or Home Screen icon.');
     await openCam();
     if (!landmarker) await loadModel();
-    $('startBox').hidden = true; $('countBox').hidden = false; $('read').hidden = false;
+    $('startBox').hidden = true; $('countBox').hidden = false; $('read').hidden = !DEBUG; $('dial').hidden = DEBUG;
     $('flip').disabled = false; $('stop').disabled = false;
     try { wake = await navigator.wakeLock?.request('screen'); } catch {}
     running = true; cue("Get into position – I'll start counting when you move");
@@ -1820,7 +1887,7 @@ $('stop').onclick = async () => {
   running = false; stream?.getTracks().forEach(t => t.stop()); stream = null;
   wake?.release?.(); wake = null;
   $('flip').disabled = true; $('stop').disabled = true; $('go').disabled = false;
-  if (mode === 'live') { $('startBox').hidden = false; $('countBox').hidden = true; $('read').hidden = true; cue(''); }
+  if (mode === 'live') { $('startBox').hidden = false; $('countBox').hidden = true; $('read').hidden = true; $('dial').hidden = true; cue(''); }
   if (cur.reps.length) await endSet(true);
 };
 
@@ -1840,6 +1907,7 @@ function loop() {
   const [sl, swl] = smoothLive(lm, wl, now);
   const rwl = swl ? rigidBones(swl, liveBoneLengths(swl)) : null;
   drawFrame({ lm: sl, wl: rwl, mir: facing === 'user' }, A, trail, true, exKey, liveRun >= 5 && rep ? liveFault : null);
+  if (!DEBUG) drawDial(dialV, dialLast, exKey);
   drawTrace();
   frames++;
   if (now - fpsT > 1000) { $('fps')?.replaceChildren(frames + ' fps'); frames = 0; fpsT = now; }
@@ -1904,6 +1972,7 @@ function processFrame(lm, wl, now) {
       if (raw != null && !isFinite(raw)) raw = null;
       if (raw != null) { ready = settled(C, R, now) && ex.ready(C, R, raw); inPose = ex.inPose(C, R); }
       viewOk = viewCheck(C);
+      { const dv = DIAL[exKey].pct ? vEma : dialValue(C, exKey); dialV = dv == null ? dialV : dialV == null ? dv : dialV * .5 + dv * .5; }
       lostAt = 0;
       $('read').textContent = `${ex.label} ${Math.round(vEma)}${ex.unit || '°'}`;
     }
@@ -1928,6 +1997,7 @@ function processFrame(lm, wl, now) {
     if (rep) trackForm(rep, vEma, C, now, lm, viewOk);
     if (pending) trackForm(pending, vEma, C, now, lm, viewOk);
   }
+  if (pending && counter.value != null) (pending.tail ||= []).push([now, counter.value]);
   if (pending && now > pending.tailUntil) settlePending();
   if (A.ok && !viewOk && now - viewTipAt > 15000 && counter.state.armed) { viewTipAt = now; cue(ex.view === 'side' ? 'Turn side-on to the camera for form tips – counting still works' : 'Face the camera for form tips – counting still works'); }
   if (!A.ok) lost(now);
