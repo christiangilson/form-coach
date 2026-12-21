@@ -123,7 +123,7 @@ Measured on 450 simulated sets the code was never tuned on. The sets include rea
 
 | Measure | Meaning | Good looks like |
 |---|---|---|
-| Form score | 100 minus points for each fault in a rep | 85 or more |
+| Form score | Depth (40) + technique (40) + speed (20), for each rep | 85 or more |
 | Reps with good form | Share of reps scoring 85+ | Going up |
 | Range | The key joint angle at the deepest point, e.g. knee angle at the bottom of a squat | Steady, and deep enough |
 | Consistency | How much that angle varies rep to rep | Small |
@@ -149,10 +149,11 @@ Measured on 450 simulated sets the code was never tuned on. The sets include rea
 
 | Level | How it starts and ends |
 |---|---|
-| **Set** | 3-2-1 once you're in view and still. Saves itself 20 seconds after your last rep |
+| **Set** | 3-2-1 once you're in view and still. Saves itself 12 seconds after your last rep |
 | **Exercise** | Tap another exercise to switch |
 | **Workout** | Starts with your first rep. Ends when you tap Finish, or after an hour without a set |
 
+- Between sets: your result, one thing to improve and a rest countdown. The next set starts by itself, or raise one hand to start early.
 - Every set shows reps, seconds per rep ± SD, depth ± SD, left/right symmetry and form score.
 - Symmetry needs a front-on view. Works for squat, shoulder press and pull-up.
 
@@ -165,6 +166,18 @@ Measured on 450 simulated sets the code was never tuned on. The sets include rea
 | Replay | 0.5° | 5° |
 
 Measured on simulated lifters with `python3 tests/shake.py`.
+
+---
+
+## Where the targets come from
+
+| Lift | Target | Source |
+|---|---|---|
+| Squat | Knee 55–90° | Parallel or deeper. Heavy back squats bottom out near 60° (Stahl et al.) |
+| Trap bar deadlift | Knee 85–110° | About 98° at the start (Jo et al., 2022), 87° at one-rep max (Stahl et al.) |
+| Romanian deadlift | Hip 80–110° | About 80° of hip flexion, knees softly bent (Lee et al., 2018) |
+| Other lifts | Shown on each chart | Common coaching standards |
+| Rep time | 2–8 s | About 0.5–8 s builds muscle equally well (Schoenfeld et al., 2015) |
 
 ---
 
