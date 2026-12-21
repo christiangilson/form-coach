@@ -131,6 +131,20 @@ Measured on 450 simulated sets the code was never tuned on. The sets include rea
 
 ---
 
+## How it compares with lab tools
+
+| Tool | Setup | Typical joint-angle error |
+|---|---|---|
+| Lab markerless (Theia3D) | Several synced cameras | [About 3–4° between days](https://pmc.ncbi.nlm.nih.gov/articles/PMC12317789/) |
+| OpenCap | Two or more iPhones, cloud processing | [4.5°](https://journals.plos.org/ploscompbiol/article?id=10.1371%2Fjournal.pcbi.1011462) |
+| OpenCap Monocular | One phone, cloud processing | [4.8°](https://www.alphaxiv.org/abs/2603.24733) |
+| **MediaPipe Pose (this app)** | One camera, live, on your device | [About 7° for legs, 10° for arms](https://arxiv.org/pdf/2611.28027) |
+
+- These come from different studies, so compare them loosely. This app has not been tested in a lab.
+- Trust changes between your own sets more than any single angle.
+
+---
+
 ## Limits
 
 - **One camera means estimated depth.** The 3D body is a good guide, not a lab measurement.
@@ -153,7 +167,7 @@ Measured on 450 simulated sets the code was never tuned on. The sets include rea
 | `index.html` | The whole app: one file, no build step |
 | `sw.js` | Lets it install and work offline |
 | `manifest.webmanifest` + icons | Home Screen name and icon |
-| Body tracking | Google MediaPipe Pose, running in the browser |
+| Body tracking | Google MediaPipe Pose, running in the browser. Starts on Full, moves to Heavy on fast devices and Lite on slow ones |
 | 3D body | three.js moving a ready-made human model. About 4 MB, loaded the first time you open that view |
 | Storage | The browser's own database (IndexedDB) |
 | Hosting | GitHub Pages: every push to `main` goes live in about a minute |

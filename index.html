@@ -1975,16 +1975,43 @@ $('hHist').onclick = () => showPage('history');
 $('hProg').onclick = () => showPage('progress');
 
 /* =============== camera + model =============== */
-async function loadModel() {
-  const msg = $('loadMsg');
-  msg.textContent = 'Loading body tracking (about 6 MB, first time only)…';
-  const { PoseLandmarker, FilesetResolver } = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14');
-  const fs = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
-  const opts = d => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task', delegate: d },
+// Three sizes of the same tracker. Bigger = more accurate and slower. Start on Full, then time it on this device:
+// fast devices move up to Heavy, slow ones drop to Lite. Never changes during a set. The choice is remembered.
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const TIERS = ['lite', 'full', 'heavy'], TIER_MB = { lite: 6, full: 9, heavy: 31 }, HEAVY_MAX = 40, FULL_MAX = 60, FULL_FAST = 16;
+let tier = null, tierBusy = false, tierMs = [], tierSkip = 15, visionFs = null;
+async function makeLandmarker(name) {
+  const { PoseLandmarker, FilesetResolver } = await import(MP);
+  visionFs ??= await FilesetResolver.forVisionTasks(MP + '/wasm');
+  const opts = d => ({ baseOptions: { modelAssetPath: `https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_${name}/float16/1/pose_landmarker_${name}.task`, delegate: d },
                        runningMode: 'VIDEO', numPoses: 1, minPoseDetectionConfidence: .5, minTrackingConfidence: .5 });
-  try { landmarker = await PoseLandmarker.createFromOptions(fs, opts('GPU')); }
-  catch { landmarker = await PoseLandmarker.createFromOptions(fs, opts('CPU')); }
+  try { return await PoseLandmarker.createFromOptions(visionFs, opts('GPU')); }
+  catch { return PoseLandmarker.createFromOptions(visionFs, opts('CPU')); }
+}
+async function loadModel() {
+  const msg = $('loadMsg'), saved = store.get('tier', 'full'), name = TIERS.includes(saved) ? saved : 'full';
+  msg.textContent = `Loading body tracking (about ${TIER_MB[name]} MB, first time only)…`;
+  landmarker = await makeLandmarker(name); tier = name; tierMs = []; tierSkip = 15;
   msg.textContent = '';
+}
+const setIdle = () => !cur.reps.length && !rep && counter.state.mode !== 'high';
+async function switchTier(name) {
+  tierBusy = true;
+  try {
+    const next = await makeLandmarker(name);
+    if (!setIdle()) { next.close(); return; } // a set started while it was loading: try again next time
+    const old = landmarker; landmarker = next; tier = name; store.set('tier', name); old?.close();
+  } catch (e) { console.warn('Could not load the ' + name + ' model', e); if (name === 'heavy') store.set('noHeavy', true); }
+  finally { tierBusy = false; tierMs = []; tierSkip = 15; }
+}
+function timeTier(ms) { // only frames with a person in them count
+  if (tierSkip > 0) { tierSkip--; return; }
+  tierMs.push(ms); if (tierMs.length > 40) tierMs.shift();
+  if (tierMs.length < 40 || tierBusy || !setIdle()) return;
+  const med = [...tierMs].sort((x, y) => x - y)[20];
+  if (tier === 'heavy' && med > HEAVY_MAX) { store.set('noHeavy', true); switchTier('full'); }
+  else if (tier === 'full' && med > FULL_MAX) switchTier('lite');
+  else if (tier === 'full' && med < FULL_FAST && !store.get('noHeavy', false)) switchTier('heavy');
 }
 async function openCam() {
   stream?.getTracks().forEach(t => t.stop());
@@ -2028,7 +2055,7 @@ function loop() {
   lastT = vid.currentTime;
   const now = performance.now();
   const res = landmarker.detectForVideo(vid, now);
-  const lm = res.landmarks?.[0], wl = res.worldLandmarks?.[0];
+  const lm = res.landmarks?.[0], wl = res.worldLandmarks?.[0], took = performance.now() - now;
   const A = processFrame(lm, wl, now);
   const fr = cur.rec.frames;
   const trail = lm ? fr.slice(-60).filter(g => now - g.t < 2500) : [];
@@ -2037,6 +2064,7 @@ function loop() {
   drawFrame({ lm: sl, wl: rwl, mir: facing === 'user' }, A, trail, true, exKey, liveRun >= 5 && rep ? liveFault : null);
   if (!DEBUG) drawDial(dialV, dialLast, exKey);
   drawTrace();
+  if (lm) timeTier(took);
   frames++;
   if (now - fpsT > 1000) { $('fps')?.replaceChildren(frames + ' fps'); frames = 0; fpsT = now; }
 }
@@ -2145,7 +2173,7 @@ DB.all().then(s => { saved = s || []; renderHome(); }).catch(() => toast('Saving
 navigator.storage?.persist?.().catch(() => {});
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) $('loadMsg').textContent = 'Camera is not available here. Open the app from its https:// link in Safari or Chrome, or from the Home Screen icon.';
-window.__fc = { processFrame, EX, FAULTS, analyse, joints, makeCounter, get cur() { return cur; }, endSet, openReport, showPage, get saved() { return saved; }, DB,
+window.__fc = { get tier() { return { tier, busy: tierBusy, ms: [...tierMs] }; }, AV, processFrame, EX, FAULTS, analyse, joints, makeCounter, get cur() { return cur; }, endSet, openReport, showPage, get saved() { return saved; }, DB,
   setWH: (w, h) => { W = w; H = h; cv.width = w; cv.height = h; cur.rec.W = w; cur.rec.H = h; },
   flush: () => flushReps(),
   selectExercise: async k => { if (k === exKey) { resetCounter(); return; } exKey = k; store.set('ex', k); for (const c of chips.children) c.setAttribute('aria-pressed', c.dataset.k === k); await endSet(false); cur.ex = k; resetCounter(); renderTrain(); } };

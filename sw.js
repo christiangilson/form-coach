@@ -1,11 +1,12 @@
 // Form Coach service worker: makes the app installable and usable offline after the first load.
-const CACHE = 'form-coach-v11';
+const CACHE = 'form-coach-v12';
+const LIBS = 'form-coach-libs-1'; // tracking models and libraries: kept when the app updates
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 const CDN = /^https:\/\/(cdn\.jsdelivr\.net|storage\.googleapis\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== LIBS).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const req = e.request;
@@ -18,7 +19,7 @@ self.addEventListener('fetch', e => {
   } else if (CDN.test(req.url)) {
     // tracking library, model and fonts: versioned, so cache first
     e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => {
-      if (r.ok || r.type === 'opaque') { const c = r.clone(); caches.open(CACHE).then(k => k.put(req, c)); }
+      if (r.ok || r.type === 'opaque') { const c = r.clone(); caches.open(LIBS).then(k => k.put(req, c)); }
       return r;
     })));
   }
