@@ -78,7 +78,7 @@ Every exercise also flags **half reps** (not counted) and **rushed reps**.
 |---|---|
 | Video | Never saved, never uploaded |
 | Where data lives | Only on the device you trained on |
-| What is kept | Body tracking points, one small photo per rep, scores |
+| What is kept | Body tracking points, one small photo per rep, results |
 | Video | Each set saves the picture you saw, lines included. No sound. The newest 150 are kept, plus starred sets |
 | Moving between devices | History → **Export backup** on one, **Import backup** on the other. Videos are not included |
 | Works offline | Yes, after the first load |
@@ -124,8 +124,7 @@ Measured on 450 simulated sets the code was never tuned on. The sets include rea
 
 | Measure | Meaning | Good looks like |
 |---|---|---|
-| Form score | Depth (40) + technique (40) + speed (20), for each rep | 85 or more |
-| Reps with good form | Share of reps scoring 85+ | Going up |
+| Clean reps | Reps with no fault spotted | Going up |
 | Range | The key joint angle at the deepest point, e.g. knee angle at the bottom of a squat | Steady, and deep enough |
 | Consistency | How much that angle varies rep to rep | Small |
 | Rep time | Seconds per rep | About 2–3 s |
@@ -150,12 +149,12 @@ Measured on 450 simulated sets the code was never tuned on. The sets include rea
 
 | Level | How it starts and ends |
 |---|---|
-| **Set** | 3-2-1 once you're in view and still. Saves itself 12 seconds after your last rep |
+| **Set** | 3-2-1 once you're in view and still. Ends when you walk off, pick the device up or raise one hand. Otherwise 12 seconds after your last rep |
 | **Exercise** | Tap another exercise to switch |
 | **Workout** | Starts with your first rep. Ends when you tap Finish, or after an hour without a set |
 
 - Between sets: your result, one thing to improve and a rest countdown. The next set starts by itself, or raise one hand to start early.
-- Every set shows reps, seconds per rep ± SD, depth ± SD, left/right balance and form score.
+- Every set shows reps, seconds per rep ± SD, depth ± SD, and left/right balance.
 - Balance needs a front-on view: weight split between legs on squats, leading arm on presses and pull-ups. An estimate from your position over your feet, not a force plate.
 
 ---
