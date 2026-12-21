@@ -451,7 +451,7 @@ const EX = {
     name: 'Squat', label: 'Knee', setup: 'Side-on to the camera, whole body in frame. Device at hip height, 2–3 m away.',
     need: ['s', 'h', 'k', 'a'], rom: { label: 'Knee angle at the bottom', pick: 'min', better: 'lower' },
     metric: C => ang(C.j.h, C.j.k, C.j.a),
-    home: v => v > 160, start: v => v < 145, away: v => v < 115,
+    home: v => v > 155, start: v => v < 140, away: v => v < 115,
     track: (C, r) => { if (C.j.h.y >= C.j.k.y - 0.02 * H) r.data.depth = true; },
     live: C => Math.abs(lean(C.j.h, C.j.s)) > 50 ? 'sq_lean' : null,
     end: (r, out) => { if (!r.data.depth) out.push('sq_depth'); },
@@ -593,6 +593,7 @@ let voiceOn = store.get('voice', true);
 let view = store.get('view', 'camera'); if (!['camera', 'skeleton', '3d'].includes(view)) view = 'camera';
 let page = 'home';
 let facing = 'user', stream = null, landmarker = null, running = false, lastT = -1;
+const rawBuf = []; let outliers = 0, lastFrameT = 0;
 let phase = 'home', rep = null, ema = null, lostAt = 0, cueTimer = 0, liveFault = null, liveRun = 0;
 let yaw = 35, pitch = 12;
 let mode = 'live', rSet = null, rT = 0, rPlaying = false, rSpeed = 0.5, rLastWall = 0, rLastMark = -1;
@@ -683,11 +684,19 @@ function snapInto(c) {
 const snapURL = () => { const c = document.createElement('canvas'); return snapInto(c) ? c.toDataURL('image/jpeg', .72) : null; };
 
 /* =============== rep engine =============== */
+// Counting is debounced: each stage must hold for a few frames before it counts,
+// so a single noisy frame can never start, complete or split a rep.
+const HOLD = { start: 0, away: 0, home: 0 }, MIN_REP_MS = 500, REFRACTORY_MS = 250; // ms
+let runStart = 0, runAway = 0, runHome = 0, lastEnd = -1e9; // time each condition became true (0 = not true)
+function resetCounter() { phase = 'home'; rep = null; ema = null; rawBuf.length = 0; runStart = runAway = runHome = 0; lastEnd = -1e9; }
 function step(v, C, t, lm) {
   const ex = EX[exKey];
-  if (phase === 'home' && ex.start(v, C)) {
-    phase = 'moving';
-    rep = { t0: t, minV: v, maxV: v, frames: 0, faults: {}, fk: {}, reached: false, tAway: 0, data: {}, kc: document.createElement('canvas'), best: null };
+  if (phase === 'home') {
+    runStart = ex.start(v, C) ? runStart || t : 0;
+    if (runStart && t - runStart >= HOLD.start && t - lastEnd > REFRACTORY_MS) {
+      phase = 'moving'; runAway = runHome = 0;
+      rep = { t0: t, minV: v, maxV: v, frames: 0, faults: {}, fk: {}, reached: false, tAway: 0, data: {}, kc: document.createElement('canvas'), best: null };
+    }
   }
   if (phase !== 'moving') return;
   rep.frames++;
@@ -701,13 +710,17 @@ function step(v, C, t, lm) {
     liveRun = f === liveFault ? liveRun + 1 : 1; liveFault = f;
     if (liveRun === 5) { cue(FAULTS[f].cue, 'warn'); if (!rep.fk[f]) rep.fk[f] = { lm: pack(lm), mir: facing === 'user', img: snapURL() }; }
   } else liveRun = 0;
-  if (!rep.reached && ex.away(v, C)) { rep.reached = true; rep.tAway = t; }
-  if (ex.home(v, C)) { finishRep(t); phase = 'home'; }
+  if (!rep.reached) {
+    runAway = ex.away(v, C) ? runAway || t : 0;
+    if (runAway && t - runAway >= HOLD.away) { rep.reached = true; rep.tAway = runAway; }
+  }
+  runHome = ex.home(v, C) ? runHome || t : 0;
+  if (runHome && t - runHome >= HOLD.home) { finishRep(runHome); phase = 'home'; runStart = 0; lastEnd = t; }
 }
 
 function finishRep(t) {
   const ex = EX[exKey];
-  if (rep.frames < 4) return;
+  if (rep.frames < 5 || t - rep.t0 < MIN_REP_MS) return; // too short to be a real rep
   const key = { lm: rep.best, mir: facing === 'user', img: rep.hasImg ? rep.kc.toDataURL('image/jpeg', .72) : null };
   const base = { t0: rep.t0, t1: t, dur: (t - rep.t0) / 1000, rom: Math.round(ex.rom.pick === 'min' ? rep.minV : rep.maxV), key, fk: rep.fk };
   if (!rep.reached) {
@@ -741,11 +754,25 @@ const unpack = f => {
   return { lm, wl };
 };
 
-function analyse(lm, exk) {
+let lockedSide = null, sideRun = 0; const visAvg = { l: null, r: null };
+// prefer: keep using this side unless the other is clearly better for a while (stops left/right flicker)
+function analyse(lm, exk, sticky) {
   const ex = EX[exk];
   const vis = side => ex.need.reduce((a, k) => a + (lm[SIDE[side][k]].visibility ?? 1), 0) / ex.need.length;
-  const vl = vis('l'), vr = vis('r'), side = vl >= vr ? 'l' : 'r';
-  const ok = ex.both ? Math.min(vl, vr) > .5 : Math.max(vl, vr) > .5;
+  const vl = vis('l'), vr = vis('r');
+  let side = vl >= vr ? 'l' : 'r';
+  if (sticky) {
+    // running average visibility per side; lock to the better one, switch only if the other stays clearly better
+    visAvg.l = visAvg.l == null ? vl : visAvg.l * .9 + vl * .1;
+    visAvg.r = visAvg.r == null ? vr : visAvg.r * .9 + vr * .1;
+    const best = visAvg.l >= visAvg.r ? 'l' : 'r';
+    visAvg.n = (visAvg.n || 0) + 1;
+    if (!lockedSide && visAvg.n >= 10) lockedSide = best;
+    sideRun = best !== lockedSide && Math.abs(visAvg.l - visAvg.r) > .05 ? sideRun + 1 : 0;
+    if (sideRun > 15) { lockedSide = best; sideRun = 0; resetCounter(); }
+    side = lockedSide || best;
+  }
+  const ok = ex.both ? Math.min(vl, vr) > .5 : (side === 'l' ? vl : vr) > .5;
   const sides = ex.both ? ['l', 'r'] : [side];
   const active = new Set();
   if (ok) sides.forEach(sd => ex.need.forEach(k => active.add(SIDE[sd][k])));
@@ -1033,7 +1060,7 @@ async function saveSet(set) {
 }
 async function endSet(showReport) {
   const done = cur.reps.length ? await saveSet(cur) : null;
-  phase = 'home'; rep = null; ema = null; shrugBase = 0; liveRun = 0;
+  resetCounter(); lockedSide = null; visAvg.l = visAvg.r = null; visAvg.n = 0; shrugBase = 0; liveRun = 0;
   newSet(); cue(''); renderTrain();
   if (done && showReport) openReport(done.id);
   else if (done) toast(`${EX[done.ex].name} set saved`);
@@ -1427,21 +1454,8 @@ function loop() {
   lastT = vid.currentTime;
   const now = performance.now();
   const res = landmarker.detectForVideo(vid, now);
-  const lm = res.landmarks?.[0], wl = res.worldLandmarks?.[0], ex = EX[exKey];
-  let A = { ok: false, sides: [], active: new Set(), side: 'l' };
-  if (lm) {
-    A = analyse(lm, exKey);
-    if (A.ok) {
-      const C = { j: joints(lm, A.side), L: joints(lm, 'l'), R: joints(lm, 'r'), nose: { x: lm[0].x * W, y: lm[0].y * H } };
-      const raw = ex.metric(C);
-      ema = ema == null ? raw : ema * .5 + raw * .5;
-      step(ema, C, now, lm);
-      lostAt = 0;
-      $('read').textContent = `${ex.label} ${Math.round(ema)}${ex.unit || '°'}`;
-    } else lost(now);
-    record(now, lm, wl, A.ok ? ema : null);
-    if ($('replayBtn').disabled && cur.rec.frames.length > 30) $('replayBtn').disabled = false;
-  } else lost(now);
+  const lm = res.landmarks?.[0], wl = res.worldLandmarks?.[0];
+  const A = processFrame(lm, wl, now);
   const fr = cur.rec.frames;
   const trail = lm ? fr.slice(-60).filter(g => now - g.t < 2500) : [];
   drawFrame({ lm, wl, mir: facing === 'user' }, A, trail, true, exKey, liveRun >= 5 && phase === 'moving' ? liveFault : null);
@@ -1449,10 +1463,33 @@ function loop() {
   frames++;
   if (now - fpsT > 1000) { $('fps')?.replaceChildren(frames + ' fps'); frames = 0; fpsT = now; }
 }
+function processFrame(lm, wl, now) {
+  const ex = EX[exKey];
+  let A = { ok: false, sides: [], active: new Set(), side: 'l' };
+  if (lm) {
+    A = analyse(lm, exKey, true);
+    if (A.ok) {
+      const C = { j: joints(lm, A.side), L: joints(lm, 'l'), R: joints(lm, 'r'), nose: { x: lm[0].x * W, y: lm[0].y * H } };
+      // reject impossible one-frame jumps (tracking glitches); accept them if they persist
+      const raw = ex.metric(C);
+      const gap = Math.min(250, Math.max(16, now - (lastFrameT || now))); lastFrameT = now;
+      if (ema != null && Math.abs(raw - ema) > Math.max(35, gap * 1.1) && outliers < 3) outliers++;
+      else { outliers = 0; rawBuf.push(raw); if (rawBuf.length > 3) rawBuf.shift(); }
+      const med = rawBuf.length ? [...rawBuf].sort((a, b) => a - b)[rawBuf.length >> 1] : raw;
+      ema = ema == null ? med : ema * .45 + med * .55;
+      step(ema, C, now, lm);
+      lostAt = 0;
+      $('read').textContent = `${ex.label} ${Math.round(ema)}${ex.unit || '°'}`;
+    } else lost(now);
+    record(now, lm, wl, A.ok ? ema : null);
+    if ($('replayBtn').disabled && cur.rec.frames.length > 30) $('replayBtn').disabled = false;
+  } else lost(now);
+  return A;
+}
 function lost(now) {
   if (!lostAt) lostAt = now;
   if (now - lostAt > 800) { cue('Step back – I need to see ' + (EX[exKey].both ? 'both arms' : 'your whole body')); $('read').textContent = '—'; }
-  if (now - lostAt > 2500) { phase = 'home'; rep = null; ema = null; }
+  if (now - lostAt > 2500) { resetCounter(); lockedSide = null; visAvg.l = visAvg.r = null; visAvg.n = 0; }
 }
 addEventListener('resize', () => { if (mode === 'replay') drawReplay(); else drawTrace(); });
 
@@ -1462,7 +1499,7 @@ DB.all().then(s => { saved = s || []; renderHome(); }).catch(() => toast('Saving
 navigator.storage?.persist?.().catch(() => {});
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) $('loadMsg').textContent = 'Camera is not available here. Open the app from its https:// link in Safari or Chrome, or from the Home Screen icon.';
-window.__fc = { EX, FAULTS, step, analyse, record, joints, get cur() { return cur; }, endSet, openReport, showPage, get saved() { return saved; }, setWH: (w, h) => { W = w; H = h; cv.width = w; cv.height = h; cur.rec.W = w; cur.rec.H = h; }, set ema(v) { ema = v; }, get ema() { return ema; }, DB };
+window.__fc = { processFrame, EX, FAULTS, step, analyse, record, joints, get cur() { return cur; }, endSet, openReport, showPage, get saved() { return saved; }, setWH: (w, h) => { W = w; H = h; cv.width = w; cv.height = h; cur.rec.W = w; cur.rec.H = h; }, set ema(v) { ema = v; }, get ema() { return ema; }, DB };
 }
 </script>
 </body>
