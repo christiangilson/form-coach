@@ -149,7 +149,7 @@ Measured on 450 simulated sets the code was never tuned on. The sets include rea
 
 | Level | How it starts and ends |
 |---|---|
-| **Set** | 3-2-1 once you're in view and still. Ends when you walk off, pick the device up or raise one hand. Otherwise 12 seconds after your last rep |
+| **Set** | Outlines show where to stand. 3-2-1 once everything needed is in view and you're still. Ends when you walk off, pick the device up or raise one hand. Otherwise 12 seconds after your last rep |
 | **Exercise** | Tap another exercise to switch |
 | **Workout** | Starts with your first rep. Ends when you tap Finish, or after an hour without a set |
 

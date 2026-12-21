@@ -135,6 +135,10 @@ video{display:none}
 .rec .stage.resting{min-height:var(--room)}.rec .restp{overflow:auto;justify-content:safe center}
 .rec .tracebox{margin:8px 8px 0;padding:6px 10px}.rec #trace{height:64px}
 .rec .ctrls{margin:8px}.rec .ctrls button{min-height:44px;font-size:14px;line-height:1.1}
+#cv,#guide{grid-area:1/1}#guide{display:block;width:100%;height:auto;max-height:72vh;object-fit:contain;pointer-events:none;opacity:0;transition:opacity .7s}
+.rec #guide{width:auto;max-width:100%;max-height:var(--room)}
+.stage.gated .cue{top:12px;bottom:auto}.stage.gated .clocks{display:none}
+.stage.gated .count,.stage.gated #dial{visibility:hidden}
 .stfin{position:absolute;left:12px;top:12px;z-index:2;min-height:48px;padding:0 18px;background:var(--go);color:#0f1412;font:700 20px/1 "Barlow Condensed","Arial Narrow",system-ui,sans-serif;box-shadow:0 2px 12px #0008}
 .stage.live .count{top:68px}
 .clocks{position:absolute;right:10px;top:10px;display:flex;gap:6px;pointer-events:none;text-align:center}
@@ -169,6 +173,7 @@ video{display:none}
 <div class="stage" id="stage">
   <video id="vid" playsinline muted></video>
   <canvas id="cv" width="720" height="960" aria-label="Camera view with body tracking"></canvas>
+  <canvas id="guide" aria-hidden="true"></canvas>
   <button class="stfin" id="stFin" hidden>✓ Finish set</button>
   <div class="count" id="countBox" hidden><span class="num" id="count">0</span><small id="exLabel">reps</small></div>
   <div class="read" id="read" hidden></div>
@@ -325,15 +330,24 @@ ol.log .g{font-weight:600}
 
 <!-- ================= WORKOUT ================= -->
 <style>
-.wrow{display:grid;gap:10px;text-align:left;padding:14px;border:1px solid var(--line);border-radius:16px;width:100%}
-.wtop{display:grid;gap:2px}
-.wstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(82px,1fr));gap:8px 10px}
-.wst b{display:block;font:700 28px/1 "Barlow Condensed","Arial Narrow",system-ui,sans-serif!important}.wst small{font-size:13px!important}
-.blobs{display:flex;flex-wrap:wrap;gap:10px 14px}.blobs .run{display:grid;gap:4px;align-content:start}.blobs .run>span{display:flex;flex-wrap:wrap;gap:4px}
-.blobs i{font:700 17px/30px "Barlow Condensed","Arial Narrow",system-ui,sans-serif;padding:0 10px;border-radius:9px;color:#0b0f0d;white-space:nowrap}.blobs small{font-size:13px!important;color:var(--mute)}
-.wrow b{font-weight:600;font-size:18px}
-.wrow small{color:var(--mute);font-size:14px}
-.wrow .sc,.wex .sc{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weight:800;font-size:30px;line-height:1}
+.wrow{border:1px solid var(--line);border-radius:18px;padding:14px;background:var(--panel)}
+.whd{padding:0 0 10px;flex-wrap:nowrap}.whd b{display:block;font:700 26px/1.1 "Barlow Condensed","Arial Narrow",system-ui,sans-serif}.whd small{color:var(--mute);font-size:14px}.whd button{padding:0 18px;border:1px solid var(--go);color:var(--go);font-weight:600;flex:none}
+.tl{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
+.tlrail{display:grid}
+.stop{display:grid;grid-template-columns:44px 14px minmax(0,1fr);gap:10px;align-items:start;text-align:left;background:none;border-radius:12px;padding:9px 8px;position:relative;width:100%}
+.stop>small{color:var(--mute);font-size:13px;line-height:28px;font-variant-numeric:tabular-nums}
+.stop .dot{width:14px;height:14px;border-radius:50%;background:var(--c);margin-top:7px;z-index:1}
+.stop::before{content:"";position:absolute;left:68px;top:0;bottom:0;width:2px;margin-left:0;background:var(--line)}
+.stop:first-child::before{top:16px}.tlrail>.stop:last-of-type::before{bottom:auto;height:16px}.stop:only-of-type::before{display:none}
+.stop:hover{background:#ffffff08}.stop.on{background:#ffffff10}
+.stop .what{display:grid;gap:4px}.stop .what>b{font-weight:600;font-size:15px}
+.blobs{display:flex;flex-wrap:wrap;gap:4px}.blobs i{font:700 17px/28px "Barlow Condensed","Arial Narrow",system-ui,sans-serif;padding:0 10px;border-radius:9px;background:var(--c);color:#0b0f0d;white-space:nowrap}
+.wstats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+.wst b{display:block;font:700 30px/1 "Barlow Condensed","Arial Narrow",system-ui,sans-serif}.wst small{font-size:13px;color:var(--mute)}
+.minis{display:grid;gap:12px}.minis p{margin:0;display:flex;justify-content:space-between;align-items:baseline}.minis p small{color:var(--mute);font-size:13px}
+.mini{margin:0}.mini figcaption{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-bottom:3px}.mini figcaption b{color:var(--ink);font-weight:600}.mini svg{display:block;width:100%;height:auto;max-height:130px;font:11px Barlow,system-ui,sans-serif}
+.tlin{display:none}
+@media(max-width:640px){.tl{grid-template-columns:minmax(0,1fr);gap:12px}.tlside{order:-1}.tl:has(.stop.on) .tlside{display:none}.tlin{display:block;padding:6px 8px 12px 76px}.wstats{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 8px}.wst b{font-size:25px}.wst small{font-size:12px}}
 .tagnow{display:inline-block;background:var(--go);color:#0f1412;font-weight:700;font-size:12px;padding:1px 8px;border-radius:6px;margin-left:8px;vertical-align:2px}
 .wname{width:100%;background:none;border:1px solid transparent;padding:0 6px;margin-left:-6px;font:700 26px/1.1 "Barlow Condensed","Arial Narrow",system-ui,sans-serif;min-height:44px}
 .wname:hover,.wname:focus{border-color:var(--line);background:var(--panel)}
@@ -1480,9 +1494,33 @@ function workoutOf(wid) {
 }
 // each exercise keeps its own colour everywhere
 const EX_COL = { squat: '#3987e5', pushup: '#d95926', curl: '#199e70', press: '#c98500', trapdl: '#d55181', shrug: '#9aa8a1', bench: '#e66767', rdl: '#9085e9', pullup: '#5fb3c9' };
-// the whole workout in order: a blob per set (reps × weight), with the exercise named underneath
-const blobs = w => { const runs = []; for (const s of w.sets) { const r = runs[runs.length - 1]; if (r && r.ex === s.ex) r.sets.push(s); else runs.push({ ex: s.ex, sets: [s] }); }
-  return `<span class="blobs">${runs.map(r => `<span class="run"><span>${r.sets.map(s => `<i style="background:${EX_COL[s.ex]}">${setReps(s)}${s.kg ? `×${esc(s.kg)}kg` : ' reps'}</i>`).join('')}</span><small>${esc(EX[r.ex].name)}</small></span>`).join('')}</span>`; };
+/* The workout as a timeline: one stop per exercise, in order, with a blob per set (reps × weight).
+   Beside it: averages for the workout, or, for the exercise you tap, small charts of its sets. */
+const runsOf = w => { const runs = []; for (const s of w.sets) { const r = runs[runs.length - 1]; if (r && r.ex === s.ex) r.sets.push(s); else runs.push({ ex: s.ex, sets: [s] }); } return runs; };
+const wstat = (v, l) => `<span class="wst"><b>${v}</b><small>${l}</small></span>`;
+function workoutStats(w) {
+  const reps = w.sets.reduce((a, s) => a + setReps(s), 0), kg = w.sets.reduce((a, s) => a + (s.kg || 0) * setReps(s), 0), all = w.sets.flatMap(s => fullReps(s).map(r => [r, s.ex])), work = w.sets.reduce((a, s) => a + setWork(s), 0), span = w.end - w.start;
+  const rests = w.sets.slice(1).map((s, i) => s.start - (w.sets[i].end || w.sets[i].start)).filter(x => x > 5000);
+  return `<div class="wstats">${wstat(span < 6e4 ? '<1' : Math.round(span / 6e4), 'min')}${wstat(w.sets.length, w.sets.length === 1 ? 'set' : 'sets')}${wstat(reps, 'reps')}${kg ? wstat(Math.round(kg).toLocaleString('en-GB'), 'kg lifted') : ''}${all.length ? wstat(mean(all.map(([r]) => r.dur)).toFixed(1), 'sec per rep') : ''}${all.length ? wstat(Math.round(100 * all.filter(([r, ex]) => onTarget(r, ex)).length / all.length) + '%', 'full range') : ''}${rests.length ? wstat(fmtClock(mean(rests)), 'average rest') : ''}${span > 6e4 ? wstat(Math.round(100 * Math.min(1, work / span)) + '%', 'of time lifting') : ''}</div>`;
+}
+// a small chart: one column per set, box over dots, shaded target
+function mini(title, sets, get, { band, u = '', f = whole, zero }) {
+  const cols = sets.map(s => fullReps(s).map(get).filter(v => v != null && isFinite(v))), all = cols.flat(); if (!all.length) return '';
+  const w = 200, h = 104, T = 6, B = 16, n = cols.length, sl = w / n; let lo = zero ? 0 : Math.min(...all, band ? band[0] : 1e9), hi = Math.max(...all, band ? (zero ? band[0] * 1.3 : band[1]) : -1e9); const pad = (hi - lo) * .08 || 1; if (!zero) lo -= pad; hi += pad;
+  const Y = v => T + (h - T - B) * (1 - (Math.min(hi, v) - lo) / (hi - lo)), o = []; if (band) o.push(`<rect x="0" y="${Y(band[1])}" width="${w}" height="${Y(band[0]) - Y(band[1])}" fill="${GOOD}" opacity=".13"/>`);
+  cols.forEach((v, i) => { const x = sl * (i + .5), bw = Math.min(34, sl * .6); if (v.length) { const a = quant(v, .25), m = quant(v, .5), b = quant(v, .75); if (v.length > 2) o.push(`<rect x="${x - bw / 2}" y="${Y(b)}" width="${bw}" height="${Math.max(1, Y(a) - Y(b))}" rx="3" fill="${BLUE}" fill-opacity=".35" stroke="${BLUE}" stroke-width="1.5"/>`); v.forEach((z, j) => o.push(`<circle cx="${x + ((j * 7) % 5 - 2) * bw * .15}" cy="${Y(z)}" r="2" fill="#eef3ef" opacity=".6"/>`)); o.push(`<line x1="${x - bw / 2}" x2="${x + bw / 2}" y1="${Y(m)}" y2="${Y(m)}" stroke="#fff" stroke-width="2.5"/>`); } o.push(`<text x="${x}" y="${h - 2}" text-anchor="middle" fill="${MUTE}">${i + 1}</text>`); });
+  return `<figure class="mini"><figcaption>${esc(title)} <b>${f(mean(all))}${u}</b></figcaption><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(title)} for each set">${o.join('')}</svg></figure>`;
+}
+function miniBalance(ex, sets) {
+  const cols = sets.map(s => fullReps(s).map(r => r.bal).filter(v => v != null)), all = cols.flat(); if (!all.length) return ''; const B = BALANCE[ex], w = 200, h = 104, n = cols.length, sl = w / n, half = Math.min(sl / 2 - 3, 60), m = Math.max(B.max, ...all.map(Math.abs)), o = [];
+  cols.forEach((v, i) => { const cx = sl * (i + .5), X = z => cx + z / m * half; o.push(`<rect x="${X(-B.even)}" y="4" width="${X(B.even) - X(-B.even)}" height="84" fill="${GOOD}" opacity=".13"/><line x1="${cx}" x2="${cx}" y1="4" y2="88" stroke="#eef3ef" stroke-dasharray="2 4" stroke-linecap="round"/>`); if (v.length) { const md = quant(v, .5); o.push(`<line x1="${X(md)}" x2="${X(md)}" y1="4" y2="88" stroke="#fff" stroke-width="2.5"/>`); v.forEach((z, j) => o.push(`<circle cx="${X(z)}" cy="${v.length > 1 ? 82 - j * 72 / (v.length - 1) : 46}" r="2.6" fill="${Math.abs(z) < B.even ? '#cfd8d2' : z > 0 ? '#f08a5d' : '#7cc4ff'}"/>`)); } o.push(`<text x="${cx}" y="${h - 2}" text-anchor="middle" fill="${MUTE}">${i + 1}</text>`); });
+  return `<figure class="mini"><figcaption>${ex === 'squat' ? 'Weight split' : 'Leading arm'} <b>${balText(mean(all), ex)}</b></figcaption><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Left and right balance for each set">${o.join('')}</svg></figure>`;
+}
+const miniSet = r => `<div class="minis"><p><b>${esc(EX[r.ex].name)}</b><small>by set</small></p>${mini('Seconds per rep', r.sets, z => z.dur, { band: speedAim(r.ex), f: one, u: ' s', zero: true })}${mini(keyLabel(r.ex), r.sets, z => sweet(z, r.ex), { band: [DIAL[r.ex].lo, DIAL[r.ex].hi], u: keyUnit(r.ex) })}${BALANCE[r.ex] ? miniBalance(r.ex, r.sets) : ''}</div>`;
+const picked = {}; // workout id → which stop is open
+const timeline = w => { const runs = runsOf(w), k = picked[w.id];
+  return `<div class="tl" data-tl="${esc(w.id)}"><div class="tlrail">${runs.map((r, i) => `<button class="stop${k === i ? ' on' : ''}" data-stop="${i}" aria-expanded="${k === i}" style="--c:${EX_COL[r.ex]}"><small>${esc(fmtTime(r.sets[0].start))}</small><span class="dot"></span><span class="what"><span class="blobs">${r.sets.map(s => `<i>${setReps(s)}${s.kg ? `×${esc(s.kg)}kg` : ' reps'}</i>`).join('')}</span><b>${esc(EX[r.ex].name)}</b></span></button>${k === i ? `<div class="tlin">${miniSet(r)}</div>` : ''}`).join('')}</div><div class="tlside">${k != null && runs[k] ? miniSet(runs[k]) : workoutStats(w)}</div></div>`; };
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-stop]'); if (!b) return; const box = b.closest('[data-tl]'), id = box.dataset.tl, i = +b.dataset.stop; if (picked[id] === i) delete picked[id]; else picked[id] = i; const w = workoutOf(id); if (w) { box.outerHTML = timeline(w); document.querySelector(`[data-tl="${CSS.escape(id)}"] [data-stop="${i}"]`)?.focus({ preventScroll: true }); } });
 const allWorkouts = () => [...new Set(saved.map(s => s.wid))].map(workoutOf).filter(Boolean).sort((a, b) => b.start - a.start);
 function activeWorkout() { const w = allWorkouts()[0]; return w && !w.done && Date.now() - w.end < WORKOUT_GAP ? w : null; }
 async function setMeta(wid, change) { const m = { id: wid, kind: 'workout', ...wMeta.get(wid), ...change }; wMeta.set(wid, m); try { await DB.put(m); } catch { toast('Could not save that change'); } }
@@ -1514,7 +1552,7 @@ $('today').onclick = e => { const b = e.target.closest('[data-set]'); if (b) ope
 const AUTO_END = 12000;
 /* You've left when, a few seconds after the last rep: you're out of view, you've walked off your spot, or you're much closer (coming to pick the device up).
    Carrying the device looks the same, so that ends the set too. */
-let spot = null, awayAt = 0, endHand = 0;
+let feetOut = 0, feetTip = 0, spot = null, awayAt = 0, endHand = 0;
 function watchLeaving(C, seen, lm, now) {
   const last = cur.reps[cur.reps.length - 1]; if (!running || resting || gate || !last) { spot = null; awayAt = endHand = 0; return; }
   const j = C?.b, size = seen && okJ(j, 's', 'h') ? dist(j.s, j.h) : null, x = seen && okJ(j, 'h') ? j.h.x : null;
@@ -1547,7 +1585,7 @@ function liveTimes() { // the workout happening now, including the set in progre
 const fmtLong = ms => { const x = Math.floor(ms / 1000), h = Math.floor(x / 3600); return h ? `${h}:${String(Math.floor(x % 3600 / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}` : fmtClock(ms); };
 const splitBar = (work, rest) => { const p = work + rest ? Math.round(100 * work / (work + rest)) : 0;
   return `<div class="split" role="img" aria-label="${p}% exercising"><i style="width:${p}%"></i></div><div class="splitk"><span>Exercising <b>${fmtLong(work)}</b> · ${p}%</span><span>Resting <b>${fmtLong(rest)}</b> · ${100 - p}%</span></div>`; };
-function paintFinish() { const on = running && mode === 'live'; const f = on && page === 'train'; if (document.body.classList.contains('rec') !== f) { document.body.classList.toggle('rec', f); if (f) scrollTo({ top: 0 }); drawTrace(); } $('stage').classList.toggle('live', on); $('stFin').hidden = !on || !!resting || !cur.reps.length; }
+function paintFinish() { const on = running && mode === 'live'; const f = on && page === 'train'; if (document.body.classList.contains('rec') !== f) { document.body.classList.toggle('rec', f); if (f) scrollTo({ top: 0 }); drawTrace(); } $('stage').classList.toggle('live', on); $('stage').classList.toggle('gated', on && !!gate); if (!on) paintGuide('off'); const any = !!(on && gate && !gate.skip && !gate.count && gate.stuck), fb = $('finish'); fb.textContent = any ? 'Start anyway' : 'Finish set'; fb.disabled = !any && !cur.reps.length; $('stFin').hidden = !on || !!gate || !!resting || !cur.reps.length; }
 function tickRest() {
   paintFinish();
   const T = liveTimes(), w = activeWorkout();
@@ -1582,19 +1620,13 @@ function openWorkout(id) { wkId = id; wkEdit = false; showPage('workout'); scrol
 function renderWorkout() {
   const w = workoutOf(wkId); if (!w) return showPage('history');
   const el = $('pWorkout'), list = allWorkouts(), at = list.findIndex(x => x.id === w.id), before = list[at + 1], st = stats(w.sets);
-  const lifted = w.sets.reduce((a, s) => a + (s.kg || 0) * setReps(s), 0), live = activeWorkout()?.id === w.id;
+  const live = activeWorkout()?.id === w.id;
   const canReopen = w.done && at === 0 && Date.now() - w.end < WORKOUT_GAP;
   el.innerHTML = `
     <div class="rhead"><p class="mute" style="margin:0">${esc(fmtDate(w.start))} · ${esc(fmtTime(w.start))}–${esc(fmtTime(w.end))}${live ? '<span class="tagnow">In progress</span>' : ''}</p>
       <button class="outline" id="wkBack">All workouts</button></div>
     <input class="wname" id="wkName" value="${esc(w.name)}" maxlength="60" aria-label="Workout name, tap to rename">
-    <div class="kpis" style="margin-top:8px">
-      <div><span class="num">${esc(fmtDur(w.end - w.start))}</span><span>time</span></div>
-      <div><span class="num">${w.sets.length}</span><span>${w.sets.length === 1 ? 'set' : 'sets'}</span></div>
-      <div><span class="num">${w.sets.reduce((a, s) => a + setReps(s), 0)}</span><span>reps</span></div>
-      ${lifted ? `<div><span class="num">${Math.round(lifted).toLocaleString('en-GB')}</span><span>kg lifted in total</span></div>` : ''}
-    </div>
-    <div style="margin-top:12px">${blobs(w)}</div>
+    <div class="wrow" style="margin-top:8px">${timeline(w)}</div>
     <div style="margin-top:12px">${(() => { const k = w.sets.reduce((a, s) => a + setWork(s), 0); return splitBar(k, Math.max(0, w.end - w.start - k)); })()}</div>
     ${w.groups.map(g => {
       const a = stats(g.sets), hit = g.sets.flatMap(fullReps).filter(r => onTarget(r, g.ex)).length;
@@ -1677,7 +1709,7 @@ function nextExercise(ex) { // what you did next last time, if it isn't done yet
 }
 // waiting around after Go: start the tape again so it stays short
 function trimTape() { if (tape && !cur.reps.length && !rep && performance.now() - tape.t0 > 45000) startTape(); }
-function startRest(s) { restHandOk = 0; resting = { id: s.id, hand: 0 }; gate = null; $('cd').hidden = true; cue(''); paintRest(true); }
+function startRest(s) { paintGuide('off'); restHandOk = 0; resting = { id: s.id, hand: 0 }; gate = null; $('cd').hidden = true; cue(''); paintRest(true); }
 function startNext() { if (!resting) return; const n = doneSets(exKey).length + 1; resting = null; paintRest(); openGate(); cue(`Set ${n}: get into position`); say(`Set ${n}. Get into position.`); renderTrain(); }
 function paintRest(full) {
   const s = resting && byId(resting.id), show = !!s && running && mode === 'live';
@@ -1722,7 +1754,7 @@ async function endSet(showReport) {
   }
 }
 $('stFin').onclick = () => $('finish').onclick();
-$('finish').onclick = () => { if (mode === 'replay') exitReplay(); endSet(false); };
+$('finish').onclick = () => { if (running && gate && gate.stuck && !gate.skip) { gate.skip = true; paintFinish(); return; } if (mode === 'replay') exitReplay(); endSet(false); };
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && cur.reps.length) saveSet(cur); });
 
 /* =============== targets =============== */
@@ -1987,12 +2019,8 @@ function renderHistory() {
   if (!list.length) { $('hList').innerHTML = `<p class="mute">${saved.length ? 'Nothing matches this filter.' : 'Finished sets are saved here automatically.'}</p>`; return; }
   if (hTab === 'workouts') {
     const ids = new Set(list.map(s => s.wid)), live = activeWorkout()?.id;
-    $('hList').innerHTML = allWorkouts().filter(w => ids.has(w.id)).map(w => { const reps = w.sets.reduce((a, s) => a + setReps(s), 0);
-      const kg = w.sets.reduce((a, s) => a + (s.kg || 0) * setReps(s), 0), full = w.sets.flatMap(s => fullReps(s).map(r => onTarget(r, s.ex))), work = w.sets.reduce((a, s) => a + setWork(s), 0), span = w.end - w.start;
-      const st = (v, l) => `<span class="wst"><b>${v}</b><small>${l}</small></span>`;
-      return `<button class="wrow" data-w="${esc(w.id)}"><span class="wtop"><small>${esc(fmtDate(w.start))} · ${esc(fmtTime(w.start))}${w.id === live ? '<span class="tagnow">In progress</span>' : ''}</small><b>${esc(w.name)}</b></span>
-        <span class="wstats">${st(span < 6e4 ? '<1' : Math.round(span / 6e4), 'min')}${st(w.sets.length, w.sets.length === 1 ? 'set' : 'sets')}${st(reps, 'reps')}${kg ? st(Math.round(kg).toLocaleString('en-GB'), 'kg lifted') : ''}${full.length ? st(Math.round(100 * full.filter(Boolean).length / full.length) + '%', 'full range') : ''}${span > 6e4 ? st(Math.round(100 * Math.min(1, work / span)) + '%', 'of time lifting') : ''}</span>
-        ${blobs(w)}</button>`; }).join('');
+    $('hList').innerHTML = allWorkouts().filter(w => ids.has(w.id)).map(w => { const nm = wMeta.get(w.id)?.name;
+      return `<article class="wrow"><header class="whd"><span><b>${esc(nm || fmtDate(w.start))}</b><small>${nm ? esc(fmtDate(w.start)) + ' · ' : ''}${esc(fmtTime(w.start))}–${esc(fmtTime(w.end))}${w.id === live ? '<span class="tagnow">In progress</span>' : ''}</small></span><button data-w="${esc(w.id)}">Open</button></header>${timeline(w)}</article>`; }).join('');
     return;
   }
   let lastDay = '';
@@ -2290,14 +2318,57 @@ function settled(C, R, t) {
 }
 /* Getting set up: nothing is counted until the whole body is in view and still, then 3-2-1-Go.
    So propping up the device, stepping back and walking into place can't create reps. */
+/* Outlines show where to stand and how much of you is needed, one for each way you can face. They sit on their own layer, so they aren't recorded,
+   turn green once everything needed is in view, and fade out with the first rep. */
+const FEET = 'feet', HANDS = 'hands', HIPS = 'hips', HEAD = 'head';
+const GUIDE = { // views to show; what must be in the picture
+  squat: { views: ['front', 'side'], see: [HEAD, HIPS, FEET] }, trapdl: { views: ['side'], see: [HEAD, HIPS, FEET] }, rdl: { views: ['side'], see: [HEAD, HIPS, FEET] },
+  curl: { views: ['side'], see: [HEAD, HANDS, HIPS] }, press: { views: ['press'], see: [HEAD, HANDS, HIPS], above: true }, shrug: { views: ['half'], see: [HEAD, HANDS] },
+  pushup: { views: ['pushup'], see: [HANDS, HIPS, FEET] }, bench: { views: ['bench'], see: [HANDS, HIPS] }, pullup: { views: ['hang'], see: [HANDS, HIPS] } };
+const SEE = { feet: [[27, 31], [28, 32]], hands: [[15], [16]], hips: [[23], [24]], head: [[0], [0]] };
+const TELL = { feet: "I can't see your feet. Step back or tilt the camera down", hands: "I can't see your hands. Step back a little", hips: "I can't see your hips. Step back", head: "I can't see your head. Step back or tilt the camera up", above: 'Leave room above your head. Step back a little' };
+function missing(lm, exk) { // → the first thing that isn't in the picture, or null
+  const g = GUIDE[exk], inn = i => (lm[i].visibility ?? 1) > .5 && lm[i].x > .005 && lm[i].x < .995 && lm[i].y > .005 && lm[i].y < .985, both = EX[exk].both || lookFront(lm);
+  for (const k of g.see) { const [l, r] = SEE[k].map(a => a.every(inn)); if (!(both ? l && r : l || r)) return k; }
+  if (g.above) for (const [a, b, c] of [[11, 13, 15], [12, 14, 16]]) { const d = (p, q) => Math.hypot((lm[p].x - lm[q].x) * W, (lm[p].y - lm[q].y) * H); if (lm[a].y * H - .95 * (d(a, b) + d(b, c)) < 0) return 'above'; }
+  return null;
+}
+const POSES = (() => { // joints in body heights: x across, y up from the floor
+  const legsF = { hl: [-.052, .5], hr: [.052, .5], kl: [-.075, .28], kr: [.075, .28], al: [-.085, .05], ar: [.085, .05], tl: [-.12, .02], tr: [.12, .02] }, legsS = { hl: [0, .52], hr: [0, .52], kl: [.01, .28], kr: [.01, .28], al: [-.01, .05], ar: [-.01, .05], tl: [.1, .02], tr: [.1, .02] };
+  return {
+    front: { w: .42, top: 1, head: [0, .93], sl: [-.095, .8], sr: [.095, .8], el: [-.15, .63], er: [.15, .63], wl: [-.165, .47], wr: [.165, .47], ...legsF, name: 'Facing the camera' },
+    side: { w: .3, top: 1, head: [.02, .93], sl: [0, .81], sr: [0, .81], el: [-.02, .64], er: [-.02, .64], wl: [.04, .48], wr: [.04, .48], ...legsS, name: 'Side-on' },
+    press: { w: .5, top: 1.24, head: [0, .93], sl: [-.095, .8], sr: [.095, .8], el: [-.17, .98], er: [.17, .98], wl: [-.17, 1.17], wr: [.17, 1.17], ...legsF, name: 'Facing the camera' },
+    half: { w: .42, top: 1, floor: .4, head: [0, .93], sl: [-.095, .8], sr: [.095, .8], el: [-.15, .63], er: [.15, .63], wl: [-.16, .47], wr: [.16, .47], ...legsF, name: 'Head to hips' },
+    hang: { w: .5, top: 1.28, head: [0, .93], sl: [-.095, .82], sr: [.095, .82], el: [-.18, 1.02], er: [.18, 1.02], wl: [-.2, 1.2], wr: [.2, 1.2], ...legsF, bar: true, name: 'Hanging from the bar' },
+    pushup: { w: 1.05, top: .45, head: [.47, .37], sl: [.33, .3], sr: [.33, .3], el: [.31, .16], er: [.31, .16], wl: [.33, .02], wr: [.33, .02], hl: [.05, .22], hr: [.05, .22], kl: [-.18, .15], kr: [-.18, .15], al: [-.42, .08], ar: [-.42, .08], tl: [-.43, .01], tr: [-.43, .01], name: 'Side-on' },
+    bench: { w: 1.05, top: .62, head: [.43, .3], sl: [.28, .29], sr: [.28, .29], el: [.26, .44], er: [.26, .44], wl: [.28, .58], wr: [.28, .58], hl: [-.02, .27], hr: [-.02, .27], kl: [-.25, .28], kr: [-.25, .28], al: [-.24, .05], ar: [-.24, .05], tl: [-.33, .02], tr: [-.33, .02], name: 'Side-on' } };
+})();
+let guideKey = '';
+function paintGuide(state) { // 'wait' | 'ready' | 'off'
+  const c = $('guide'), on = state !== 'off'; c.style.opacity = on ? 1 : 0; if (!on) { guideKey = ''; return; }
+  const key = [exKey, W, H, state].join(); if (key === guideKey) return; guideKey = key; c.width = W; c.height = H;
+  const views = GUIDE[exKey].views.map(v => POSES[v]), g = c.getContext('2d'), n = views.length, col = state === 'ready' ? GOOD : '#ffffff';
+  const S = Math.min(...views.map(p => Math.min((n > 1 ? .8 : .76) * H / (p.top - (p.floor || 0)), .9 * W / n / p.w)));
+  views.forEach((p, k) => { const cx = W * (k + .5) / n, y0 = H * .93, X = q => cx + q[0] * S, Y = q => y0 - (q[1] - (p.floor || 0)) * S;
+    const draw = (o, grow) => { o.lineCap = o.lineJoin = 'round'; const ln = (w, ...ks) => { o.lineWidth = w * S + grow; o.beginPath(); ks.forEach((q, i) => i ? o.lineTo(X(p[q]), Y(p[q])) : o.moveTo(X(p[q]), Y(p[q]))); o.stroke(); };
+      ln(.068, 'hl', 'kl', 'al', 'tl'); ln(.068, 'hr', 'kr', 'ar', 'tr'); ln(.048, 'sl', 'el', 'wl'); ln(.048, 'sr', 'er', 'wr'); ln(p.sl[0] === p.sr[0] ? .115 : .07, 'sl', 'hl', 'hr', 'sr', 'sl'); o.fill(); o.lineWidth = .05 * S + grow; o.beginPath(); o.moveTo(X(p.head), Y(p.head)); o.lineTo((X(p.sl) + X(p.sr)) / 2, (Y(p.sl) + Y(p.sr)) / 2); o.stroke(); o.beginPath(); o.arc(X(p.head), Y(p.head), .056 * S + grow / 2, 0, 7); o.fill(); };
+    const t = document.createElement('canvas'); t.width = W; t.height = H; const o = t.getContext('2d'); o.strokeStyle = o.fillStyle = col; draw(o, Math.max(5, H / 130)); o.globalCompositeOperation = 'destination-out'; draw(o, 0);
+    if (p.bar) { o.globalCompositeOperation = 'source-over'; o.lineWidth = 6; o.beginPath(); o.moveTo(cx - .33 * S, Y([0, 1.21])); o.lineTo(cx + .33 * S, Y([0, 1.21])); o.stroke(); }
+    if (p.floor) o.clearRect(0, y0, W, H);
+    g.globalAlpha = .85; g.drawImage(t, 0, 0); g.globalAlpha = 1; const fs = Math.round(Math.max(20, Math.min(H / 26, W / n / 13))); g.font = `600 ${fs}px Barlow,system-ui,sans-serif`; g.textAlign = 'center'; g.lineWidth = 5; g.strokeStyle = '#000a'; g.strokeText(p.name, cx, H * .98); g.fillStyle = col; g.fillText(p.name, cx, H * .98); });
+}
 const HOLD_STILL = 1000, BEAT = 900;
 let gate = null; // null = counting allowed
-function openGate() { gate = { since: 0, count: 0, next: 0 }; $('cd').hidden = true; }
-function runGate(now, seen, still) { // → true once counting may start
+function openGate() { gate = { since: 0, count: 0, next: 0 }; $('cd').hidden = true; if (running) paintGuide('wait'); }
+function runGate(now, seen, still, lack) { // → true once counting may start
   if (!gate) return true;
   const show = n => { $('cd').hidden = !n; $('cd').textContent = n || ''; };
-  if (!seen) gate.lost ||= now; else gate.lost = 0;
-  if (gate.lost && now - gate.lost > 500) { gate.since = gate.count = 0; show(0); if (gate.msg !== 1) { gate.msg = 1; cue('Step back until your whole body is in the picture'); } return false; }
+  if (lack) gate.first ||= now; gate.stuck = !!gate.first && now - gate.first > 6000; if (gate.skip) lack = null;
+  paintGuide(seen && !lack ? 'ready' : 'wait');
+  if (!seen || lack) gate.lost ||= now; else gate.lost = 0;
+  if (gate.lost && now - gate.lost > 500) { gate.since = gate.count = 0; show(0); const m = lack ? TELL[lack] : 'Stand inside an outline'; if (gate.msg !== m) { gate.msg = m; cue(m, 'warn'); if (lack) say(m.split('. ')[0]); } return false; }
+  if (gate.lost) return false;
   if (gate.count) {
     if (now < gate.next) return false;
     if (--gate.count) { gate.next = now + BEAT; show(gate.count); say(String(gate.count)); return false; }
@@ -2341,11 +2412,11 @@ function processFrame(lm, wl, now) {
     if ($('replayBtn').disabled && cur.rec.frames.length > 30) $('replayBtn').disabled = false;
   }
   if (resting) { if (lm && A.ok) handUp(lm, now); return A; }
-  if (gate) { const still = A.ok && C && settled(C, updateRefs(C, now), now); if (!runGate(now, A.ok, still)) { raw = null; ready = inPose = false; if (!A.ok) lostAt = now; return A; } }
+  if (gate) { const still = A.ok && C && settled(C, updateRefs(C, now), now); if (!runGate(now, A.ok, still, lm && A.ok ? missing(lm, exKey) : null)) { raw = null; ready = inPose = false; if (!A.ok) lostAt = now; return A; } }
   const ev = counter.update(raw, now, ready, inPose);
   if (window.__fcLog) window.__fcLog.push({ t: now, raw, v: counter.value, ready, inPose, armed: counter.state.armed, mode: counter.state.mode, ev: Object.keys(ev).length ? ev : undefined });
   if (ev.armed) { frozenR = updateRefs(C || { b: {}, L: {}, R: {} }, now); if (!cur.reps.length) cue('Ready – go when you are', 'good'); }
-  if (ev.start) { settlePending(); confirmTentative(); rep = newRep(ev.start.t0); }
+  if (ev.start) { paintGuide('off'); settlePending(); confirmTentative(); rep = newRep(ev.start.t0); }
   if (ev.abort) rep = null;
   if (rep && C) trackFeet(rep, C);
   // not a rep: walking about, or a movement far too small for this lift
@@ -2368,6 +2439,7 @@ function processFrame(lm, wl, now) {
   if (A.ok && !viewOk && now - viewTipAt > 15000 && counter.state.armed) { viewTipAt = now; cue(ex.view === 'side' ? 'Turn side-on to the camera for form tips – counting still works' : 'Face the camera for form tips – counting still works'); }
   if (!A.ok) lost(now);
   watchLeaving(C, A.ok, lm, now);
+  if (lm && A.ok && running && !resting && GUIDE[exKey].see.includes(FEET) && missing(lm, exKey) === FEET) { feetOut ||= now; if (now - feetOut > 1500 && now - feetTip > 8000) { feetTip = now; cue(TELL.feet, 'warn'); say("I can't see your feet"); } } else feetOut = 0;
   if (DEBUG) { const st = counter.state; $('read').textContent = `${st.armed ? 'armed ' + st.mode : 'waiting'} · v ${counter.value?.toFixed(2)} · lo ${st.lo?.v.toFixed(2) ?? '–'} · hi ${st.hi?.v.toFixed(2) ?? '–'} · typ ${st.typ.toFixed(2)} · view ${viewScore?.toFixed(2)}`; }
   return A;
 }
