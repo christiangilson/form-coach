@@ -84,6 +84,41 @@ Every exercise also flags **half reps** (not counted) and **rushed reps**.
 
 ---
 
+## How rep counting works
+
+- **Counts body movement, not joint angles.** Each lift tracks one body-relative distance, e.g. hip height above the ankle for a squat, or hands above shoulders for a press
+- **Scaled to your limb lengths.** So it works side-on or facing, near or far, and with a wobbly phone
+- **Waits for you.** Counting starts once you are still in the start position, so walking in and setting up don't count
+- **Adapts to you.** A rep is "go deep enough, then come most of the way back", where "enough" learns your normal range
+- **Ignores tracking glitches.** One-frame jumps, the far arm or leg being guessed, left/right mix-ups, brief dropouts
+- **Ignores non-reps.** Standing up from push-ups, sitting up on the bench, putting the bar down at the end
+- **Flags half reps.** Much shallower than your usual and short of the lift's standard: not counted
+- **Deadlifts count floor to floor.** Lift up, lower down. Putting the bar down finishes your last rep, and standing up afterwards never counts
+
+### Accuracy
+
+Measured on 450 simulated sets the code was never tuned on. The sets include realistic walk-ins, set-ups, tracking noise, camera angles, 15–30 fps and the odd half rep.
+
+| Lift | Old version | Now |
+|---|---|---|
+| Squat | 88% | **100%** |
+| Shoulder press | 72% | **96%** |
+| Pull-up | 70% | **96%** |
+| Bicep curl | 60% | **90%** |
+| Trap bar deadlift | 10% | **88%** |
+| Push-up | 82% | **86%** |
+| Barbell chest press | 78% | **86%** |
+| Romanian deadlift | 24% | **82%** |
+| Trap bar shrug | 20% | **54%** |
+| **All sets exactly right** | **56%** | **86%** |
+| Within one rep | 86% | 95% |
+
+<sub>% of sets where the count matched exactly. Shrugs are the hardest: shoulders only move a few centimetres, so stand closer (head to hips filling the frame).</sub>
+
+**Count wrong?** Fix it in the coach report. Corrections are saved with the set and included in **Export backup**, which is the best data for tuning the counter further.
+
+---
+
 ## Measures, in plain English
 
 | Measure | Meaning | Good looks like |
@@ -121,3 +156,13 @@ Every exercise also flags **half reps** (not counted) and **rushed reps**.
 | Body tracking | Google MediaPipe Pose, running in the browser |
 | Storage | The browser's own database (IndexedDB) |
 | Hosting | GitHub Pages: every push to `main` goes live in about a minute |
+| `tests/sim.js` | Simulated lifters: 3D body, virtual camera, tracking noise |
+| `tests/bench.py` | Runs simulated sets through the real app and scores the counting |
+| `#debug` | Add to the app's address to see what the counter is thinking |
+
+**Run the counting benchmark**
+
+```
+pip install playwright && playwright install chromium
+python tests/bench.py --sets 50 --start 101
+```
