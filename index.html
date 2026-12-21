@@ -171,7 +171,7 @@ video{display:none}
 .sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
 .sum div{background:var(--bg);border-radius:12px;padding:10px}
 .sum .num{font-size:34px;font-weight:800;display:block;line-height:1}
-.sum span{font-size:13px;color:var(--mute)}
+.sum span:not(.num){font-size:13px;color:var(--mute)}
 ol.log{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 ol.log li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 12px;background:var(--bg);border-radius:12px;border-left:5px solid var(--go);cursor:pointer}
 ol.log li.ok{border-color:var(--warn)}ol.log li.fix{border-color:var(--bad)}ol.log li.part{border-color:var(--line);opacity:.8}
