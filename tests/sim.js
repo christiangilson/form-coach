@@ -86,6 +86,16 @@
       for (const s of ['L', 'R']) { const el = add(J['sh' + s], mul(sag(180 - (o.drift || 0) * f), B.upper)); J['el' + s] = el; J['wr' + s] = add(el, mul(sag(180 - e), B.fore)); }
       return J;
     },
+    bayes: (B, f, o) => { // one arm, upper arm held behind the body, cable from behind; the other arm hangs
+      const J = standChain(B, 4, 10, (o.lean || 6) + (o.swing || 0) * f), e = 6 + (o.emax || 128) * f, back = o.back || 25;
+      armsHang(J, B, 3); const el = add(J.shL, mul(sag(180 + back * (1 - .35 * f)), B.upper)); J.elL = el; J.wrL = add(el, mul(sag(180 + back * (1 - .35 * f) - e), B.fore));
+      return J;
+    },
+    pushdown: (B, f, o) => { // both hands on a rope, elbows by the sides, forearms swing down
+      const J = standChain(B, 4, 10, o.lean || 8), e = (o.e0 || 105) * (1 - f) + 6 * f;
+      for (const s of ['L', 'R']) { const el = add(J['sh' + s], mul(sag(180 - (o.up || 8)), B.upper)); J['el' + s] = el; J['wr' + s] = add(el, mul(sag(180 - (o.up || 8) - e), B.fore)); }
+      return J;
+    },
     press: (B, f) => {
       const J = standChain(B, 0, 2, 2);
       const g = rad(78 + 97 * f);
@@ -172,7 +182,7 @@
     const blend = (pa, pb, dur) => segs.push({ dur, pose: t => { const A = pa(), Bp = pb(), J = {}; const e = ease(t / dur); for (const k in A) J[k] = lerpV(A[k], Bp[k], e); return J; } });
     const wd = opt.walkDir || V(1, 0, 0);
     const walk = (pf, dur, from) => segs.push({ dur, pose: t => { const J = pf(); const dx = from * (1 - ease(t / dur)); const bob = Math.abs(Math.sin(t * 6)) * .02 * B.h; for (const k in J) J[k] = add(J[k], add(mul(wd, dx), V(0, bob, 0))); return J; } });
-    const standingLike = ['squat', 'trapdl', 'rdl', 'curl', 'press', 'shrug'].includes(ex);
+    const standingLike = ['squat', 'trapdl', 'rdl', 'curl', 'press', 'shrug', 'bayes', 'pushdown'].includes(ex);
     const startPose = () => exPose(0), stand = () => P.standing(B);
     // --- setup
     if (opt.setup) {
@@ -279,7 +289,7 @@
   }
 
   /* ---------- public: make a scenario ---------- */
-  const NATURAL = { squat: [90, 60], pushup: [90, 60], curl: [90, 60, 20], press: [0, 25], trapdl: [90, 60], shrug: [0, 20], bench: [90, 65], rdl: [90, 60], pullup: [0, 180, 30], dip: [90, 60] };
+  const NATURAL = { squat: [90, 60], pushup: [90, 60], curl: [90, 60, 20], press: [0, 25], trapdl: [90, 60], shrug: [0, 20], bench: [90, 65], rdl: [90, 60], pullup: [0, 180, 30], dip: [90, 60], bayes: [90, 60], pushdown: [90, 60] };
   function scenario(ex, seed, over = {}) {
     const r = rng(seed * 7919 + 13);
     const B = makeBody(r);
@@ -296,6 +306,8 @@
     if (ex === 'pushup') opt.o = { emax: uni(r, 85, 105) };
     if (ex === 'dip') opt.o = { drop: uni(r, .15, .21), lean: uni(r, 10, 30) };
     if (ex === 'pullup') opt.o = { top: uni(r, .05, .1) };
+    if (ex === 'bayes') opt.o = { emax: uni(r, 112, 135), back: uni(r, 15, 35), lean: uni(r, 2, 14) };
+    if (ex === 'pushdown') opt.o = { e0: uni(r, 90, 118), up: uni(r, 0, 18), lean: uni(r, 3, 18) };
     if (ex === 'curl') opt.o = { emax: uni(r, 120, 140) };
     const cam = makeCamera(ex, B, r, opt); opt.walkDir = cam.right;
     const tl = buildTimeline(ex, B, r, opt), track = makeTracker(r, cam, opt);

@@ -13,12 +13,12 @@ import argparse, json, os, pathlib, statistics, sys
 from playwright.sync_api import sync_playwright
 
 HERE = pathlib.Path(__file__).resolve().parent
-EXERCISES = ['squat', 'pushup', 'curl', 'press', 'trapdl', 'shrug', 'bench', 'rdl', 'pullup', 'dip']
+EXERCISES = ['squat', 'pushup', 'curl', 'press', 'trapdl', 'shrug', 'bench', 'rdl', 'pullup', 'dip', 'bayes', 'pushdown']
 
 head, legs, toes = list(range(11)), list(range(25, 33)), list(range(29, 33))
 # --cropped: everything the setup text says can be left out of the picture
 OUT = {'squat': head + toes, 'trapdl': head + toes, 'rdl': head + toes, 'curl': head + legs, 'press': [23, 24] + legs,
-       'shrug': list(range(13, 33)), 'pushup': head + legs, 'bench': head + legs, 'pullup': [23, 24] + legs, 'dip': head + legs}
+       'shrug': list(range(13, 33)), 'pushup': head + legs, 'bench': head + legs, 'pullup': [23, 24] + legs, 'dip': head + legs, 'bayes': head + legs, 'pushdown': head + legs}
 
 RUN = r"""
 async ({ex, seed, over}) => {

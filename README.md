@@ -42,7 +42,7 @@
 |---|---|---|
 | Squat | **Front-on or side-on** | Both: depth. Front-on: both knees, left/right weight split. Side-on: forward lean |
 | Push-up | Side-on, on the floor, about 1 m away. Head to hips is enough | Depth, hips sagging or too high |
-| Bicep curl | Side-on | Elbow drift, swinging, dropping the weight |
+| EZ-bar bicep curl | Side-on | Elbow drift, swinging, dropping the weight |
 | Shoulder press | Facing | Full lockout, both arms even |
 | Trap bar deadlift | Side-on | Hips rising first, knee bend, leaning back at the top |
 | Trap bar shrug | Facing | Straight arms, pause at the top |
@@ -152,7 +152,7 @@ Every exercise also flags **half reps** (not counted) and **rushed reps**.
 | Lift | Must be in | Can be out |
 |---|---|---|
 | Push-up, bench | Shoulders, hands, hips | Head, knees, feet |
-| Bicep curl, dip | Shoulders, hands, hips | Head, knees, feet |
+| EZ-bar bicep curl, dip | Shoulders, hands, hips | Head, knees, feet |
 | Shoulder press, pull-up | Head, hands, elbows | Hips, legs, feet |
 | Shrug | Head, shoulders | Everything else |
 | Squat, both deadlifts | Shoulders, hips, ankles | Head, toes |
@@ -162,12 +162,21 @@ Every exercise also flags **half reps** (not counted) and **rushed reps**.
 - Some form checks need more. Swinging on pull-ups needs your hips, bent arms on shrugs need your hands. They are skipped when out of view
 - If the camera struggles to find you, get your head in too
 
+### A workout, step by step
+
+1. **Weight:** filled in from where you started last time. Change it with − and +
+2. **Start set**, then **Finish set**
+3. Fix the reps or change the weight for the next set, then **Start set** again
+4. **Finish exercise** to pick the next one, or **Finish workout**
+
+**No camera?** Press **Type it in** and enter reps and weight. It counts towards your history and strength numbers, without video or form checks.
+
 ### Programs
 
 - Home → **Programs** → **New**. Or open a workout → **Save as program**
-- Each exercise has sets, reps, weight and rest
+- Every set has its own reps and weight. Change one and the matching sets after it follow
 - **Start** goes through them in order: weight filled in, reps to aim for, rest timer, then the next exercise
-- Skip, reorder or add exercises as you go
+- Start heavier or lighter than planned and the later sets move by the same amount
 - After a workout, **Update** puts today's numbers into the program
 
 ---
@@ -206,7 +215,7 @@ Measured on 300 simulated sets the code was not tuned on, 30 per lift. They incl
 | Lift | Count exactly right | Within one rep |
 |---|---|---|
 | Squat | **97%** | 100% |
-| Bicep curl | **93%** | 100% |
+| EZ-bar bicep curl | **93%** | 100% |
 | Pull-up | **93%** | 100% |
 | Shoulder press | **93%** | 97% |
 | Push-up | **90%** | 100% |
