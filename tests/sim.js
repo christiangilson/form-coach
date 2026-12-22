@@ -236,11 +236,11 @@
     const portrait = opt.portrait, Wd = portrait ? 720 : 1280, Ht = portrait ? 1280 : 720;
     const vfov = rad(portrait ? 66 : 46), F = (Ht / 2) / Math.tan(vfov / 2);
     const lying = ex === 'pushup' || ex === 'bench';
-    const target = ex === 'shrug' && opt.tight ? V(0, .72 * B.h, 0) : lying ? V(0, .2 * B.h, ex === 'pushup' ? .35 * B.h : -.15 * B.h) : ex === 'pullup' ? V(0, .65 * B.h, 0) : ex === 'dip' ? V(0, .6 * B.h, 0) : V(0, .5 * B.h, 0);
-    const span = lying ? 1.35 * B.h : ex === 'pullup' ? 1.45 * B.h : ex === 'shrug' && opt.tight ? .62 * B.h : 1.15 * B.h;
+    const target = ex === 'shrug' && opt.near ? V(0, .84 * B.h, 0) : ex === 'shrug' && opt.tight ? V(0, .72 * B.h, 0) : lying ? V(0, .2 * B.h, ex === 'pushup' ? .35 * B.h : -.15 * B.h) : ex === 'pullup' ? V(0, .65 * B.h, 0) : ex === 'dip' ? V(0, .6 * B.h, 0) : V(0, .5 * B.h, 0);
+    const span = lying ? 1.35 * B.h : ex === 'pullup' ? 1.45 * B.h : ex === 'shrug' && opt.near ? .42 * B.h : ex === 'shrug' && opt.tight ? .62 * B.h : 1.15 * B.h;
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * Wd / Ht);
-    const D = Math.max(span / 2 / Math.tan(Math.min(vfov, lying ? hfov : vfov) / 2) * uni(r, 1.05, 1.3), 1.8);
-    const hc = lying ? uni(r, .15, .6) : ex === 'pullup' ? uni(r, .9, 1.4) : uni(r, .6, 1.2);
+    const D = Math.max(span / 2 / Math.tan(Math.min(vfov, lying ? hfov : vfov) / 2) * uni(r, 1.05, 1.3), opt.near ? .8 : 1.8);
+    const hc = lying ? uni(r, .15, .6) : ex === 'pullup' ? uni(r, .9, 1.4) : opt.near ? uni(r, 1.1, 1.5) : uni(r, .6, 1.2);
     const psi = rad(opt.yaw), C = V(D * Math.sin(psi), hc, D * Math.cos(psi) + (ex === 'pushup' ? .35 * B.h : 0));
     const f = norm(sub(target, C)), roll = rad(uni(r, -3, 3));
     let rt = norm(cross(f, V(0, 1, 0))), up = cross(rt, f);
@@ -322,6 +322,8 @@
       frames.push({ t: Math.round(t), lm, wl, lab: tl.segs[si].lab || '', truth: J });
       t += dt; segT += dt / 1000;
     }
+    // over.hide: body parts out of the picture. The tracker still guesses them, badly and with low confidence
+    if (over.hide) { const q = rng(seed + 99); for (const f of frames) if (f.lm) for (const i of over.hide) { f.lm[i] = { x: f.lm[i].x + gauss(q) * .06, y: f.lm[i].y + gauss(q) * .06, visibility: uni(q, .02, .3) }; const w = f.wl[i]; f.wl[i] = { x: w.x + gauss(q) * .08, y: w.y + gauss(q) * .08, z: w.z + gauss(q) * .15 }; } }
     return { ex, seed, W: cam.W, right: norm(cam.right), H: cam.H, truth: tl.truth, opt: { yaw: Math.round(opt.yaw), fps: opt.fps, noise: opt.noise, portrait: opt.portrait, setup: opt.setup, reps: opt.reps }, frames };
   }
   root.FCSim = { scenario, POSES, makeBody, rng };

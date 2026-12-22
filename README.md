@@ -144,12 +144,36 @@ Every exercise also flags **half reps** (not counted) and **rushed reps**.
 
 ---
 
+### What needs to be in the picture
+
+| Lift | Must be in | Can be out |
+|---|---|---|
+| Push-up, bench | Shoulders, hands, hips | Head, knees, feet |
+| Bicep curl, dip | Shoulders, hands, hips | Head, knees, feet |
+| Shoulder press, pull-up | Head, hands, elbows | Hips, legs, feet |
+| Shrug | Head, shoulders | Everything else |
+| Squat, both deadlifts | Shoulders, hips, ankles | Head, toes |
+
+- Hidden on purpose in 200 simulated sets: 83% exact, against 86% with the whole body in view
+- Some form checks need more. Swinging on pull-ups needs your hips, bent arms on shrugs need your hands. They are skipped when out of view
+- If the camera struggles to find you, get your head in too
+
+### Programs
+
+- Home → **Programs** → **New**. Or open a workout → **Save as program**
+- Each exercise has sets, reps, weight and rest
+- **Start** goes through them in order: weight filled in, reps to aim for, rest timer, then the next exercise
+- Skip, reorder or add exercises as you go
+- After a workout, **Update** puts today's numbers into the program
+
+---
+
 ### Sync between phone and laptop
 
 | | |
 |---|---|
 | Set up | Home → **Sync with your other devices**. Make a private repo, make a key for it, paste the key on each device |
-| Sent | Reps, angles, weights, notes, body tracking points |
+| Sent | Reps, angles, weights, notes, programs, body tracking points |
 | Never sent | Video and photos |
 | When | A few seconds after a change, when you open the app, and every minute while it is open. Never while a set is being counted |
 | Same set changed on both | The newest change wins |
@@ -189,7 +213,7 @@ Measured on 300 simulated sets the code was not tuned on, 30 per lift. They incl
 | Trap bar shrug | **43%** | 77% |
 | **All sets** | **85%** | 96% |
 
-<sub>30 sets per lift is a small sample: expect these to move by several points either way. Don't rely on the shrug count: shoulders only move a few centimetres. Standing closer helps.</sub>
+<sub>30 sets per lift is a small sample: expect these to move by several points either way. Don't rely on the shrug count: shoulders only move a few centimetres. Standing close, with head and shoulders filling the picture, took it from 60% to 72% in a separate 60-set test.</sub>
 
 ### Delete a rep
 

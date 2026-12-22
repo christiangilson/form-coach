@@ -15,6 +15,11 @@ from playwright.sync_api import sync_playwright
 HERE = pathlib.Path(__file__).resolve().parent
 EXERCISES = ['squat', 'pushup', 'curl', 'press', 'trapdl', 'shrug', 'bench', 'rdl', 'pullup', 'dip']
 
+head, legs, toes = list(range(11)), list(range(25, 33)), list(range(29, 33))
+# --cropped: everything the setup text says can be left out of the picture
+OUT = {'squat': head + toes, 'trapdl': head + toes, 'rdl': head + toes, 'curl': head + legs, 'press': [23, 24] + legs,
+       'shrug': list(range(13, 33)), 'pushup': head + legs, 'bench': head + legs, 'pullup': [23, 24] + legs, 'dip': head + legs}
+
 RUN = r"""
 async ({ex, seed, over}) => {
   const T = window.__fc;
@@ -43,6 +48,9 @@ def main():
     ap.add_argument('--start', type=int, default=1, help='first seed (use a fresh range to test on sets the code was not tuned on)')
     ap.add_argument('--only', default='', help='comma-separated exercises')
     ap.add_argument('--json', default='')
+    ap.add_argument('--near', action='store_true', help='shrugs only: camera close, head and shoulders fill the picture')
+    ap.add_argument('--from-go', action='store_true', help='start in position, as after the 3-2-1, instead of walking in')
+    ap.add_argument('--cropped', action='store_true', help='hide every body part that is allowed out of the picture')
     ap.add_argument('--chrome', default=os.environ.get('CHROME', '/usr/bin/google-chrome'))
     a = ap.parse_args()
     exs = a.only.split(',') if a.only else EXERCISES
@@ -58,7 +66,7 @@ def main():
         pg.evaluate("() => window.__fc.showPage('train')")
         for ex in exs:
             for seed in range(a.start, a.start + a.sets):
-                rows.append(pg.evaluate(RUN, {'ex': ex, 'seed': seed, 'over': {}}))
+                rows.append(pg.evaluate(RUN, {'ex': ex, 'seed': seed, 'over': {**({'hide': OUT[ex]} if a.cropped else {}), **({'near': True} if a.near else {}), **({'setup': False} if a.from_go else {})}}))
         if errs:
             print('Page errors:', errs[:5], file=sys.stderr)
         b.close()
