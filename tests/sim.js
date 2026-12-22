@@ -201,6 +201,13 @@
         hold(startPose, pt + .05, .006);
       }
     }
+    // --- deep half reps at the end of the set (only when asked for)
+    if (opt.pulses) {
+      if (['curl', 'pullup', 'press'].includes(ex)) for (let i = 0; i < opt.pulses; i++) { segs.push({ dur: .9, pose: t => exPose(.42 * ease(t / .9)) }); segs.push({ dur: .9, pose: t => exPose(.42 * (1 - ease(t / .9))) }); hold(startPose, .25, .006); }
+      else { truth++; segs.push({ dur: 1.2, pose: t => exPose(ease(t / 1.2)) });
+        for (let i = 0; i < opt.pulses; i++) { segs.push({ dur: .8, pose: t => exPose(1 - .5 * ease(t / .8)) }); segs.push({ dur: .8, pose: t => exPose(.5 + .5 * ease(t / .8)) }); }
+        segs.push({ dur: 1.5, pose: t => exPose(1 - ease(t / 1.5)) }); hold(startPose, .4, .006); }
+    }
     // --- finish / walk off
     if (opt.setup) {
       const endP = () => exPose(0);

@@ -21,16 +21,16 @@
 
 ## What you get
 
-| | During the set | After the set | Over time |
+| | During the set | After the set | Over a workout |
 |---|---|---|---|
-| **See** | You on camera, with the working joints and their angles | Replay at ¼, ½ or full speed. Jump rep by rep | Every workout charted, with the change between two periods |
-| **Hear** | Rep count and short spoken cues | | |
-| **Learn** | Corrections drawn on your body as you go | A coach report: what to fix first, why it matters, how to fix it, and a drill | Better or worse on every measure |
+| **See** | You on camera, with the working joints and their angles | Replay at ¼, ½ or full speed. Jump rep by rep | One card: time, sets × reps, seconds per rep |
+| **Hear** | Rep count, short cues, and when to stop | | |
+| **Learn** | Corrections drawn on your body as you go | A chart per measure, rep by rep, and what to fix | How sets compare |
 | **Keep** | | Star a set to keep it as a form example | Every set saved automatically |
 
 <p>
   <img src="docs/report.jpg" width="49%" alt="Coach report">
-  <img src="docs/progress.jpg" width="49%" alt="Progress comparison">
+  <img src="docs/history.jpg" width="49%" alt="Workout card">
 </p>
 <sub>Shown with sample data.</sub>
 
@@ -41,16 +41,49 @@
 | Exercise | Camera | What it checks |
 |---|---|---|
 | Squat | Side-on | Depth, forward lean |
-| Push-up | Side-on, on the floor | Depth, hips sagging or too high |
+| Push-up | Side-on, on the floor, about 1 m away. Head to hips is enough | Depth, hips sagging or too high |
 | Bicep curl | Side-on | Elbow drift, swinging, dropping the weight |
 | Shoulder press | Facing | Full lockout, both arms even |
 | Trap bar deadlift | Side-on | Hips rising first, knee bend, leaning back at the top |
 | Trap bar shrug | Facing | Straight arms, pause at the top |
-| Barbell chest press | Side-on, at bench height | Bar to chest, wrists over elbows, glutes on the bench |
+| Barbell chest press | Side-on, at bench height. Head to hips is enough | Bar to chest, wrists over elbows, glutes on the bench |
 | Romanian deadlift | Side-on | Bar close to the legs, hinge rather than squat |
 | Pull-up | Facing | Chin over the bar, swinging, both arms even |
 
 Every exercise also flags **half reps** (not counted) and **rushed reps**.
+
+### Speed and slowdown
+
+- After each rep you see its lifting speed as a % of your fastest rep in the set
+- When you slow by **20%** (strength) or **35%** (muscle), it tells you it's a good place to stop
+- It only means something if you try to lift fast. It is a comparison within one set, not metres per second
+- In simulation, half the readings were within 2–6 points of the truth and 9 in 10 within 10–21, so it waits for two slow reps in a row
+- Not for shrugs: the movement is too small
+
+### Deep half reps
+
+- Half reps in the stretched part of the lift are logged on their own, e.g. **10+3**, not treated as failed reps
+- Squat, push-up and chest press: coming only part-way up. Curl, pull-up and shoulder press: going only part-way from the start
+- Most reliable on squats, push-ups, bench and pull-ups. Curls and presses miss some
+- Why: they build muscle about as well as full reps ([Wolf et al., 2025](https://peerj.com/articles/18904/)). The evidence is mostly upper body
+
+### Lab check (Mac only)
+
+- Open a set and press **Lab check**. Every frame of its video is measured again by a much larger model (RTMW3D-L)
+- Runs on the Mac's graphics chip. The video stays on the Mac. The model is a 115 MB download, once
+- Shows the average gap between live and lab angles. You can switch back
+- Needs a set recorded after this update
+
+---
+
+## Standing closer
+
+| | |
+|---|---|
+| iPhone | Uses the ultra-wide front camera, fully zoomed out, where the phone has one |
+| Mac | Its own camera can't zoom out. Pick your iPhone from the **Camera** list instead: big screen, wider view |
+| Push-ups, bench | Your legs can be out of the picture |
+| Standing lifts | Head to feet still has to fit: depth is measured from hip to ankle |
 
 ---
 
@@ -66,7 +99,7 @@ Every exercise also flags **half reps** (not counted) and **rushed reps**.
 2. Click the install icon at the right of the address bar
 
 **Then**
-- Prop the device up 2–3 m away, at hip height
+- Prop the device up at hip height, far enough to fit you in the outline
 - Pick an exercise and tap **Start camera**
 - Train. Tap **Finish set** for your report
 
@@ -76,10 +109,9 @@ Every exercise also flags **half reps** (not counted) and **rushed reps**.
 
 | | |
 |---|---|
-| Video | Never saved, never uploaded |
 | Where data lives | Only on the device you trained on |
 | What is kept | Body tracking points, one small photo per rep, results |
-| Video | Each set saves the picture you saw, lines included. No sound. The newest 150 are kept, plus starred sets |
+| Video | Each set saves the video of you. The lines are drawn on top in replay. No sound. Never uploaded. The newest 150 are kept, plus starred sets |
 | Moving between devices | History → **Export backup** on one, **Import backup** on the other. Videos are not included |
 | Works offline | Yes, after the first load |
 

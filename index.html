@@ -50,7 +50,7 @@ nav button[aria-current=page]{background:var(--go);color:#0f1412}
 <header>
   <h1>Form <b>Coach</b></h1>
   <button class="hclock" id="hClock" hidden aria-label="Workout time, open workout"></button>
-  <nav aria-label="Sections"><button data-p="home" aria-current="page">Home</button><button data-p="train">Train</button><button data-p="history">History</button><button data-p="progress">Progress</button></nav>
+  <nav aria-label="Sections"><button data-p="home" aria-current="page">Home</button><button data-p="train">Train</button><button data-p="history">History</button></nav>
 </header>
 <div class="toast" id="toast" role="status" hidden></div>
 
@@ -76,8 +76,8 @@ nav button[aria-current=page]{background:var(--go);color:#0f1412}
     <svg viewBox="0 0 220 110" aria-hidden="true"><rect x="10" y="49" width="200" height="12" rx="6" fill="#eef3ef"/><rect x="28" y="22" width="18" height="66" rx="5" fill="#c6ff3d"/><rect x="48" y="32" width="12" height="46" rx="4" fill="#c6ff3d"/><rect x="174" y="22" width="18" height="66" rx="5" fill="#c6ff3d"/><rect x="160" y="32" width="12" height="46" rx="4" fill="#c6ff3d"/></svg>
     <h2>Gym</h2>
     <p id="gymStat"></p>
-    <ul><li>Live rep counting and form cues</li><li>Coach report after every set</li><li>Saved examples and progress over time</li></ul>
-    <div class="row"><button class="big" id="hTrain">START TRAINING</button><button id="hHist">History</button><button id="hProg">Progress</button></div>
+    <ul><li>Live rep counting and form cues</li><li>Charts for every set and workout</li><li>Speed after every rep</li></ul>
+    <div class="row"><button class="big" id="hTrain">START TRAINING</button><button id="hHist">History</button></div>
   </div>
   <div class="sport golf">
     <span class="soon">Coming next</span>
@@ -128,7 +128,7 @@ video{display:none}
 .restp .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .restp .row button{padding:0 16px;border:1px solid var(--line);font-weight:600}
 .restp .row .big{min-height:48px;font-size:20px;border:0}
-.rec header,.rec .wbar,.rec #pTrain>.ladder,.rec #setup,.rec .views{display:none}
+.rec .stoprow,.rec header,.rec .wbar,.rec #pTrain>.ladder,.rec #setup,.rec .views{display:none}
 .rec .chips{padding:6px 12px 8px}.rec .chip{min-height:40px}
 .rec .stage{margin:0 8px;min-height:0;--room:calc(100dvh - 224px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 .rec #cv{width:auto;max-width:100%;max-height:var(--room)}
@@ -152,6 +152,14 @@ video{display:none}
 .splitk span{white-space:nowrap}
 .splitk b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
 .stage #dial{position:absolute;right:10px;top:70px;width:150px;height:95px;pointer-events:none}
+.spd{position:absolute;right:10px;top:172px;width:150px;background:#0009;border-radius:13px;padding:6px 10px 8px;pointer-events:none;display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:0 6px}.spd[hidden]{display:none}
+.spd b{font:800 44px/1 "Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-variant-numeric:tabular-nums}.spd small{font-size:15px;opacity:.85}.spd svg{grid-column:1/-1;width:100%;height:36px;margin-top:4px;display:block}
+.stoprow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 16px 12px;color:var(--mute);font-size:15px}
+.stage.gated .spd,.stage.resting .spd{display:none}
+/* readable from across the room */
+.rec .count .num{font-size:140px}.rec .count small{font-size:19px}.rec .cue{font-size:24px}
+.stage.low .spd{top:64px;right:auto;left:104px;width:auto;background:none;display:block}.stage.low .spd[hidden]{display:none}.stage.low .spd small{display:block}.stage.low .count small{display:none}.stage.low .cue{right:172px}.stage.low .spd svg{display:none}.stage.low .count .num{font-size:96px}.stage.low .cue{font-size:18px;padding:8px 12px}
+@media(min-width:900px){.rec .count .num{font-size:min(23vw,300px)}.rec .count small{font-size:30px}.rec .cue{font-size:34px;padding:14px 20px}.rec .clocks small{font-size:17px}.rec .clocks b{font-size:46px}.rec .stage #dial{width:214px;height:136px;top:94px}.rec .spd{width:214px;top:238px;padding:6px 14px 10px}.rec .spd b{font-size:70px}.rec .spd small{font-size:20px}.rec .spd svg{height:40px}.rec .stage:not(.gated) .cue{right:240px}}
 .read{position:absolute;right:14px;top:14px;background:#000a;padding:6px 10px;border-radius:10px;font-size:14px;pointer-events:none}
 .cue{position:absolute;left:12px;right:12px;bottom:12px;padding:12px 14px;border-radius:14px;background:#000c;font-weight:600;font-size:19px;border-left:6px solid var(--mute);pointer-events:none}
 .cue.good{border-color:var(--go)}.cue.warn{border-color:var(--warn)}.cue.bad{border-color:var(--bad)}
@@ -170,6 +178,7 @@ video{display:none}
 <div class="chips" id="chips" role="group" aria-label="Exercise"></div>
 <div class="ladder" id="ladder" aria-label="Sets for this exercise"></div>
 <p id="setup"></p>
+<div class="stoprow"><span>Tell me to stop when I slow by</span><div class="seg" id="stopSeg" role="group" aria-label="When to stop a set"><button data-s="strength">20% strength</button><button data-s="muscle">35% muscle</button><button data-s="off">Off</button></div></div>
 <div class="stage" id="stage">
   <video id="vid" playsinline muted></video>
   <canvas id="cv" width="720" height="960" aria-label="Camera view with body tracking"></canvas>
@@ -178,6 +187,7 @@ video{display:none}
   <div class="count" id="countBox" hidden><span class="num" id="count">0</span><small id="exLabel">reps</small></div>
   <div class="read" id="read" hidden></div>
   <div class="clocks" id="clocks" hidden><div><small>Workout</small><b id="ckAll"></b></div><div id="ckRestBox"><small>Rest</small><b id="ckRest"></b></div></div>
+  <div class="spd" id="spd" hidden><b id="spdN"></b><small>speed</small><svg id="spdB" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"></svg></div>
   <canvas id="dial" width="300" height="190" aria-label="Sweet spot dial" hidden></canvas>
   <div class="rtag" id="rtag" hidden>REPLAY</div>
   <div class="restp" id="restp" hidden></div>
@@ -204,6 +214,7 @@ video{display:none}
 .tracebox{margin:10px 16px 0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 10px}
 .tracebox p{margin:0 0 4px;font-size:13px;color:var(--mute);display:flex;justify-content:space-between;gap:8px}
 #trace{display:block;width:100%;height:90px;touch-action:none}
+.cambox{display:flex;align-items:center;gap:10px;margin:12px 16px 0;color:var(--mute);font-size:15px}.cambox[hidden]{display:none}.cambox select{flex:1;min-width:0;max-width:420px}.rec .cambox{margin:8px 8px 0}
 .ctrls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 16px}
 .ctrls button{font-weight:600;font-size:15px;padding:0 6px;border:1px solid var(--line)}
 .ctrls button[aria-pressed=true]{border-color:var(--go);color:var(--go)}
@@ -223,6 +234,7 @@ video{display:none}
   <p><span id="traceLabel">Movement angle – last 10 seconds</span><span id="traceHint"></span></p>
   <canvas id="trace" aria-label="Angle over time with rep markers"></canvas>
 </div>
+<label class="cambox" id="camBox" hidden>Camera <select id="camSel"></select></label>
 <div class="ctrls">
   <button id="flip" disabled>Flip camera</button>
   <button id="voice" aria-pressed="true">Voice on</button>
@@ -248,7 +260,7 @@ ol.log .g{font-weight:600}
   <div class="sum">
     <div><span class="num" id="sReps">0</span><span>clean reps</span></div>
     <div><span class="num" id="sScore">–</span><span id="sScoreL">average depth</span></div>
-    <div><span class="num" id="sHalf">0</span><span>half reps</span></div>
+    <div><span class="num" id="sHalf">0</span><span id="sHalfL">half reps</span></div>
   </div>
   <label class="wtrow">Weight <input id="sKg" type="number" inputmode="decimal" min="0" max="999" step="0.5"> kg <span>(optional)</span></label>
   <p id="sTip" class="mute" style="margin:0 0 10px"></p>
@@ -331,23 +343,19 @@ ol.log .g{font-weight:600}
 <!-- ================= WORKOUT ================= -->
 <style>
 .wrow{border:1px solid var(--line);border-radius:18px;padding:14px;background:var(--panel)}
-.whd{padding:0 0 10px;flex-wrap:nowrap}.whd b{display:block;font:700 26px/1.1 "Barlow Condensed","Arial Narrow",system-ui,sans-serif}.whd small{color:var(--mute);font-size:14px}.whd button{padding:0 18px;border:1px solid var(--go);color:var(--go);font-weight:600;flex:none}
-.tl{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
-.tlrail{display:grid}
-.stop{display:grid;grid-template-columns:44px 14px minmax(0,1fr);gap:10px;align-items:start;text-align:left;background:none;border-radius:12px;padding:9px 8px;position:relative;width:100%}
-.stop>small{color:var(--mute);font-size:13px;line-height:28px;font-variant-numeric:tabular-nums}
-.stop .dot{width:14px;height:14px;border-radius:50%;background:var(--c);margin-top:7px;z-index:1}
-.stop::before{content:"";position:absolute;left:68px;top:0;bottom:0;width:2px;margin-left:0;background:var(--line)}
-.stop:first-child::before{top:16px}.tlrail>.stop:last-of-type::before{bottom:auto;height:16px}.stop:only-of-type::before{display:none}
-.stop:hover{background:#ffffff08}.stop.on{background:#ffffff10}
-.stop .what{display:grid;gap:4px}.stop .what>b{font-weight:600;font-size:15px}
-.blobs{display:flex;flex-wrap:wrap;gap:4px}.blobs i{font:700 17px/28px "Barlow Condensed","Arial Narrow",system-ui,sans-serif;padding:0 10px;border-radius:9px;background:var(--c);color:#0b0f0d;white-space:nowrap}
-.wstats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
-.wst b{display:block;font:700 30px/1 "Barlow Condensed","Arial Narrow",system-ui,sans-serif}.wst small{font-size:13px;color:var(--mute)}
-.minis{display:grid;gap:12px}.minis p{margin:0;display:flex;justify-content:space-between;align-items:baseline}.minis p small{color:var(--mute);font-size:13px}
-.mini{margin:0}.mini figcaption{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-bottom:3px}.mini figcaption b{color:var(--ink);font-weight:600}.mini svg{display:block;width:100%;height:auto;max-height:130px;font:11px Barlow,system-ui,sans-serif}
-.tlin{display:none}
-@media(max-width:640px){.tl{grid-template-columns:minmax(0,1fr);gap:12px}.tlside{order:-1}.tl:has(.stop.on) .tlside{display:none}.tlin{display:block;padding:6px 8px 12px 76px}.wstats{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 8px}.wst b{font-size:25px}.wst small{font-size:12px}}
+.whd{padding:0 0 10px;flex-wrap:nowrap}.whd b{display:inline-block;margin-right:10px;font:700 26px/1.1 "Barlow Condensed","Arial Narrow",system-ui,sans-serif}.whd small{color:var(--mute);font-size:14px}.whd button{padding:0 18px;border:1px solid var(--go);color:var(--go);font-weight:600;flex:none}
+.tl{display:grid;gap:12px}
+.wstats{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.8fr) minmax(0,1fr);gap:16px 22px;align-items:start}
+.ws b{display:block;font:700 32px/1 "Barlow Condensed","Arial Narrow",system-ui,sans-serif;white-space:nowrap}.ws em{font-style:normal;font-size:17px;font-weight:600;color:var(--mute)}
+.ws small{display:block;font-size:13px;color:var(--mute);margin-top:5px;line-height:1.3}
+.strip2{position:relative;height:12px;border-radius:4px;background:var(--line);margin-top:7px;overflow:hidden}.strip2 i{position:absolute;top:0;bottom:0;min-width:5px;border-radius:2px}
+.tlrail{display:grid;gap:4px;border-top:1px solid var(--line);padding-top:8px}
+.stop{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;text-align:left;background:none;border-radius:10px;padding:4px 6px;margin:0 -6px;min-height:40px}
+.stop:hover{background:#ffffff08}.stop.on{background:#ffffff10}.stop>b{font-weight:600;font-size:15px;min-width:9.5em}
+.blobs{display:flex;flex-wrap:wrap;gap:4px}.blobs i{font:700 17px/26px "Barlow Condensed","Arial Narrow",system-ui,sans-serif;padding:0 9px;border-radius:7px;background:var(--c);color:#0b0f0d;white-space:nowrap}
+.minis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 20px;padding:8px 0 10px}
+.mini{margin:0;max-width:330px}.mini figcaption{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-bottom:3px}.mini figcaption b{color:var(--ink);font-weight:600}.mini svg{display:block;width:100%;height:auto;font:11px Barlow,system-ui,sans-serif}
+@media(max-width:640px){.wstats{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}.ws.wide{grid-column:1/-1}.stop>b{min-width:8.5em}}
 .tagnow{display:inline-block;background:var(--go);color:#0f1412;font-weight:700;font-size:12px;padding:1px 8px;border-radius:6px;margin-left:8px;vertical-align:2px}
 .wname{width:100%;background:none;border:1px solid transparent;padding:0 6px;margin-left:-6px;font:700 26px/1.1 "Barlow Condensed","Arial Narrow",system-ui,sans-serif;min-height:44px}
 .wname:hover,.wname:focus{border-color:var(--line);background:var(--panel)}
@@ -420,6 +428,7 @@ ol.log .g{font-weight:600}
 const $ = id => document.getElementById(id);
 const vid = $('vid'), cv = $('cv'), ctx = cv.getContext('2d');
 let W = cv.width, H = cv.height;
+const PHONE = /iPhone|iPad|Android/.test(navigator.userAgent);
 const GOOD = '#c6ff3d', BAD = '#ff5a4e', WARN = '#ffb020', INK = '#eef3ef', ACOL = '#7cc4ff';
 
 /* =============== geometry =============== */
@@ -606,13 +615,13 @@ const EX = {
     partialTip: 'Sit lower before standing back up.'
   },
   pushup: {
-    name: 'Push-up', label: 'Elbow', setup: 'Side-on, device on the floor about 2 m away so head to feet are in frame.',
-    need: ['s', 'e', 'w', 'h', 'a'], rom: { label: 'Elbow angle at the bottom', pick: 'min', better: 'lower' },
+    name: 'Push-up', label: 'Elbow', setup: 'Side-on, device on the floor about 1 m away. Head to hips in the picture. Your legs can be out of it.',
+    need: ['s', 'e', 'w', 'h'], rom: { label: 'Elbow angle at the bottom', pick: 'min', better: 'lower' },
     metric: C => ang(C.j.s, C.j.e, C.j.w),
     home: v => v > 150, start: v => v < 140, away: v => v < 100,
     live: C => {
-      const { s, h, a } = C.j;
-      if (ang(s, h, a) > 155) return null;
+      const seen = q => q.v > .5 && q.x > 0 && q.x < W && q.y > 0 && q.y < H, { s, h } = C.j, a = seen(C.j.a) ? C.j.a : seen(C.j.k) ? C.j.k : null;
+      if (!a || ang(s, h, a) > 155) return null; // body line is only judged when your legs are in the picture
       const lineY = s.y + (a.y - s.y) * ((h.x - s.x) / ((a.x - s.x) || 1e-6));
       return h.y > lineY ? 'pu_sag' : 'pu_pike';
     },
@@ -667,7 +676,7 @@ const EX = {
     partialTip: 'Shrug higher – shoulders up towards your ears.'
   },
   bench: {
-    name: 'Barbell chest press', label: 'Elbow', setup: 'Lie on the bench side-on to the camera. Device at bench height about 2 m away.',
+    name: 'Barbell chest press', label: 'Elbow', setup: 'Lie on the bench side-on to the camera, device at bench height about 1 m away. Head to hips in the picture, with room above for straight arms. Your legs can be out of it.',
     need: ['s', 'e', 'w', 'h'], rom: { label: 'Elbow angle at the bottom', pick: 'min', better: 'lower' },
     metric: C => ang(C.j.s, C.j.e, C.j.w),
     home: v => v > 150, start: v => v < 140, away: v => v < 100,
@@ -713,7 +722,7 @@ const bothSides = (C, ks, fn) => mean2([C.L, C.R].filter(j => okJ(j, ...ks)).map
 const upright = (C, R, f) => (okJ(C.b, 's', 'h') && C.b.h.y - C.b.s.y > f * R.torsoLong) || (C.tv != null && C.tv > .78);
 const lying = (C, R) => (okJ(C.b, 's', 'h') && C.b.h.y - C.b.s.y < .45 * R.torsoLong) || (C.tv != null && C.tv < .5);
 const COUNTING = {
-  squat: { view: 'side', count: { A0: .45, floor: .12, still: .05, maxAmp: 1.1, std: true },
+  squat: { view: 'side', count: { short: .2, A0: .45, floor: .12, still: .05, maxAmp: 1.1, std: true },
     sig: (C, R) => okJ(C.b, 'h', 'a') ? (C.b.h.y - C.b.a.y) / R.leg : null,
     ready: (C, R, v) => upright(C, R, .6) && v < -.72 && 'top', inPose: (C, R) => upright(C, R, .2) },
   pushup: { view: 'side', count: { A0: .55, floor: .15, still: .06, maxAmp: 1.3, std: true },
@@ -854,7 +863,7 @@ function makeCounter(cfg) {
     if (s.mode === 'low') {
       if (v < s.lo.v) s.lo = { v, t };
       else if (still && v - s.lo.v < thr * .5) s.lo = { v: (wmin + wmax) / 2, t };
-      if (v - s.lo.v >= thr) { s.mode = 'high'; s.hi = { v, t }; s.near0 = s.near1 = t; ev.start = { t0: s.lo.t }; }
+      if (v - s.lo.v >= thr) { s.mode = 'high'; s.hi = { v, t }; s.near0 = s.near1 = t; s.dip = s.p0 = s.p1 = null; ev.start = { t0: s.lo.t }; }
       return ev;
     }
     // 4. in a rep
@@ -862,17 +871,23 @@ function makeCounter(cfg) {
     if (v > s.hi.v) { if (v - s.hi.v > .08 * Math.max(amp, thr)) s.near0 = t; s.hi = { v, t }; amp = s.hi.v - s.lo.v; }
     if (v >= s.hi.v - .08 * Math.max(amp, thr)) s.near1 = t;
     if (amp > cfg.maxAmp || (s.fulls.length >= 2 && amp > cfg.maxRel * s.typ)) { ev.abort = 'too big'; reset(); ev.disarmed = true; return ev; }
-    if (t - s.lo.t > cfg.maxDur) { ev.abort = 'too slow'; s.mode = 'low'; s.lo = { v, t }; return ev; }
+    // came part of the way back, then returned to the deep end: a deep half rep
+    if (!s.dip) { if (v < s.hi.v - .3 * amp && amp > .6 * s.typ) s.dip = { v, t }; }
+    else if (v < s.dip.v) s.dip = { v, t };
+    else if (v > s.hi.v - .18 * amp && s.hi.v - s.dip.v > .38 * amp) { ev.pulse = { t0: s.p1 ?? s.hi.t, t }; s.p0 ??= s.hi.t; s.p1 = t; s.dip = null; }
+    if (t - Math.max(s.lo.t, s.p1 || 0) > cfg.maxDur) { ev.abort = 'too slow'; s.mode = 'low'; s.lo = { v, t }; return ev; }
     if (v <= s.hi.v - Math.max(thr, cfg.ret * amp)) {
-      const t0 = s.lo.t;
+      const t0 = s.lo.t, from = s.lo.v, usual = s.froms?.length ? med(s.froms.slice(-5)) : null;
       s.mode = 'low'; s.lo = { v, t };
       if (t - t0 < 350) { ev.abort = 'too fast'; return ev; }
       const prev = s.swings.slice(-6);
       const half = prev.length >= 2 ? amp < .55 * pct(prev, .75) : amp < .35 * cfg.A0;
+      // started well short of the usual start position: the rep before it never came all the way back
+      const shortStart = !half && usual != null && s.froms.length >= 2 && from - usual > (cfg.short ?? .3) * s.typ;
       s.swings.push(amp);
-      if (!half) { s.fulls.push(amp); s.typ = med(s.fulls.slice(-5)); }
+      if (!half && !shortStart) { s.fulls.push(amp); (s.froms ||= []).push(from); s.typ = med(s.fulls.slice(-5)); }
       const dwell = s.near1 - s.near0;
-      ev.rep = { t0, tPeak: s.hi.t, t, amp, half, dwell, tentative: !half && !!cfg.setDown && dwell > cfg.setDown };
+      ev.rep = { t0, tPeak: s.hi.t, t, amp, half, dwell, shortStart, stretched: usual != null && from - usual < .2 * s.typ, extra: s.p1 ? s.p1 - s.p0 : 0, tentative: !half && !!cfg.setDown && dwell > cfg.setDown };
     }
     return ev;
   }
@@ -943,9 +958,9 @@ chips.addEventListener('click', async e => {
   const b = e.target.closest('.chip'); if (!b || b.dataset.k === exKey) return;
   if (mode === 'replay') exitReplay();
   await endSet(false);
-  exKey = b.dataset.k; store.set('ex', exKey);
+  const was = exKey; exKey = b.dataset.k; store.set('ex', exKey);
   for (const c of chips.children) c.setAttribute('aria-pressed', c.dataset.k === exKey);
-  cur.ex = exKey; resting = null; paintRest(); if (running) openGate(); resetCounter(); renderTrain();
+  cur.ex = exKey; resting = null; paintRest(); if (running) { if (PHONE && LYING.has(was) !== LYING.has(exKey)) try { await openCam(); } catch {} openGate(); } resetCounter(); renderTrain();
 });
 const voiceBtn = $('voice');
 const paintVoice = () => { voiceBtn.setAttribute('aria-pressed', voiceOn); voiceBtn.textContent = voiceOn ? 'Voice on' : 'Voice off'; };
@@ -975,15 +990,18 @@ function renderTrain() {
   $('sReps').textContent = full.filter(r => !r.pending && !r.faults.length).length;
   const keys = full.map(r => sweet(r, cur.ex)).filter(v => v != null);
   $('sScore').textContent = keys.length ? Math.round(mean(keys)) + keyUnit(cur.ex) : '–'; $('sScoreL').textContent = keyLabel(cur.ex).toLowerCase();
-  $('sHalf').textContent = cur.reps.length - full.length;
+  { const dp = deepReps(cur), h = cur.reps.length - full.length - dp; $('sHalf').textContent = dp && h ? `${dp} + ${h}` : dp || h; $('sHalfL').textContent = dp ? h ? 'deep + other half reps' : 'deep half reps' : 'half reps'; if (mode === 'live' && dp) $('exLabel').textContent = `${plural(ex.name)} + ${dp} deep`; }
+  paintSpeed();
   const tally = {};
   full.forEach(r => r.faults.forEach(f => tally[f] = (tally[f] || 0) + 1));
   const top = Object.entries(tally).sort((a, b) => b[1] - a[1])[0];
   $('sTip').textContent = top ? `Main thing to work on: ${FAULTS[top[0]].t.toLowerCase()} (${top[1]} of ${full.length} reps)` : (full.length ? 'Clean set so far.' : 'Reps appear here. Stop for 12 seconds and the set saves itself.');
-  $('log').innerHTML = cur.reps.map((r, i) => [r, i]).reverse().map(([r, i]) => r.partial
+  const pct = new Map(speeds(cur).map(z => [z.r, z.pct]));
+  $('log').innerHTML = cur.reps.map((r, i) => [r, i]).reverse().map(([r, i]) => r.deep
+    ? `<li data-i="${i}" tabindex="0"><span class="n">½</span><span class="g">Deep half rep</span><span>▶</span></li>` : r.partial
     ? `<li class="part" data-i="${i}" tabindex="0"><span class="n">–</span><span class="g">Half rep</span><span>not counted</span><span class="t">${esc(EX[cur.ex].partialTip)}</span></li>`
     : r.pending ? `<li data-i="${i}"><span class="n">#${r.n}</span><span class="g">Checking form…</span><span></span></li>`
-    : `<li class="${r.faults.length ? 'ok' : ''}" data-i="${i}" tabindex="0"><span class="n">#${r.n}</span><span class="g">${r.faults.length ? 'Fix' : 'Clean'}</span><span>▶</span>${r.faults.length ? `<span class="t">${r.faults.map(f => esc(FAULTS[f].t)).join(' · ')}</span>` : ''}</li>`).join('');
+    : `<li class="${r.faults.length ? 'ok' : ''}" data-i="${i}" tabindex="0"><span class="n">#${r.n}</span><span class="g">${r.faults.length ? 'Fix' : 'Clean'}</span><span>${pct.has(r) ? `${pct.get(r)}% speed ` : ''}▶</span>${r.faults.length ? `<span class="t">${r.faults.map(f => esc(FAULTS[f].t)).join(' · ')}</span>` : ''}</li>`).join('');
   $('replayBtn').disabled = cur.rec.frames.length < 30;
   $('finish').disabled = !cur.reps.length; paintFinish();
 }
@@ -1037,10 +1055,11 @@ function trackForm(rp, v, C, t, lm, viewOk) {
 function repCounted(e) {
   const ex = EX[exKey];
   if (!rep) rep = newRep(e.t0);
-  rep.t1 = e.t; rep.amp = e.amp; rep.half = e.half; rep.tentative = e.tentative;
+  rep.t1 = e.t; rep.extra = e.extra || 0; rep.amp = e.amp; rep.half = e.half; rep.tentative = e.tentative;
   if (e.half) {
     rep.entry = { partial: true, faults: ['partial'], t0: rep.t0, t1: e.t, dur: (e.t - rep.t0) / 1000 };
-    cue('Half rep – not counted. ' + ex.partialTip, 'bad'); say('Half rep. ' + ex.partialTip);
+    if (DEEP_START.has(exKey) && e.stretched) { rep.entry.deep = true; cue('Deep half rep', 'good'); say('Deep half'); }
+    else cue('Half rep – not counted. ' + ex.partialTip, 'bad'), say('Half rep. ' + ex.partialTip);
   } else {
     const n = cur.reps.filter(r => !r.partial).length + 1;
     rep.entry = { n, pending: true, faults: [], t0: rep.t0, t1: e.t, dur: (e.t - rep.t0) / 1000, tentative: e.tentative || undefined };
@@ -1057,9 +1076,10 @@ function scoreRep(rp) {
   Object.assign(E, { rom: Math.round(ex.rom.pick === 'min' ? rp.minV : rp.maxV), dial: rp.dialExt == null ? undefined : Math.round(rp.dialExt), key, fk: rp.fk });
   if (sweet(E, exKey) != null && !E.partial) dialLast = sweet(E, exKey);
   delete E.pending;
+  if (rp.extra) E.dur = (rp.t1 - rp.t0 - rp.extra) / 1000; // time spent on deep half reps isn't part of this rep
   if (rp.tail?.length) { // full rep time = until the movement levels off back at the start
     const lo = Math.min(...rp.tail.map(x => x[1])), hit = rp.tail.find(x => x[1] <= lo + .1 * (rp.amp || 0));
-    if (hit) E.dur = (hit[0] - rp.t0) / 1000;
+    if (hit) E.dur = (hit[0] - rp.t0 - (rp.extra || 0)) / 1000;
   }
   if (E.partial) { renderTrain(); return; }
   const out = [], formOk = rp.frames && rp.viewOk / rp.frames > .6;
@@ -1071,9 +1091,62 @@ function scoreRep(rp) {
   if (rp.t1 - rp.t0 < (ex.minDur || 1000)) out.push('tempo');
   E.faults = out;
   checkRep(E, exKey);
-  if (E.faults.length) { const out = E.faults; cue(FAULTS[out[0]].cue, 'warn'); say(FAULTS[out[0]].cue.split(' – ')[0]); }
+  const sp = speedOf(cur, E); if (sp) E.sp = sp;
+  const slow = slowing(E);
+  if (slow) { cue(`${slow}% slower. Good place to stop`, 'warn'); say(`${slow} percent slower. Good place to stop.`); }
+  else if (E.faults.length) { const out = E.faults; cue(FAULTS[out[0]].cue, 'warn'); say(FAULTS[out[0]].cue.split(' – ')[0]); }
   renderTrain();
 }
+// Half reps that stay in the stretched part of the lift are worth logging: they build muscle about as well as full reps
+// (Wolf et al. 2025; mostly upper-body studies). For these lifts the stretch is at the far end of the rep…
+const DEEP_END = new Set(['squat', 'pushup', 'bench']);
+// …and for these it is where the rep starts
+const DEEP_START = new Set(['curl', 'pullup', 'press']);
+const deepReps = s => s.reps.filter(r => r.deep).length;
+function countDeep(e) {
+  if (!DEEP_END.has(exKey) || !rep || rep.minV > DIAL[exKey].hi || (rep.feetMoved ?? 0) > FEET_MAX) return false;
+  cur.reps.push({ partial: true, deep: true, faults: ['partial'], t0: e.t0, t1: e.t, dur: (e.t - e.t0) / 1000 });
+  cue('Deep half rep', 'good'); say('Deep half'); renderTrain(); return true;
+}
+
+/* =============== lifting speed ===============
+   How fast the body (or the hands) rises in the lifting half of each rep, compared with the fastest rep of the set.
+   Reps slow down as you tire, so the drop shows how close to the limit you are. It only means something if you try to lift fast.
+   Speed = the middle 60% of the rise ÷ the time it took. Same camera, same set, so no need for real metres. */
+const RISES = { squat: [11, 12], pushup: [11, 12], trapdl: [11, 12], rdl: [11, 12], pullup: [11, 12], bench: [15, 16], press: [15, 16], curl: [15, 16] };
+function speedOf(set, r) {
+  const ix = RISES[set.ex], fr = set.rec.frames; if (!ix || r.partial || !r.t1 || fr.length < 10) return null;
+  let i = frameAt(fr, r.t0 - 150); const q = []; for (; i < fr.length && fr[i].t <= r.t1 + 900; i++) if (fr[i].t >= r.t0 - 150) q.push(fr[i]);
+  if (q.length < 8) return null;
+  const w = ix.map(j => Math.max(0, mean(q.map(f => f.lm[j * 3 + 2])) - .25) ** 3), W2 = w[0] + w[1]; if (W2 < .003) return null;
+  const y = q.map(f => -(f.lm[ix[0] * 3 + 1] * w[0] + f.lm[ix[1] * 3 + 1] * w[1]) / W2);
+  const v = q.map((f, a) => { let z = 0, n = 0; for (let b = a; b >= 0 && f.t - q[b].t < 160; b--) { const g = Math.exp(-(((f.t - q[b].t) / 55) ** 2) / 2); z += g * y[b]; n += g; } for (let b = a + 1; b < q.length && q[b].t - f.t < 160; b++) { const g = Math.exp(-(((f.t - q[b].t) / 55) ** 2) / 2); z += g * y[b]; n += g; } return z / n; });
+  let lo = 0, best = [0, 0, 0]; v.forEach((z, a) => { if (z < v[lo]) lo = a; if (z - v[lo] > best[0]) best = [z - v[lo], lo, a]; });
+  const [rise, a, b] = best; if (rise < .04) return null;
+  const at = (lv, from, d) => { for (let k = from; d > 0 ? k < b : k > a; k += d) { const m = d > 0 ? k + 1 : k - 1, x = v[k], z = v[m]; if (d > 0 ? z >= lv : z <= lv) return q[k].t + (q[m].t - q[k].t) * (lv - x) / ((z - x) || 1e-9); } return null; };
+  const tHi = at(v[a] + .8 * rise, a, 1); if (tHi == null) return null; const kHi = q.findIndex(f => f.t >= tHi), tLo = at(v[a] + .2 * rise, kHi < 0 ? b : kHi, -1);
+  return tLo != null && tHi - tLo > 60 ? .6 * rise / (tHi - tLo) * 1000 : null;
+}
+// each rep as a share of the fastest; one freak reading can't set the bar
+function speeds(set) { const q = set.reps.filter(r => r.sp > 0), a = q.map(r => r.sp).sort((x, y) => y - x), top = a.length > 2 ? Math.min(a[0], a[1] * 1.12) : a[0]; return q.map(r => ({ r, pct: Math.min(100, Math.round(100 * r.sp / top)) })); }
+// speed lost by the last rep
+const lostSpeed = set => { const q = speeds(set); return q.length > 2 ? 100 - q[q.length - 1].pct : null; };
+const STOPS = { strength: 20, muscle: 35, off: 0 }; // lose less for strength, more for muscle (Pareja-Blanco et al.; velocity-loss reviews)
+const stopAt = () => STOPS[store.get('stopAt', 'muscle')] ?? 35;
+function slowing(E) { // → the drop, once, when two reps in a row are well down
+  const lim = stopAt(), q = speeds(cur); if (!lim || cur.slowSaid || q.length < 4 || q[q.length - 1].r !== E) return 0;
+  const now = 100 - q[q.length - 1].pct, was = 100 - q[q.length - 2].pct; if (now < lim || was < lim * .6) return 0; cur.slowSaid = true; return now;
+}
+function paintSpeed() {
+  const q = mode === 'live' && RISES[cur.ex] ? speeds(cur) : [], box = $('spd'); box.hidden = !q.length || !!resting; if (box.hidden) return;
+  const lim = stopAt(), last = q[q.length - 1].pct, low = p => lim && 100 - p >= lim, show = q.slice(-12), sl = 100 / Math.max(8, show.length);
+  $('spdN').textContent = last + '%'; $('spdN').style.color = low(last) ? WARN : '#fff';
+  $('spdB').innerHTML = show.map((z, i) => `<rect x="${i * sl}" y="${40 - .4 * z.pct}" width="${sl - 2}" height="${.4 * z.pct}" rx="1.5" fill="${low(z.pct) ? WARN : GOOD}"/>`).join('') + (lim ? `<line x1="0" x2="100" y1="${.4 * lim}" y2="${.4 * lim}" stroke="#fff" stroke-width="1" stroke-dasharray="3 3"/>` : '');
+}
+$('stopSeg').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; store.set('stopAt', b.dataset.s); paintStop(); paintSpeed(); };
+const paintStop = () => { for (const b of $('stopSeg').children) b.setAttribute('aria-pressed', b.dataset.s === store.get('stopAt', 'muscle')); };
+paintStop();
+
 function settlePending() { if (pending) { const p = pending; pending = null; scoreRep(p); } }
 // a lift that ended in a long pause at the bottom then nothing after it was probably the bar being put down
 function dropTentative() {
@@ -1218,32 +1291,36 @@ function drawLight(P, ok, A, exk, warn, lr) {
 }
 function drawFrame(f, A, live, exk, faultNow) {
   const clip = !live && clipReady();
-  if (clip) { ctx.drawImage(clipVid, 0, 0, W, H); return; } // the saved recording already has the lines on it
-  if (live) { ctx.save(); if (f.mir) ctx.setTransform(-1, 0, 0, 1, W, 0); ctx.drawImage(vid, 0, 0, W, H); ctx.restore(); } else grid(ctx, W, H);
+  if (clip) { ctx.drawImage(clipVid, 0, 0, W, H); if (!clipReady().clean) return; } // recordings made before v20 have the lines baked in
+  if (clip) ; else if (live) { ctx.save(); if (f.mir) ctx.setTransform(-1, 0, 0, 1, W, 0); ctx.drawImage(vid, 0, 0, W, H); ctx.restore(); } else grid(ctx, W, H);
   if (!f.lm) return;
   const P = f.lm.map(p => ({ x: (f.mir ? 1 - p.x : p.x) * W, y: p.y * H })), ok = i => (f.lm[i].visibility ?? 1) >= .4;
-  if (!live) drawClean(ctx, P, ok, exk, [], W, H, 'rgba(238,243,239,.4)');
+  if (!live && !clip) drawClean(ctx, P, ok, exk, [], W, H, 'rgba(238,243,239,.4)');
   drawLight(P, ok, A, exk, !!faultNow, f.lr);
 }
 
 /* =============== recording ===============
-   Saves exactly what you see: the picture with the lines on it. Stays on this device. No sound. */
-const KEEP_CLIPS = 150; // about 1 GB; older ones fall back to lines only, starred sets are kept
+   Saves the plain picture; the lines are drawn on top when you replay, from the saved tracking. That keeps the video
+   usable for the lab check. Stays on this device. No sound. */
+const KEEP_CLIPS = 150; // about 1.5 GB; older ones fall back to lines only, starred sets are kept
 const clipVid = document.createElement('video'); clipVid.muted = true; clipVid.playsInline = true; clipVid.preload = 'auto';
 let tape = null, clip = null; // recording now / loaded for replay
-const clipReady = () => clip && clip.id === rSet?.id && clipVid.readyState >= 2;
+const clipReady = () => clip && clip.id === rSet?.id && clipVid.readyState >= 2 && clip;
+const plain = document.createElement('canvas'), pg = plain.getContext('2d');
+function keepPicture(now, src = vid, mir = facing === 'user') { if (!tape) return; if (mir) pg.setTransform(-1, 0, 0, 1, W, 0); else pg.setTransform(1, 0, 0, 1, 0, 0); pg.drawImage(src, 0, 0, W, H); tape.first ??= now; }
 function startTape() {
-  stopTape(); if (!window.MediaRecorder || !cv.captureStream || !running) return;
+  stopTape(); if (!window.MediaRecorder || !plain.captureStream || !running) return;
   const mime = ['video/mp4;codecs=avc1.42E01F', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)); if (!mime) return;
   try {
-    const stream = cv.captureStream(30), rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 1.5e6 }), q = { rec, stream, bits: [], t0: performance.now(), mime };
+    if (plain.width !== W || plain.height !== H) { plain.width = W; plain.height = H; }
+    const stream = plain.captureStream(30), rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 2.2e6 }), q = { rec, stream, bits: [], t0: performance.now(), mime };
     rec.ondataavailable = e => { if (e.data.size) q.bits.push(e.data); }; rec.onstart = () => { q.t0 = performance.now(); }; rec.onerror = () => { q.bad = true; };
     rec.start(); tape = q;
   } catch (e) { console.warn('Recording is unavailable', e); }
 }
 function stopTape() { // → the finished recording
   const q = tape; tape = null; if (!q) return Promise.resolve(null);
-  return new Promise(res => { const end = () => { q.stream.getTracks().forEach(t => t.stop()); res(q.bad || !q.bits.length ? null : { t0: q.t0, blob: new Blob(q.bits, { type: q.mime.split(';')[0] }) }); };
+  return new Promise(res => { const end = () => { q.stream.getTracks().forEach(t => t.stop()); res(q.bad || !q.bits.length ? null : { clean: true, t0: q.first ?? q.t0, blob: new Blob(q.bits, { type: q.mime.split(';')[0] }) }); };
     if (q.rec.state === 'inactive') end(); else { q.rec.onstop = end; try { q.rec.stop(); } catch { end(); } setTimeout(end, 4000); } });
 }
 async function keepTape(id, tapeDone) {
@@ -1256,7 +1333,7 @@ async function keepTape(id, tapeDone) {
 async function loadClip(set) {
   if (clip?.url) URL.revokeObjectURL(clip.url); clip = null; clipVid.removeAttribute('src');
   const c = await DB.getClip(set.id).catch(() => null); if (!c || rSet !== set) return;
-  clip = { id: set.id, t0: c.t0, url: URL.createObjectURL(c.blob) }; clipVid.src = clip.url;
+  clip = { id: set.id, clean: !!c.clean, t0: c.t0, url: URL.createObjectURL(c.blob) }; clipVid.src = clip.url;
   await new Promise(r => { clipVid.onloadeddata = r; clipVid.onerror = () => { clip = null; r(); }; setTimeout(r, 4000); });
   if (clip && rSet === set && mode === 'replay') { seekClip(); if (rPlaying) setPlaying(true); }
 }
@@ -1336,7 +1413,7 @@ function drawTrace() {
   const span = Math.max(1, t1 - t0), X = t => (t - t0) / span * w;
   for (const r of S?.reps || []) {
     if (!r.t1 || r.t1 < t0) continue;
-    tctx.fillStyle = r.partial ? 'rgba(154,168,161,.18)' : r.faults.length ? 'rgba(255,176,32,.2)' : 'rgba(198,255,61,.18)';
+    tctx.fillStyle = r.deep ? 'rgba(124,196,255,.28)' : r.partial ? 'rgba(154,168,161,.18)' : r.faults.length ? 'rgba(255,176,32,.2)' : 'rgba(198,255,61,.18)';
     tctx.fillRect(X(r.t0), 0, Math.max(2, X(r.t1) - X(r.t0)), h);
   }
   const pts = fr.filter(f => f.v != null && f.t >= t0);
@@ -1419,6 +1496,7 @@ function drawReplay() {
   if (done.length - 1 !== rLastMark) {
     rLastMark = done.length - 1;
     if (!last) cue('');
+    else if (last.deep) cue('Deep half rep', 'good');
     else if (last.partial) cue('Half rep – ' + ex.partialTip, 'bad');
     else cue(last.faults.length ? `Rep ${last.n}: ${last.faults.map(id => FAULTS[id].t).join(' · ')}` : `Rep ${last.n}`, last.faults.length ? 'warn' : '');
   }
@@ -1429,7 +1507,7 @@ $('rLive').onclick = exitReplay;
 $('rPlay').onclick = () => setPlaying(!rPlaying);
 $('rSpeed').onclick = () => { rSpeed = rSpeed === .25 ? .5 : rSpeed === .5 ? 1 : .25; $('rSpeed').textContent = `Speed ${rSpeed}×`; clipVid.playbackRate = rSpeed; if (!rPlaying) drawReplay(); };
 const jumpRep = dir => {
-  const starts = rSet.reps.map(r => r.t0 - 400);
+  const starts = rSet.reps.map(r => r.t0 - 400).sort((a, b) => a - b);
   const nxt = dir > 0 ? starts.find(t => t > rT + 50) : [...starts].reverse().find(t => t < rT - 500);
   if (nxt != null) { rT = Math.max(rSet.rec.frames[0].t, nxt); rLastMark = -1; seekClip(); drawReplay(); }
 };
@@ -1463,11 +1541,11 @@ const byId = id => saved.find(s => s.id === id);
 
 function compact(set) {
   const reps = set.reps;
-  const t0 = reps[0].t0 - 1500, t1 = reps[reps.length - 1].t1 + 1500;
+  const first = Math.min(...reps.map(r => r.t0)), t0 = first - 1500, t1 = reps[reps.length - 1].t1 + 1500;
   const frames = []; let last = -1e9;
   for (const f of set.rec.frames) if (f.t >= t0 && f.t <= t1 && f.t - last >= 30) { frames.push(f); last = f.t; }
   // real start and end come from the first and last rep, so rest times are right
-  const wall = t => Date.now() - performance.now() + t, a = wall(reps[0].t0), z = wall(reps[reps.length - 1].t1), real = a >= set.start - 5000 && z <= Date.now() + 5000 && z >= a;
+  const wall = t => Date.now() - performance.now() + t, a = wall(first), z = wall(reps[reps.length - 1].t1), real = a >= set.start - 5000 && z <= Date.now() + 5000 && z >= a;
   return { id: set.id, sport: 'gym', ex: set.ex, start: real ? a : set.start, end: real ? z : Date.now(), reps, rec: { W: set.rec.W, H: set.rec.H, frames }, starred: set.starred, note: set.note, wid: set.wid, kg: set.kg };
 }
 async function saveSet(set) {
@@ -1497,11 +1575,17 @@ const EX_COL = { squat: '#3987e5', pushup: '#d95926', curl: '#199e70', press: '#
 /* The workout as a timeline: one stop per exercise, in order, with a blob per set (reps × weight).
    Beside it: averages for the workout, or, for the exercise you tap, small charts of its sets. */
 const runsOf = w => { const runs = []; for (const s of w.sets) { const r = runs[runs.length - 1]; if (r && r.ex === s.ex) r.sets.push(s); else runs.push({ ex: s.ex, sets: [s] }); } return runs; };
-const wstat = (v, l) => `<span class="wst"><b>${v}</b><small>${l}</small></span>`;
+/* Three stats. Time: a strip of the whole workout to scale, with each set where it happened and rest as the gaps.
+   Then sets × reps, then the averages per rep. */
 function workoutStats(w) {
-  const reps = w.sets.reduce((a, s) => a + setReps(s), 0), kg = w.sets.reduce((a, s) => a + (s.kg || 0) * setReps(s), 0), all = w.sets.flatMap(s => fullReps(s).map(r => [r, s.ex])), work = w.sets.reduce((a, s) => a + setWork(s), 0), span = w.end - w.start;
-  const rests = w.sets.slice(1).map((s, i) => s.start - (w.sets[i].end || w.sets[i].start)).filter(x => x > 5000);
-  return `<div class="wstats">${wstat(span < 6e4 ? '<1' : Math.round(span / 6e4), 'min')}${wstat(w.sets.length, w.sets.length === 1 ? 'set' : 'sets')}${wstat(reps, 'reps')}${kg ? wstat(Math.round(kg).toLocaleString('en-GB'), 'kg lifted') : ''}${all.length ? wstat(mean(all.map(([r]) => r.dur)).toFixed(1), 'sec per rep') : ''}${all.length ? wstat(Math.round(100 * all.filter(([r, ex]) => onTarget(r, ex)).length / all.length) + '%', 'full range') : ''}${rests.length ? wstat(fmtClock(mean(rests)), 'average rest') : ''}${span > 6e4 ? wstat(Math.round(100 * Math.min(1, work / span)) + '%', 'of time lifting') : ''}</div>`;
+  const counts = w.sets.map(setReps), reps = counts.reduce((a, b) => a + b, 0), kg = w.sets.reduce((a, s) => a + (s.kg || 0) * setReps(s), 0), all = w.sets.flatMap(s => fullReps(s).map(r => [r, s.ex])), work = w.sets.reduce((a, s) => a + setWork(s), 0), span = Math.max(1, w.end - w.start);
+  const rests = w.sets.slice(1).map((s, i) => s.start - (w.sets[i].end || w.sets[i].start)).filter(x => x > 5000), same = counts.every(c => c === counts[0]);
+  const strip = w.sets.map(s => `<i style="left:${(100 * (s.start - w.start) / span).toFixed(2)}%;width:${(100 * Math.max(0, (s.end || s.start) - s.start) / span).toFixed(2)}%;background:${EX_COL[s.ex]}"></i>`).join('');
+  const full = all.length ? Math.round(100 * all.filter(([r, ex]) => onTarget(r, ex)).length / all.length) : null, one1 = w.groups.length === 1 ? stats(w.sets).key : NaN;
+  const box = (v, u, sub) => `<div class="ws"><b>${v}<em>${u}</em></b><small>${sub}</small></div>`;
+  return `<div class="wstats"><div class="ws wide"><b>${span < 6e4 ? '<1' : Math.round(span / 6e4)}<em> min</em></b><div class="strip2" role="img" aria-label="${esc(many(w.sets.length, 'set'))} across the workout, rest in between">${strip}</div><small>${fmtClock(work)} lifting${rests.length ? ` · ${fmtClock(mean(rests))} rest between sets` : ''}</small></div>
+    ${box(same ? `${w.sets.length} × ${counts[0]}` : reps, same ? '' : ' reps', same ? `${reps} reps${kg ? ` · ${Math.round(kg).toLocaleString('en-GB')} kg` : ''}` : `${many(w.sets.length, 'set')}${kg ? ` · ${Math.round(kg).toLocaleString('en-GB')} kg` : ''}`)}
+    ${all.length ? box(mean(all.map(([r]) => r.dur)).toFixed(1), ' s per rep', [isNaN(one1) ? '' : `${Math.round(one1)}${keyUnit(w.groups[0].ex)} ${DIAL[w.groups[0].ex].label.toLowerCase()}`, `${full}% full range`].filter(Boolean).join(' · ')) : ''}</div>`;
 }
 // a small chart: one column per set, box over dots, shaded target
 function mini(title, sets, get, { band, u = '', f = whole, zero }) {
@@ -1516,10 +1600,10 @@ function miniBalance(ex, sets) {
   cols.forEach((v, i) => { const cx = sl * (i + .5), X = z => cx + z / m * half; o.push(`<rect x="${X(-B.even)}" y="4" width="${X(B.even) - X(-B.even)}" height="84" fill="${GOOD}" opacity=".13"/><line x1="${cx}" x2="${cx}" y1="4" y2="88" stroke="#eef3ef" stroke-dasharray="2 4" stroke-linecap="round"/>`); if (v.length) { const md = quant(v, .5); o.push(`<line x1="${X(md)}" x2="${X(md)}" y1="4" y2="88" stroke="#fff" stroke-width="2.5"/>`); v.forEach((z, j) => o.push(`<circle cx="${X(z)}" cy="${v.length > 1 ? 82 - j * 72 / (v.length - 1) : 46}" r="2.6" fill="${Math.abs(z) < B.even ? '#cfd8d2' : z > 0 ? '#f08a5d' : '#7cc4ff'}"/>`)); } o.push(`<text x="${cx}" y="${h - 2}" text-anchor="middle" fill="${MUTE}">${i + 1}</text>`); });
   return `<figure class="mini"><figcaption>${ex === 'squat' ? 'Weight split' : 'Leading arm'} <b>${balText(mean(all), ex)}</b></figcaption><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Left and right balance for each set">${o.join('')}</svg></figure>`;
 }
-const miniSet = r => `<div class="minis"><p><b>${esc(EX[r.ex].name)}</b><small>by set</small></p>${mini('Seconds per rep', r.sets, z => z.dur, { band: speedAim(r.ex), f: one, u: ' s', zero: true })}${mini(keyLabel(r.ex), r.sets, z => sweet(z, r.ex), { band: [DIAL[r.ex].lo, DIAL[r.ex].hi], u: keyUnit(r.ex) })}${BALANCE[r.ex] ? miniBalance(r.ex, r.sets) : ''}</div>`;
+const miniSet = r => `<div class="minis">${mini('Seconds per rep', r.sets, z => z.dur, { band: speedAim(r.ex), f: one, u: ' s', zero: true })}${mini(keyLabel(r.ex), r.sets, z => sweet(z, r.ex), { band: [DIAL[r.ex].lo, DIAL[r.ex].hi], u: keyUnit(r.ex) })}${BALANCE[r.ex] ? miniBalance(r.ex, r.sets) : ''}</div>`;
 const picked = {}; // workout id → which stop is open
 const timeline = w => { const runs = runsOf(w), k = picked[w.id];
-  return `<div class="tl" data-tl="${esc(w.id)}"><div class="tlrail">${runs.map((r, i) => `<button class="stop${k === i ? ' on' : ''}" data-stop="${i}" aria-expanded="${k === i}" style="--c:${EX_COL[r.ex]}"><small>${esc(fmtTime(r.sets[0].start))}</small><span class="dot"></span><span class="what"><span class="blobs">${r.sets.map(s => `<i>${setReps(s)}${s.kg ? `×${esc(s.kg)}kg` : ' reps'}</i>`).join('')}</span><b>${esc(EX[r.ex].name)}</b></span></button>${k === i ? `<div class="tlin">${miniSet(r)}</div>` : ''}`).join('')}</div><div class="tlside">${k != null && runs[k] ? miniSet(runs[k]) : workoutStats(w)}</div></div>`; };
+  return `<div class="tl" data-tl="${esc(w.id)}">${workoutStats(w)}<div class="tlrail">${runs.map((r, i) => `<button class="stop${k === i ? ' on' : ''}" data-stop="${i}" aria-expanded="${k === i}" style="--c:${EX_COL[r.ex]}"><b>${esc(EX[r.ex].name)}</b><span class="blobs">${r.sets.map(s => `<i>${setReps(s)}${deepReps(s) ? `+${deepReps(s)}` : ''}${s.kg ? `×${esc(s.kg)}kg` : ''}</i>`).join('')}</span></button>${k === i ? miniSet(r) : ''}`).join('')}</div></div>`; };
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-stop]'); if (!b) return; const box = b.closest('[data-tl]'), id = box.dataset.tl, i = +b.dataset.stop; if (picked[id] === i) delete picked[id]; else picked[id] = i; const w = workoutOf(id); if (w) { box.outerHTML = timeline(w); document.querySelector(`[data-tl="${CSS.escape(id)}"] [data-stop="${i}"]`)?.focus({ preventScroll: true }); } });
 const allWorkouts = () => [...new Set(saved.map(s => s.wid))].map(workoutOf).filter(Boolean).sort((a, b) => b.start - a.start);
 function activeWorkout() { const w = allWorkouts()[0]; return w && !w.done && Date.now() - w.end < WORKOUT_GAP ? w : null; }
@@ -1585,7 +1669,7 @@ function liveTimes() { // the workout happening now, including the set in progre
 const fmtLong = ms => { const x = Math.floor(ms / 1000), h = Math.floor(x / 3600); return h ? `${h}:${String(Math.floor(x % 3600 / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}` : fmtClock(ms); };
 const splitBar = (work, rest) => { const p = work + rest ? Math.round(100 * work / (work + rest)) : 0;
   return `<div class="split" role="img" aria-label="${p}% exercising"><i style="width:${p}%"></i></div><div class="splitk"><span>Exercising <b>${fmtLong(work)}</b> · ${p}%</span><span>Resting <b>${fmtLong(rest)}</b> · ${100 - p}%</span></div>`; };
-function paintFinish() { const on = running && mode === 'live'; const f = on && page === 'train'; if (document.body.classList.contains('rec') !== f) { document.body.classList.toggle('rec', f); if (f) scrollTo({ top: 0 }); drawTrace(); } $('stage').classList.toggle('live', on); $('stage').classList.toggle('gated', on && !!gate); if (!on) paintGuide('off'); const any = !!(on && gate && !gate.skip && !gate.count && gate.stuck), fb = $('finish'); fb.textContent = any ? 'Start anyway' : 'Finish set'; fb.disabled = !any && !cur.reps.length; $('stFin').hidden = !on || !!gate || !!resting || !cur.reps.length; }
+function paintFinish() { $('stage').classList.toggle('low', cv.clientHeight > 0 && cv.clientHeight < 330); const on = running && mode === 'live'; const f = on && page === 'train'; if (document.body.classList.contains('rec') !== f) { document.body.classList.toggle('rec', f); if (f) scrollTo({ top: 0 }); drawTrace(); } $('stage').classList.toggle('live', on); $('stage').classList.toggle('gated', on && !!gate); if (!on) paintGuide('off'); const any = !!(on && gate && !gate.skip && !gate.count && gate.stuck), fb = $('finish'); fb.textContent = any ? 'Start anyway' : 'Finish set'; fb.disabled = !any && !cur.reps.length; $('stFin').hidden = !on || !!gate || !!resting || !cur.reps.length; }
 function tickRest() {
   paintFinish();
   const T = liveTimes(), w = activeWorkout();
@@ -1617,6 +1701,11 @@ const setRow = (s, i) => { const q = stats([s]), u = EX[s.ex].unit || '°', cell
 
 let wkId = null, wkEdit = false;
 function openWorkout(id) { wkId = id; wkEdit = false; showPage('workout'); scrollTo({ top: 0 }); }
+// The Home Screen widget can't see this app's data. This hands Claude the numbers (no video, no pictures) to put on it.
+const widgetText = w => 'Update my "Latest workout" widget. Replace its data.json with this:\n' + JSON.stringify({ at: new Date().toISOString(), start: new Date(w.start).toISOString(), end: new Date(w.end).toISOString(),
+  sets: w.sets.map(s => { const st = stats([s]), n = (v, d) => v == null || isNaN(v) ? null : +v.toFixed(d); return { name: EX[s.ex].name, reps: setReps(s), kg: s.kg || 0, secs: n(st.dur, 1), angle: keyUnit(s.ex) === '°' ? n(st.key, 0) : null, balance: st.balN ? n(st.bal, 1) : null }; }) });
+async function sendToWidget(w) { const text = widgetText(w);
+  try { if (PHONE && navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast('Copied. Paste it into Claude'); } } catch (e) { if (e.name !== 'AbortError') toast('Could not share that'); } }
 function renderWorkout() {
   const w = workoutOf(wkId); if (!w) return showPage('history');
   const el = $('pWorkout'), list = allWorkouts(), at = list.findIndex(x => x.id === w.id), before = list[at + 1], st = stats(w.sets);
@@ -1627,7 +1716,6 @@ function renderWorkout() {
       <button class="outline" id="wkBack">All workouts</button></div>
     <input class="wname" id="wkName" value="${esc(w.name)}" maxlength="60" aria-label="Workout name, tap to rename">
     <div class="wrow" style="margin-top:8px">${timeline(w)}</div>
-    <div style="margin-top:12px">${(() => { const k = w.sets.reduce((a, s) => a + setWork(s), 0); return splitBar(k, Math.max(0, w.end - w.start - k)); })()}</div>
     ${w.groups.map(g => {
       const a = stats(g.sets), hit = g.sets.flatMap(fullReps).filter(r => onTarget(r, g.ex)).length;
       return `<div class="wex"><header><div><h3>${esc(EX[g.ex].name)}</h3></div></header>
@@ -1645,6 +1733,7 @@ function renderWorkout() {
           ${wkEdit ? `<div class="wedit">${n ? `<button data-split="${esc(s.id)}">Start a new workout here</button>` : ''}<button data-rm="${esc(s.id)}">Delete set</button></div>` : ''}`; }).join('')}</div>`; }).join('')}
     <div class="ractions">
       ${live ? '<button class="big" id="wkGo" style="min-height:48px">NEXT SET</button><button id="wkDone">Finish workout</button>' : ''}
+      <button id="wkSend">Send to widget</button>
       ${canReopen ? '<button id="wkReopen">Carry on this workout</button>' : ''}
       <button id="wkEdit" aria-pressed="${wkEdit}">${wkEdit ? 'Done editing' : 'Edit'}</button>
       ${wkEdit && before ? `<button id="wkJoin">Join with ${esc(fmtDate(before.start))}, ${esc(fmtTime(before.start))}</button>` : ''}
@@ -1653,6 +1742,7 @@ function renderWorkout() {
   const on = (id, fn) => { if ($(id)) $(id).onclick = fn; };
   on('wkBack', () => showPage('history')); on('wkGo', () => showPage('train')); on('wkDone', finishWorkout);
   on('wkReopen', async () => { await setMeta(w.id, { done: false }); showPage('train'); });
+  on('wkSend', () => sendToWidget(w));
   on('wkEdit', () => { wkEdit = !wkEdit; renderWorkout(); });
   on('wkDel', () => deleteSets(w.sets.map(s => s.id)));
   on('wkJoin', async () => {
@@ -1764,7 +1854,7 @@ const speedAim = exk => [EX[exk].minDur ? 1.2 : TEMPO.lo, TEMPO.hi];
 const onTarget = (r, exk) => { const D = DIAL[exk], a = sweet(r, exk); return a != null && (D.pick === 'min' ? a <= D.hi : a >= D.lo); };
 const targetWord = exk => exk === 'press' ? 'reps fully locked out' : ['curl', 'shrug', 'pullup'].includes(exk) ? 'reps at full range' : 'reps deep enough';
 function checkRep(r, exk) { if (!r.partial && !r.pending && onTarget(r, exk)) r.faults = r.faults.filter(f => f !== 'sq_depth'); delete r.score; delete r.parts; return r; } // one rule for deep enough
-const rateSet = s => { delete s._base; delete s._arm; s.reps.forEach(r => { checkRep(r, s.ex); const b = balanceOf(s, r); if (b == null) delete r.bal; else r.bal = b; }); return s; };
+const rateSet = s => { delete s._base; delete s._arm; s.reps.forEach(r => { checkRep(r, s.ex); const b = balanceOf(s, r); if (b == null) delete r.bal; else r.bal = b; const v = speedOf(s, r); if (v) r.sp = v; else delete r.sp; }); return s; };
 const keyLabel = exk => ownDial(exk) ? 'Knee angle at the bottom' : EX[exk].rom.label.replace(' (% of relaxed)', '');
 const keyUnit = exk => DIAL[exk].pct ? '%' : '°';
 
@@ -1880,15 +1970,17 @@ function chartSet(ex, cols, per) {
   return `<div class="plots">${plot({ title: `Reps per ${per}`, kind: 'bar', zero: true, min: 1, items: cols.map(c => it(c, { v: c.sets.reduce((a, s) => a + setReps(s), 0) })) })}
     ${per === 'workout' && cols.some(kg) ? plot({ title: 'Heaviest set, kg', kind: 'bar', zero: true, f: v => +v.toFixed(1), items: cols.map(c => it(c, { v: kg(c) || null })) }) : ''}
     ${plot({ title: 'Seconds per rep', kind: 'box', zero: true, f: one, u: ' s', band: timeBand(ex), items: cols.map(c => it(c, { vals: reps(c).map(r => r.dur) })) })}
+    ${RISES[ex] && cols.some(c => c.sets.some(s => lostSpeed(s) != null)) ? plot({ title: `Speed lost by the last rep, %`, kind: 'bar', zero: true, u: '%', items: cols.map(c => { const v = c.sets.map(lostSpeed).filter(x => x != null); return it(c, { v: v.length ? mean(v) : null }); }) }) : ''}
     ${plot({ title: keyLabel(ex), kind: 'box', u: keyUnit(ex), min: 10, band: angleBand(ex), ends: ENDS[ex], items: cols.map(c => it(c, { vals: reps(c).map(r => sweet(r, ex)).filter(v => v != null) })) })}
     ${BALANCE[ex] ? balanceChart(ex, cols.map(c => it(c, { vals: reps(c).map(r => r.bal).filter(v => v != null) }))) : ''}</div>`;
 }
 const exerciseCharts = (ex, sets) => chartSet(ex, sets.map((s, i) => ({ label: sets.length > 6 ? i + 1 : `Set ${i + 1}`, name: `Set ${i + 1}`, attr: `data-set="${esc(s.id)}"`, sets: [s] })), 'set');
 // one set: a mark for each rep
 function setCharts(set) {
-  const rs = fullReps(set), it = (r, o) => ({ label: r.n, name: `Rep ${r.n}`, attr: `data-rep="${r.t0}"`, ...o }), ex = set.ex; if (!rs.length) return '';
+  const sp = new Map(speeds(set).map(z => [z.r, z.pct])), lim = stopAt(), rs = fullReps(set), it = (r, o) => ({ label: r.n, name: `Rep ${r.n}`, attr: `data-rep="${r.t0}"`, ...o }), ex = set.ex; if (!rs.length) return '';
   return `<div class="plots">${plot({ title: keyLabel(ex), kind: 'dot', u: keyUnit(ex), min: 10, band: angleBand(ex), ends: ENDS[ex], items: rs.map(r => it(r, { v: sweet(r, ex) })) })}
     ${plot({ title: 'Seconds per rep', kind: 'bar', zero: true, f: one, u: ' s', band: timeBand(ex), items: rs.map(r => it(r, { v: r.dur })) })}
+    ${sp.size > 2 ? plot({ title: 'Lifting speed, % of fastest rep', kind: 'bar', zero: true, max: 100, step: 25, u: '%', band: lim ? [100 - lim, 100, `stop below ${100 - lim}%`] : null, items: rs.map(r => it(r, { v: sp.get(r) ?? null })) }) : ''}
     ${BALANCE[ex] ? balanceChart(ex, [{ label: '', name: 'This set', attr: '', vals: rs.filter(r => r.bal != null).map(r => r.bal), nums: rs.filter(r => r.bal != null).map(r => r.n) }]) : ''}</div>`;
 }
 const faultBars = (faults, n) => { const q = Object.entries(faults).filter(([f]) => FAULTS[f]).sort((a, b) => b[1] - a[1]); return q.length ? `<figure class="plot"><figcaption><b>Faults, share of reps</b></figcaption>${q.map(([f, k]) => `<div class="fb"><span>${esc(FAULTS[f].t)}</span><i><u style="width:${100 * k / n}%"></u></i><b>${k} of ${n}</b></div>`).join('')}</figure>` : ''; };
@@ -1901,7 +1993,7 @@ function stats(sets) {
   const faults = {};
   full.forEach(r => r.faults.forEach(f => faults[f] = (faults[f] || 0) + 1));
   return {
-    n: full.length, partial: reps.length - full.length, sessions: sets.length,
+    n: full.length, deep: reps.filter(r => r.deep).length, partial: reps.filter(r => r.partial && !r.deep).length, sessions: sets.length,
     rom: mean(full.map(r => r.rom)), romSd: sd(full.map(r => r.rom)), ...(() => { const k = sets.length ? full.map(r => sweet(r, sets[0].ex)).filter(v => v != null) : []; return { key: mean(k), keySd: sd(k) }; })(), dur: mean(full.map(r => r.dur)), durSd: sd(full.map(r => r.dur)),
     faults, ...(() => { const q = full.map(r => r.bal).filter(v => v != null); return { balN: q.length, bal: mean(q), balSd: sd(q) }; })()
   };
@@ -1928,6 +2020,72 @@ function drawShot(canvas, shot, exk, faultId, aspect, labelText) {
   if (shot?.img) { const im = new Image(); im.onload = () => go(im); im.onerror = () => go(null); im.src = shot.img; } else go(null);
 }
 
+/* =============== lab check ===============
+   After a set, runs every frame of its video through a much larger tracking model than a live camera allows, and
+   re-reads each rep from that. On a Mac only. The video never leaves the device; only the model is downloaded, once.
+   Model: RTMW3D-L (Jiang et al., RTMW 2024; Apache 2.0), run with ONNX Runtime on the graphics chip. */
+const LAB = { ort: 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.24.3/dist/', url: 'https://huggingface.co/RabbitDaisuke/rtmw3d-webgpu-onnx/resolve/2fc6f257743eb890a340a50bbaa3e46c5a313e83/onnx/rtmw3d-l-fp16.onnx',
+  sha: '964b2f7679073542a3bb85b9346bbb8c836e3a1f9d4e8a6130cf1bd144970252', w: 288, h: 384, mean: [123.675, 116.28, 103.53], std: [58.395, 57.12, 57.375],
+  to: { 0: 0, 7: 3, 8: 4, 11: 5, 12: 6, 13: 7, 14: 8, 15: 9, 16: 10, 23: 11, 24: 12, 25: 13, 26: 14, 27: 15, 28: 16, 29: 19, 30: 22, 31: 17, 32: 20 } };
+const labCan = !PHONE && 'gpu' in navigator && navigator.maxTouchPoints < 2;
+let labSess = null, labBusy = null;
+async function labLoad(step) {
+  if (labSess) return labSess;
+  const box = await caches.open('form-coach-libs-1'); let r = await box.match(LAB.url), bytes = r && await r.arrayBuffer();
+  if (!bytes) { step('Downloading the lab model, 115 MB, once'); r = await fetch(LAB.url); if (!r.ok) throw Error('The lab model could not be downloaded'); bytes = await r.arrayBuffer(); }
+  const sum = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(x => x.toString(16).padStart(2, '0')).join('');
+  if (sum !== LAB.sha) { await box.delete(LAB.url); throw Error('The lab model did not download properly'); }
+  await box.put(LAB.url, new Response(bytes.slice(0))).catch(() => {});
+  step('Starting the lab model'); const ort = await import(LAB.ort + 'ort.webgpu.min.mjs'); ort.env.wasm.wasmPaths = LAB.ort; ort.env.wasm.numThreads = 1;
+  return labSess = { ort, s: await ort.InferenceSession.create(bytes, { executionProviders: ['webgpu'] }) };
+}
+// one frame: cut out the person, run the model, put the joints back into picture coordinates
+const labCv = document.createElement('canvas'); labCv.width = LAB.w; labCv.height = LAB.h; const lg = labCv.getContext('2d', { willReadFrequently: true });
+async function labFrame(L, src, f, W, H) {
+  let x0 = 1, x1 = 0, y0 = 1, y1 = 0; for (let i = 0; i < 33; i++) if (f.lm[i * 3 + 2] > .3) { const x = f.lm[i * 3], y = f.lm[i * 3 + 1]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  if (x1 <= x0) return null; const cx = (x0 + x1) / 2 * W, cy = (y0 + y1) / 2 * H, bh = Math.max((y1 - y0) * H * 1.3, (x1 - x0) * W * 1.3 * LAB.h / LAB.w), k = LAB.h / bh, X = cx - LAB.w / k / 2, Y = cy - bh / 2;
+  lg.setTransform(1, 0, 0, 1, 0, 0); lg.fillStyle = '#7f7f7f'; lg.fillRect(0, 0, LAB.w, LAB.h);
+  if (f.mir) lg.setTransform(-k, 0, 0, k, (W - X) * k, -Y * k); else lg.setTransform(k, 0, 0, k, -X * k, -Y * k); lg.drawImage(src, 0, 0, W, H);
+  const px = lg.getImageData(0, 0, LAB.w, LAB.h).data, N = LAB.w * LAB.h, a = new Float32Array(3 * N); for (let c = 0; c < 3; c++) for (let i = 0; i < N; i++) a[c * N + i] = (px[i * 4 + c] - LAB.mean[c]) / LAB.std[c];
+  const o = await L.s.run({ input: new L.ort.Tensor('float32', a, [1, 3, LAB.h, LAB.w]) }), K = o.keypoints.data, S = o.scores.data, lm = Float32Array.from(f.lm);
+  for (const [m, j] of Object.entries(LAB.to)) if (S[j] > .35) { lm[m * 3] = (X + K[j * 3] / k) / W; lm[m * 3 + 1] = (Y + K[j * 3 + 1] / k) / H; }
+  return lm;
+}
+// read the key angle of every rep again from the saved frames
+function reread(set) {
+  const keep = [W, H, frontOn, shrugBase, exKey], fr = set.rec.frames, ex = EX[set.ex], R = makeRefs(), vis = sd => mean(fr.map(f => mean(ex.need.map(k => f.lm[SIDE[sd][k] * 3 + 2])))), side = vis('l') >= vis('r') ? 'l' : 'r';
+  try {
+    W = set.rec.W; H = set.rec.H; exKey = set.ex; shrugBase = 0; const L = fr.map(unpack); frontOn = !!ex.front && L.filter(u => lookFront(u.lm)).length > L.length / 2;
+    const Cs = L.map((u, i) => { const C = buildC(u.lm, u.wl, side); updateRefs(C, fr[i].t, R, set.ex); return C; });
+    const raw = Cs.map((C, i) => { C.lr = bothSidesAngles(C, L[i].lm, L[i].wl, set.ex, n => R.get(n)); const v = ex.metric(C), d = ownDial(set.ex) ? dialValue(C, set.ex) : v; return [v, d]; });
+    const sm = raw.map((_, i) => [0, 1].map(c => { let z = 0, n = 0; for (let j = Math.max(0, i - 4); j <= Math.min(raw.length - 1, i + 4); j++) { const g = Math.exp(-(((fr[j].t - fr[i].t) / 45) ** 2) / 2), v = raw[j][c]; if (v != null && isFinite(v)) { z += g * v; n += g; } } return n ? z / n : null; }));
+    const pick = (r, c, how) => { const v = sm.filter((_, i) => fr[i].t >= r.t0 && fr[i].t <= r.t1 + 900).map(x => x[c]).filter(x => x != null); return v.length ? Math.round(Math[how](...v)) : null; };
+    return { v: sm.map(x => x[0]), reps: set.reps.map(r => r.partial ? null : { rom: pick(r, 0, ex.rom.pick), dial: pick(r, 1, DIAL[set.ex].pick) }) };
+  } finally { [W, H, frontOn, shrugBase, exKey] = keep; }
+}
+async function labCheck(set, step = () => {}) {
+  const c = await DB.getClip(set.id).catch(() => null); if (!c?.clean) throw Error('This set has no video the lab model can use');
+  const L = await labLoad(step), v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; const url = URL.createObjectURL(c.blob); v.src = url;
+  try {
+    await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(Error('The video of this set could not be opened')); });
+    const seek = t => new Promise(ok => { const h = setTimeout(ok, 1500); v.onseeked = () => { clearTimeout(h); ok(); }; v.currentTime = t; });
+    const fr = set.rec.frames, before = reread(set), out = []; let got = 0;
+    for (let i = 0; i < fr.length; i++) { const t = (fr[i].t - c.t0) / 1000; let lm = null; if (t >= 0 && !(t > v.duration)) { await seek(t + .002); lm = await labFrame(L, v, fr[i], set.rec.W, set.rec.H); } out.push(lm); if (lm) got++; if (i % 5 === 0) step(`Lab check ${Math.round(100 * i / fr.length)}%`); }
+    if (got < fr.length * .8) throw Error('Too little of this set is on video');
+    fr.forEach((f, i) => { if (out[i]) { f.lm0 ??= f.lm; f.lm = out[i]; } });
+    const now = reread(set), diff = []; now.reps.forEach((q, i) => { const r = set.reps[i], b = before.reps[i]; if (!q) return; r.live ??= { rom: r.rom, dial: r.dial }; const own = ownDial(set.ex) ? 'dial' : 'rom'; if (q[own] != null && b[own] != null) diff.push(Math.abs(q[own] - b[own])); if (q.rom != null) r.rom = q.rom; if (ownDial(set.ex) && q.dial != null) r.dial = q.dial; });
+    fr.forEach((f, i) => { if (f.v != null && now.v[i] != null) { f.v0 ??= f.v; f.v = now.v[i]; } });
+    set.lab = { at: Date.now(), off: diff.length ? mean(diff) : null }; rateSet(set); await DB.put(set); return set;
+  } finally { v.removeAttribute('src'); URL.revokeObjectURL(url); }
+}
+async function labUndo(set) { for (const f of set.rec.frames) { if (f.lm0) { f.lm = f.lm0; delete f.lm0; } if (f.v0 != null) { f.v = f.v0; delete f.v0; } } for (const r of set.reps) if (r.live) { Object.assign(r, r.live); delete r.live; } delete set.lab; rateSet(set); await DB.put(set); }
+async function paintLab(set) {
+  const b = $('rpLab'); if (!b) return; if (set.lab) { b.hidden = false; b.textContent = 'Go back to live readings'; b.onclick = async () => { await labUndo(set); openReport(set.id); }; return; }
+  if (!labCan || set.ex === 'shrug' || !(await DB.getClip(set.id).catch(() => null))?.clean) return;
+  b.hidden = false; b.textContent = labBusy ? 'Lab check running' : 'Lab check'; b.disabled = !!labBusy;
+  b.onclick = async () => { if (labBusy) return; labBusy = set.id; b.disabled = true; try { await labCheck(set, t => { const q = $('rpLab'); if (q && q.dataset.for === set.id) q.textContent = t; }); labBusy = null; if (page === 'report' && $('rpLab')?.dataset.for === set.id) openReport(set.id); else toast('Lab check done'); } catch (e) { labBusy = null; toast(e.message || 'The lab check did not work on this device'); paintLab(set); } };
+}
+
 /* =============== coach report =============== */
 function openReport(id) {
   const set = byId(id); if (!set) return;
@@ -1943,6 +2101,7 @@ function openReport(id) {
     <div class="rhead"><div><p class="mute" style="margin:0">${esc(fmtDate(set.start))} · ${esc(fmtTime(set.start))}</p><h2>${esc(ex.name)} – set ${sibs.indexOf(set) + 1}</h2></div>
       <button class="outline" id="rpWk">View workout</button></div>
     <div class="setnav">${sibs.length > 1 ? `<button id="rpPrev" aria-label="Previous set" ${sibs.indexOf(set) ? '' : 'disabled'}>◀</button><span>Set ${sibs.indexOf(set) + 1} of ${sibs.length}</span><button id="rpNext" aria-label="Next set" ${sibs.indexOf(set) < sibs.length - 1 ? '' : 'disabled'}>▶</button>` : ''}
+      <button id="rpWatch" hidden>▶ Watch video</button>
       ${activeWorkout()?.id === set.wid ? '<button class="nx" id="rpGo">Do next set</button>' : ''}</div>
     <label class="wtrow" style="margin:12px 0">Weight <input id="rpKg" type="number" inputmode="decimal" min="0" max="999" step="0.5" value="${esc(set.kg ?? '')}"> kg</label>
     <div class="kpis">
@@ -1950,9 +2109,10 @@ function openReport(id) {
       <div><span class="num">${pm(st.dur, st.durSd, one)}</span><span>seconds per rep</span></div>
       <div><span class="num">${full.filter(r => onTarget(r, set.ex)).length}<em> of ${st.n}</em></span><span>${targetWord(set.ex)}</span></div>
       <div><span class="num">${pm(st.key, st.keySd, whole, keyUnit(set.ex))}</span><span>${esc(keyLabel(set.ex).toLowerCase())}</span></div>
+      ${set.lab?.off != null ? `<div style="grid-column:1/-1"><span class="num">${set.lab.off.toFixed(1)}°</span><span>average gap between live and lab readings. Lab readings are shown</span></div>` : ''}
       ${st.balN ? balTile(st, set.ex) : BALANCE[set.ex] ? '<div style="grid-column:1/-1"><span class="num">–</span><span>left/right balance: film front-on</span></div>' : ''}
     </div>
-    <div class="fixcount"><span>Count wrong? Set the right number</span><span class="fcctl"><button id="fcMinus" aria-label="One fewer rep">−</button><b id="fcVal">${set.trueCount ?? st.n}</b><button id="fcPlus" aria-label="One more rep">+</button></span><span id="fcNote">${st.partial ? many(st.partial, 'half rep') + ' not counted' : ''}</span></div>
+    <div class="fixcount"><span>Count wrong? Set the right number</span><span class="fcctl"><button id="fcMinus" aria-label="One fewer rep">−</button><b id="fcVal">${set.trueCount ?? st.n}</b><button id="fcPlus" aria-label="One more rep">+</button></span><span id="fcNote">${[st.deep ? many(st.deep, 'deep half rep') : '', st.partial ? many(st.partial, 'half rep') + ' not counted' : ''].filter(Boolean).join(', ')}</span></div>
     ${setCharts(set)}
     ${ranked.length ? `<h3>Fix these first</h3>` : ''}
     ${ranked.map(([fid, n], i) => { const F = FAULTS[fid]; return `
@@ -1970,10 +2130,12 @@ function openReport(id) {
       <button class="star" id="rpStar" aria-pressed="${!!set.starred}">${set.starred ? '★ Saved as example' : '☆ Save as example'}</button>
       <input id="rpNote" placeholder="Note – e.g. how it felt" value="${esc(set.note)}" aria-label="Note for this set">
       <button id="rpReplay">Replay set</button>
+      <button id="rpLab" data-for="${esc(set.id)}" hidden>Lab check</button>
       <button id="rpDel">Delete</button>
     </div>`;
   ranked.forEach(([fid], i) => { const [shot] = shotFor(fid); drawShot($('fc' + i), shot, set.ex, fid, aspect); });
   if (best) drawShot($('fcBest'), best.key, set.ex, null, aspect, `${ex.rom.label.split(' at')[0]} ${best.rom}${unit}`);
+  paintLab(set); DB.clipIds().then(ids => { const b = $('rpWatch'); if (b && ids.includes(set.id)) { b.hidden = false; b.onclick = () => enterReplay(set, set.rec.frames[0]?.t); } }).catch(() => {});
   $('rpWk').onclick = () => openWorkout(set.wid);
   const go = d => openReport(sibs[sibs.indexOf(set) + d].id);
   if (sibs.length > 1) { $('rpPrev').onclick = () => go(-1); $('rpNext').onclick = () => go(1); }
@@ -2176,7 +2338,6 @@ function renderHome() {
 }
 $('hTrain').onclick = () => showPage('train');
 $('hHist').onclick = () => showPage('history');
-$('hProg').onclick = () => showPage('progress');
 
 /* =============== camera + model =============== */
 // Three sizes of the same tracker. Bigger = more accurate and slower. Start on Heavy, then time it on this device:
@@ -2217,12 +2378,35 @@ function timeTier(ms) { // only frames with a person in them count
   else if (tier === 'full' && med > FULL_MAX) switchTier('lite');
   else if (tier === 'full' && med < FULL_FAST && !store.get('noHeavy', false)) switchTier('heavy');
 }
+/* The widest picture the camera gives, so you can stand closer. On newer iPhones the front camera has an ultra-wide lens.
+   A Mac's own camera can't zoom out, but a Mac can use an iPhone as its camera: pick it from the list. */
+const LYING = new Set(['pushup', 'bench']);
+const cams = async () => (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+let camId = store.get('cam', '');
+async function widest() {
+  const size = PHONE && LYING.has(exKey) ? { width: { ideal: 1280 }, height: { ideal: 960 } } : { width: { ideal: 1280 }, height: { ideal: 720 } };
+  const get = video => navigator.mediaDevices.getUserMedia({ audio: false, video: { ...size, ...video } });
+  let st = null;
+  if (!PHONE && camId) try { st = await get({ deviceId: { exact: camId } }); } catch (e) { if (e.name === 'NotAllowedError') throw e; }
+  st ??= await get({ facingMode: facing });
+  try { // names are only readable once the camera is allowed
+    const all = await cams(), track = st.getVideoTracks()[0];
+    if (PHONE) { const w = all.find(d => /ultra.?wide/i.test(d.label) && (facing === 'user' ? /front/i : /back|rear/i).test(d.label));
+      if (w && track.label !== w.label) { st.getTracks().forEach(t => t.stop()); try { st = await get({ deviceId: { exact: w.deviceId } }); } catch { st = await get({ facingMode: facing }); } } }
+    else { const now = track.getSettings().deviceId; $('camSel').innerHTML = all.map((d, i) => `<option value="${esc(d.deviceId)}" ${d.deviceId === now ? 'selected' : ''}>${esc(d.label.replace(/ \([0-9a-f:]+\)$/i, '') || 'Camera ' + (i + 1))}</option>`).join(''); $('camBox').hidden = false; }
+    const t = st.getVideoTracks()[0], z = t.getCapabilities?.().zoom; if (z && t.getSettings().zoom !== z.min) await t.applyConstraints({ advanced: [{ zoom: z.min }] });
+  } catch (e) { console.warn('Could not widen the view', e); }
+  if (PHONE && LYING.has(exKey)) try { const t = st.getVideoTracks()[0], c = t.getCapabilities?.(); if (c?.width && c.width.max === c.height?.max) await t.applyConstraints({ width: { ideal: 1280 }, height: { ideal: 1280 } }); } catch {} // square sensor: use all of its width
+  return st;
+}
 async function openCam() {
   stream?.getTracks().forEach(t => t.stop());
-  stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } } });
+  stream = await widest();
   vid.srcObject = stream; await vid.play();
   if (mode === 'live') { W = cv.width = vid.videoWidth; H = cv.height = vid.videoHeight; }
 }
+$('camSel').onchange = async e => { camId = e.target.value; store.set('cam', camId); if (!running) return; try { await openCam(); openGate(); } catch { cue('Could not switch camera', 'bad'); } };
+navigator.mediaDevices?.addEventListener?.('devicechange', async () => { if (running && !PHONE) { const all = await cams(), on = $('camSel').value; $('camSel').innerHTML = all.map((d, i) => `<option value="${esc(d.deviceId)}" ${d.deviceId === on ? 'selected' : ''}>${esc(d.label.replace(/ \([0-9a-f:]+\)$/i, '') || 'Camera ' + (i + 1))}</option>`).join(''); } });
 let wake = null;
 $('go').onclick = async () => {
   const go = $('go'); go.disabled = true;
@@ -2261,6 +2445,7 @@ function loop() {
   const res = landmarker.detectForVideo(vid, now);
   const lm = res.landmarks?.[0], wl = res.worldLandmarks?.[0], took = performance.now() - now;
   const A = processFrame(lm, wl, now);
+  keepPicture(now);
   const [sl] = smoothLive(lm, null, now);
   drawFrame({ lm: sl, mir: facing === 'user', lr: lrShow }, A, true, exKey, liveRun >= 5 && rep ? liveFault : null);
   if (!DEBUG) drawDial(dialV, dialLast, exKey);
@@ -2269,6 +2454,7 @@ function loop() {
   frames++;
   if (now - fpsT > 1000) { $('fps')?.replaceChildren(frames + ' fps'); frames = 0; fpsT = now; }
 }
+const liveRefs = () => refs;
 function buildC(lm, wl, side) {
   const C = { j: joints(lm, side), L: joints(lm, 'l'), R: joints(lm, 'r'), nose: { x: lm[0].x * W, y: lm[0].y * H, v: lm[0].visibility ?? 1 }, tv: null, b: {} };
   // b = each joint blended from both sides, weighted by how clearly each is seen.
@@ -2284,8 +2470,8 @@ function buildC(lm, wl, side) {
   }
   return C;
 }
-function updateRefs(C, t) {
-  const j = C.b, both = EX[exKey].both;
+function updateRefs(C, t, refs = liveRefs(), exk = exKey) {
+  const j = C.b, both = EX[exk].both;
   if (okJ(j, 'h', 'k', 'a')) { refs.push('leg', t, dist(j.h, j.k) + dist(j.k, j.a)); refs.push('thigh', t, dist(j.h, j.k)); }
   for (const [sd, J] of [['l', C.L], ['r', C.R]]) if (J && okJ(J, 'h', 'k', 'a')) { refs.push('thigh' + sd, t, dist(J.h, J.k)); refs.push('shin' + sd, t, dist(J.k, J.a)); }
   if (okJ(j, 's', 'h')) { refs.push('torso', t, dist(j.s, j.h)); refs.push('torsoLong', t, dist(j.s, j.h), 30000); }
@@ -2324,7 +2510,7 @@ const FEET = 'feet', HANDS = 'hands', HIPS = 'hips', HEAD = 'head';
 const GUIDE = { // views to show; what must be in the picture
   squat: { views: ['front', 'side'], see: [HEAD, HIPS, FEET] }, trapdl: { views: ['side'], see: [HEAD, HIPS, FEET] }, rdl: { views: ['side'], see: [HEAD, HIPS, FEET] },
   curl: { views: ['side'], see: [HEAD, HANDS, HIPS] }, press: { views: ['press'], see: [HEAD, HANDS, HIPS], above: true }, shrug: { views: ['half'], see: [HEAD, HANDS] },
-  pushup: { views: ['pushup'], see: [HANDS, HIPS, FEET] }, bench: { views: ['bench'], see: [HANDS, HIPS] }, pullup: { views: ['hang'], see: [HANDS, HIPS] } };
+  pushup: { views: ['pushup'], see: [HEAD, HANDS, HIPS] }, bench: { views: ['bench'], see: [HANDS, HIPS] }, pullup: { views: ['hang'], see: [HANDS, HIPS] } };
 const SEE = { feet: [[27, 31], [28, 32]], hands: [[15], [16]], hips: [[23], [24]], head: [[0], [0]] };
 const TELL = { feet: "I can't see your feet. Step back or tilt the camera down", hands: "I can't see your hands. Step back a little", hips: "I can't see your hips. Step back", head: "I can't see your head. Step back or tilt the camera up", above: 'Leave room above your head. Step back a little' };
 function missing(lm, exk) { // → the first thing that isn't in the picture, or null
@@ -2341,8 +2527,8 @@ const POSES = (() => { // joints in body heights: x across, y up from the floor
     press: { w: .5, top: 1.24, head: [0, .93], sl: [-.095, .8], sr: [.095, .8], el: [-.17, .98], er: [.17, .98], wl: [-.17, 1.17], wr: [.17, 1.17], ...legsF, name: 'Facing the camera' },
     half: { w: .42, top: 1, floor: .4, head: [0, .93], sl: [-.095, .8], sr: [.095, .8], el: [-.15, .63], er: [.15, .63], wl: [-.16, .47], wr: [.16, .47], ...legsF, name: 'Head to hips' },
     hang: { w: .5, top: 1.28, head: [0, .93], sl: [-.095, .82], sr: [.095, .82], el: [-.18, 1.02], er: [.18, 1.02], wl: [-.2, 1.2], wr: [.2, 1.2], ...legsF, bar: true, name: 'Hanging from the bar' },
-    pushup: { w: 1.05, top: .45, head: [.47, .37], sl: [.33, .3], sr: [.33, .3], el: [.31, .16], er: [.31, .16], wl: [.33, .02], wr: [.33, .02], hl: [.05, .22], hr: [.05, .22], kl: [-.18, .15], kr: [-.18, .15], al: [-.42, .08], ar: [-.42, .08], tl: [-.43, .01], tr: [-.43, .01], name: 'Side-on' },
-    bench: { w: 1.05, top: .62, head: [.43, .3], sl: [.28, .29], sr: [.28, .29], el: [.26, .44], er: [.26, .44], wl: [.28, .58], wr: [.28, .58], hl: [-.02, .27], hr: [-.02, .27], kl: [-.25, .28], kr: [-.25, .28], al: [-.24, .05], ar: [-.24, .05], tl: [-.33, .02], tr: [-.33, .02], name: 'Side-on' } };
+    pushup: { w: .72, top: .45, head: [0.23, .37], sl: [0.09, .3], sr: [0.09, .3], el: [0.07, .16], er: [0.07, .16], wl: [0.09, .02], wr: [0.09, .02], hl: [-0.19, .22], hr: [-0.19, .22], kl: [-0.42, .15], kr: [-0.42, .15], al: [-0.66, .08], ar: [-0.66, .08], tl: [-0.67, .01], tr: [-0.67, .01], name: 'Side-on, head to hips' },
+    bench: { w: .72, top: .62, head: [0.23, .3], sl: [0.08, .29], sr: [0.08, .29], el: [0.06, .44], er: [0.06, .44], wl: [0.08, .58], wr: [0.08, .58], hl: [-0.22, .27], hr: [-0.22, .27], kl: [-0.45, .28], kr: [-0.45, .28], al: [-0.44, .05], ar: [-0.44, .05], tl: [-0.53, .02], tr: [-0.53, .02], name: 'Side-on, head to hips' } };
 })();
 let guideKey = '';
 function paintGuide(state) { // 'wait' | 'ready' | 'off'
@@ -2424,6 +2610,8 @@ function processFrame(lm, wl, now) {
   if (ev.rep && ex.count.kneeLimit && rep?.legMin < ex.count.kneeLimit) { rep = null; ev.rep = null; }
   // shallower than usual AND short of the lift's standard (lockout, chin over bar, depth) with the camera where it needs to be → half rep
   if (ev.rep && !ev.rep.half && rep && ex.count.std && ex.away && rep.frames && rep.viewOk / rep.frames > .6 && !rep.reached && ev.rep.amp < .8 * counter.state.typ) ev.rep.half = true;
+  if (ev.pulse) countDeep(ev.pulse);
+  if (ev.rep?.shortStart && countDeep({ t0: ev.rep.t0, t: ev.rep.t })) { rep = null; ev.rep = null; }
   if (ev.rep) repCounted(ev.rep);
   if (ev.disarmed) { settlePending(); dropTentative(); }
   if (A.ok && C && raw != null) {
@@ -2456,7 +2644,7 @@ DB.all().then(async all => { for (const x of all || []) if (x.kind === 'workout'
 navigator.storage?.persist?.().catch(() => {});
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) $('loadMsg').textContent = 'Camera is not available here. Open the app from its https:// link in Safari or Chrome, or from the Home Screen icon.';
-window.__fc = { fakeRun: v => { running = v; $('startBox').hidden = v; $('countBox').hidden = !v; }, get resting() { return resting; }, paintRest, store, dial: () => dialV, drawNow: (f, A) => { drawFrame({ lm: f.lm, mir: false, lr: lrShow }, A, true, exKey, null); drawDial(dialV, dialLast, exKey); }, bothSidesAngles, startTape, get tape() { return tape; }, clipReady, get replayT() { return rT; }, openGate, get gated() { return !!gate; }, get viewState() { return { frontOn, viewScore }; }, stats, setEx: k => { exKey = k; }, smoothLive, openWorkout, wMeta, allWorkouts, get tier() { return { tier, busy: tierBusy, ms: [...tierMs] }; }, processFrame, EX, FAULTS, analyse, joints, makeCounter, get cur() { return cur; }, endSet, openReport, showPage, get saved() { return saved; }, DB,
+window.__fc = { speedOf, speeds, lostSpeed, reread, labCheck, labLoad, labFrame, labUndo, keepPicture, widgetText, workoutOf, deepReps, sampleAt, get clip() { return clip; }, clipVid, enterReplay, fakeRun: v => { running = v; $('startBox').hidden = v; $('countBox').hidden = !v; }, get resting() { return resting; }, paintRest, store, dial: () => dialV, drawNow: (f, A) => { drawFrame({ lm: f.lm, mir: false, lr: lrShow }, A, true, exKey, null); drawDial(dialV, dialLast, exKey); }, bothSidesAngles, startTape, get tape() { return tape; }, clipReady, get replayT() { return rT; }, openGate, get gated() { return !!gate; }, get viewState() { return { frontOn, viewScore }; }, stats, setEx: k => { exKey = k; }, smoothLive, openWorkout, wMeta, allWorkouts, get tier() { return { tier, busy: tierBusy, ms: [...tierMs] }; }, processFrame, EX, FAULTS, analyse, joints, makeCounter, get cur() { return cur; }, endSet, openReport, showPage, get saved() { return saved; }, DB,
   setWH: (w, h) => { W = w; H = h; cv.width = w; cv.height = h; cur.rec.W = w; cur.rec.H = h; },
   flush: () => flushReps(),
   selectExercise: async k => { if (k === exKey) { resetCounter(); return; } exKey = k; store.set('ex', k); for (const c of chips.children) c.setAttribute('aria-pressed', c.dataset.k === k); await endSet(false); cur.ex = k; resetCounter(); renderTrain(); } };
