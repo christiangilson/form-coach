@@ -59,22 +59,22 @@ nav button[aria-current=page]{background:var(--go);color:#0f1412}
 <style>
 .home{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:8px 16px 32px}
 @media(max-width:640px){.home{grid-template-columns:minmax(0,1fr)}}
-.home{grid-template-columns:minmax(0,3fr) minmax(0,1fr)}.home>#hOver,.home>#hLast{grid-column:1/-1}.home>div:empty{display:none}
-.sport{display:grid;gap:4px 18px;align-content:center;border-radius:18px;padding:16px 18px;border:1px solid var(--line)}
-.sport.gym{grid-template-columns:96px 1fr auto;align-items:center;background:linear-gradient(120deg,#1f2b14,#0f1412 75%)}.sport.gym svg{grid-row:1/3;width:96px}.sport.gym h2{align-self:end}.sport.gym p{grid-column:2;align-self:start}.sport.gym .big{grid-column:3;grid-row:1/3;min-height:52px;padding:0 20px;font-size:18px}
-.sport.golf{background:linear-gradient(120deg,#10301f,#0f1412 75%);color:var(--mute)}.sport h2{font-size:32px;line-height:1}.sport p{margin:0;font-size:15px;color:var(--mute)}
-@media(max-width:640px){.home{grid-template-columns:minmax(0,1fr)}.sport.gym{grid-template-columns:72px 1fr}.sport.gym svg{width:72px}.sport.gym .big{grid-column:1/-1;grid-row:3;margin-top:10px}.sport.golf{order:9;display:flex;justify-content:space-between;align-items:center}.sport.golf h2{font-size:22px}}
+.home{grid-template-columns:minmax(0,1fr)}.home>div:empty{display:none}
+.sport{border-radius:18px;padding:14px 16px;border:1px solid var(--line)}.sport h2{font-size:32px;line-height:1}.sport p{margin:0;font-size:15px;color:var(--mute)}
+.sport.gym{background:linear-gradient(120deg,#1f2b14,#0f1412 75%)}.sport.gym header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0}.sport.gym header{flex-wrap:nowrap}.sport.gym header>div{min-width:0}@media(max-width:640px){.sport.gym .big{font-size:15px!important;padding:0 14px!important}#pReport .rhead{flex-wrap:nowrap}}
+.sport.gym .big{min-height:50px;padding:0 18px;font-size:18px;white-space:nowrap}
+.sport.golf{background:linear-gradient(120deg,#10301f,#0f1412 75%);color:var(--mute);display:flex;justify-content:space-between;align-items:center}.sport.golf h2{font-size:22px}
+.five{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
+.five button{background:none;border:0;border-radius:10px;padding:6px 2px;min-height:44px;text-align:center;color:inherit;display:grid;gap:3px;justify-items:center;align-content:start}.five button+button{box-shadow:-1px 0 0 var(--line)}.five button:hover{background:#ffffff08}.five button[aria-expanded=true]{background:#ffffff16}
+.five span{font-size:clamp(12px,3.1vw,16px);font-weight:600}.five b{font:800 clamp(34px,9.5vw,68px)/.95 "Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#fff}.five b.z{color:#56625c}.five small{font-size:clamp(11px,2.8vw,14px);color:var(--mute);line-height:1.2;font-weight:400}.five small i{font-style:normal;color:var(--go);font-weight:600}
+.sport .fnote{font-size:12px;text-align:right;margin-top:6px}.fived{border-top:1px solid var(--line);margin-top:8px;padding-top:10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:15px}.fived>figure,.fived>div{flex:1 1 100%;max-width:520px}.fived button{border:1px solid var(--line);padding:0 14px;min-height:40px}
 #gymStat{color:var(--mute);margin:0;font-size:15px}
 </style>
 <section id="pHome" class="home">
-  <div class="sport gym">
-    <svg viewBox="0 0 220 74" aria-hidden="true"><g transform="translate(0,-18)"><rect x="10" y="49" width="200" height="12" rx="6" fill="#eef3ef"/><rect x="28" y="22" width="18" height="66" rx="5" fill="#c6ff3d"/><rect x="48" y="32" width="12" height="46" rx="4" fill="#c6ff3d"/><rect x="174" y="22" width="18" height="66" rx="5" fill="#c6ff3d"/><rect x="160" y="32" width="12" height="46" rx="4" fill="#c6ff3d"/></g></svg>
-    <h2>Gym</h2><p id="gymStat"></p>
-    <button class="big" id="hTrain">START TRAINING</button>
-  </div>
-  <div class="sport golf"><h2>Golf</h2><p>Coming later</p></div>
+  <div class="sport gym"><header><div><h2>Gym</h2><p id="gymStat"></p></div><button class="big" id="hTrain">START WORKOUT</button></header><div id="hFive"></div></div>
   <div id="hOver"></div>
   <div id="hLast"></div>
+  <div class="sport golf"><h2>Golf</h2><p>Coming later</p></div>
 </section>
 
 <!-- ================= TRAIN ================= -->
@@ -263,11 +263,10 @@ ol.log .g{font-weight:600}
 .rep{padding:0 16px 32px}
 .rhead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:8px 0 14px}
 .rhead h2{font-size:40px;line-height:1.05}
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.kpis div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
-.kpis .num{font-size:38px;font-weight:800;line-height:1;display:block}
+.kpis{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 0}
+.kpis div{padding:0 12px;min-width:0}.kpis div+div{border-left:1px solid var(--line)}
+.kpis .num{font-size:36px;font-weight:800;line-height:1;display:block;white-space:nowrap}
 .kpis span:not(.num){font-size:13px;color:var(--mute)}
-@media(max-width:520px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .strip{display:flex;align-items:flex-end;gap:4px;height:70px;margin:14px 0 6px;padding:6px;background:var(--panel);border-radius:12px}
 .strip i{flex:1;border-radius:4px 4px 0 0;min-height:4px;background:var(--go)}
 .strip i.ok{background:var(--warn)}.strip i.fix{background:var(--bad)}.strip i.part{background:var(--line)}
@@ -282,10 +281,9 @@ ol.log .g{font-weight:600}
 .card button{padding:0 14px;border:1px solid var(--line);margin-top:8px;font-weight:600}
 .legend{display:flex;gap:14px;font-size:13px;color:var(--mute);margin-top:6px;flex-wrap:wrap}
 .legend b{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
-.fixcount{display:flex;align-items:center;gap:10px;margin:12px 0 0;flex-wrap:wrap;color:var(--mute);font-size:15px}
-.fixcount button{width:44px;padding:0;font-size:22px;font-weight:700;border:1px solid var(--line)}
-.fcctl{display:inline-flex;align-items:center;gap:10px}
-.fixcount b{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-size:28px;color:var(--ink);min-width:2ch;text-align:center}
+.setbar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;margin:8px 0 12px}.setbar>div{margin:0}.setbar .setnav:empty{display:none}
+.reps{display:flex;gap:5px;margin:12px 0 0;flex-wrap:wrap}.reps button{min-width:38px;min-height:38px;padding:0 8px;border:1px solid var(--line);border-radius:9px;font:700 19px/1 "Barlow Condensed","Arial Narrow",system-ui,sans-serif}.reps .miss{border-color:var(--warn,#ffb020);color:var(--warn,#ffb020)}.reps .half{color:var(--mute);border-style:dashed}.reps button[aria-pressed=true]{background:var(--ink);color:#0b0f0d;border-color:var(--ink)}
+.repd{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin-top:8px;font-size:15px}.repd[hidden]{display:none}.repd span{color:var(--mute)}.repd button{min-height:40px;padding:0 14px;border:1px solid var(--line)}.repd .del{color:#ff8f8f;border-color:#7a3a3a}
 .ractions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;align-items:center}
 .ractions button{padding:0 16px;font-weight:600;border:1px solid var(--line)}
 .star[aria-pressed=true]{background:var(--go);color:#0f1412;border-color:var(--go)}
@@ -361,7 +359,7 @@ ol.log .g{font-weight:600}
 .wex h3{margin:0;font-size:26px}
 .wex header small{color:var(--mute);font-size:14px;display:block}
 .wh{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline}
-.wex .kpis div{background:var(--bg)}.wex .kpis .num{font-size:30px}.wex .kpis .num em{font-size:17px}
+.wex .kpis{background:var(--bg)}.wex .kpis .num{font-size:30px}.wex .kpis .num em{font-size:17px}
 .plots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px;margin:18px 0 6px}
 @media(max-width:640px){.plots{grid-template-columns:minmax(0,1fr)}}
 .plot{margin:0}.plot svg{display:block;width:100%;height:auto;font:12px Barlow,system-ui,sans-serif;font-variant-numeric:tabular-nums}
@@ -383,7 +381,8 @@ ol.log .g{font-weight:600}
 .setnav{display:flex;align-items:center;gap:8px;margin:8px 0 0}
 .setnav button{min-width:44px;padding:0 12px;border:1px solid var(--line);font-weight:600}
 .setnav .nx{background:var(--go);color:#0f1412;border-color:var(--go);margin-left:auto}
-.kpis .num em{font-style:normal;font-size:22px;font-weight:600;color:var(--mute)}
+.kpis .num em{font-style:normal;font-size:20px;font-weight:600;color:var(--mute)}
+@media(max-width:640px){.kpis div,.wex .kpis div{padding:0 5px;text-align:center}.kpis .num,.wex .kpis .num{font-size:clamp(20px,6.4vw,28px)}.kpis .num em,.wex .kpis .num em{display:block;font-size:13px;line-height:1.3;height:17px}.kpis .num:not(:has(em)){padding-bottom:17px}.kpis span:not(.num){font-size:11px;line-height:1.2;display:block}}
 </style>
 <section id="pWorkout" class="rep" hidden></section>
 
@@ -498,6 +497,12 @@ const FAULTS = {
     fix: ['Lower your hips until you are one straight line', 'Squeeze glutes and quads', 'Look at the floor just ahead of your hands'],
     drill: 'Plank holds, then slow push-ups watching your line in the Skeleton view.',
     ann: D => { const s = D.j('s'), a = D.j('a'), h = D.j('h'); D.seg('s', 'h', BAD); D.seg('h', 'k', BAD); D.line(s, a, GOOD, true); D.arrow(h, D.proj(h, s, a), GOOD); D.label(h, 'Straight line', GOOD); } },
+  dp_depth: { t: 'Not going low enough', cue: 'Go lower – upper arms level with the floor',
+    why: 'Short reps skip the part where your chest and triceps are stretched.',
+    fix: ['Lower until your upper arms are about level with the floor', 'Stop there if your shoulders feel strained', 'Finish with straight arms'],
+    drill: 'Negatives: lower over 3 seconds, step back up to the start.',
+    ann: D => { const s = D.j('s'), e = D.j('e'); D.arrow(s, { x: s.x, y: e.y }, GOOD); D.hline(e.y, s.x - 60 * D.u, s.x + 60 * D.u, GOOD); D.label({ x: s.x, y: e.y }, 'Shoulders lower', GOOD); } },
+
   pu_depth: { t: 'Not going low enough', cue: 'Go lower – chest towards the floor',
     why: 'Short reps skip the stretched position where the chest works hardest.',
     fix: ['Lower until your elbows are at 90° or below', 'Chest to a fist-height above the floor', 'Elbows angled back about 45°, not flared'],
@@ -702,6 +707,15 @@ const EX = {
     live: C => Math.abs(ang(C.L.s, C.L.e, C.L.w) - ang(C.R.s, C.R.e, C.R.w)) > 25 ? 'pl_uneven' : null,
     end: (r, out) => { if (r.data.hi - r.data.lo > .5 * r.data.sw) out.push('pl_swing'); },
     partialTip: 'Pull until your chin is over the bar, then lower to straight arms.'
+  },
+  dip: {
+    name: 'Dip', label: 'Elbow', setup: 'Parallel bars, side-on to the camera. Head to hips and your hands in the picture, even at the bottom. Your legs can be out of it.',
+    need: ['s', 'e', 'w', 'h'], rom: { label: 'Elbow angle at the bottom', pick: 'min', better: 'lower' },
+    metric: C => ang(C.j.s, C.j.e, C.j.w),
+    home: v => v > 150, start: v => v < 140, away: v => v < 100,
+    live: () => null,
+    end: (r, out) => { if (r.minV > DIAL.dip.okHi) out.push('dp_depth'); },
+    partialTip: 'Lower until your upper arms are about level with the floor.'
   }
 };
 
@@ -755,6 +769,10 @@ const COUNTING = {
     sig: (C, R) => bothSides(C, ['s', 'w'], j => (j.w.y - j.s.y) / R.arm),
     ready: (C, R, v) => okJ(C.L, 'w') && okJ(C.R, 'w') && C.L.w.y < C.nose.y && C.R.w.y < C.nose.y && v < -.7 && 'top',
     inPose: C => bothSides(C, ['s', 'w'], j => j.w.y < j.s.y ? 1 : 0) > .5 },
+  // shoulders sinking towards hands that stay put on the bars
+  dip: { view: 'side', count: { A0: .5, floor: .15, still: .07, maxAmp: 1.15, std: true },
+    sig: (C, R) => okJ(C.b, 's', 'w') ? (C.b.s.y - C.b.w.y) / R.arm : null,
+    ready: (C, R, v) => upright(C, R, .6) && v < -.8 && 'top', inPose: (C, R) => upright(C, R, .3) && bothSides(C, ['s', 'w'], j => j.w.y > j.s.y ? 1 : 0) > .5 },
 };
 for (const [k, c] of Object.entries(COUNTING)) Object.assign(EX[k], c);
 
@@ -775,6 +793,7 @@ const DIAL = {
   rdl:    { label: 'Hip', j: ['s', 'h', 'k'], pick: 'min', lo: 80, hi: 110, okLo: 70, okHi: 125, min: 50, max: 180,
             src: 'Hip flexion ≈ 80° with knees only softly bent ≈ 15–35° (Lee et al., 2018).' },
   pullup: { label: 'Elbows', j: ['s', 'e', 'w'], both: true, pick: 'min', lo: 30, hi: 70, okLo: 25, okHi: 85, min: 20, max: 180, src: 'Chin over the bar (coaching standard).' },
+  dip:    { label: 'Elbow', j: ['s', 'e', 'w'], pick: 'min', lo: 60, hi: 95, okLo: 50, okHi: 110, min: 40, max: 180, src: 'Upper arms about level with the floor (coaching standard).' },
 };
 const TEMPO = { lo: 2, hi: 8, src: 'Rep times of about 0.5–8 s build muscle equally well; very slow (>10 s) reps do worse (Schoenfeld et al., 2015 meta-analysis). 2–8 s is the usual recommendation.' };
 function dialValue(C, exk) {
@@ -1096,7 +1115,7 @@ function scoreRep(rp) {
 }
 // Half reps that stay in the stretched part of the lift are worth logging: they build muscle about as well as full reps
 // (Wolf et al. 2025; mostly upper-body studies). For these lifts the stretch is at the far end of the rep…
-const DEEP_END = new Set(['squat', 'pushup', 'bench']);
+const DEEP_END = new Set(['squat', 'pushup', 'bench', 'dip']);
 // …and for these it is where the rep starts
 const DEEP_START = new Set(['curl', 'pullup', 'press']);
 const deepReps = s => s.reps.filter(r => r.deep).length;
@@ -1110,7 +1129,7 @@ function countDeep(e) {
    How fast the body (or the hands) rises in the lifting half of each rep, compared with the fastest rep of the set.
    Reps slow down as you tire, so the drop shows how close to the limit you are. It only means something if you try to lift fast.
    Speed = the middle 60% of the rise ÷ the time it took. Same camera, same set, so no need for real metres. */
-const RISES = { squat: [11, 12], pushup: [11, 12], trapdl: [11, 12], rdl: [11, 12], pullup: [11, 12], bench: [15, 16], press: [15, 16], curl: [15, 16] };
+const RISES = { squat: [11, 12], pushup: [11, 12], trapdl: [11, 12], rdl: [11, 12], pullup: [11, 12], dip: [11, 12], bench: [15, 16], press: [15, 16], curl: [15, 16] };
 function speedOf(set, r) {
   const ix = RISES[set.ex], fr = set.rec.frames; if (!ix || r.partial || !r.t1 || fr.length < 10) return null;
   let i = frameAt(fr, r.t0 - 150); const q = []; for (; i < fr.length && fr[i].t <= r.t1 + 900; i++) if (fr[i].t >= r.t0 - 150) q.push(fr[i]);
@@ -1270,7 +1289,7 @@ function grid(g, w, h) {
 
 // f: {lm, wl, mir}; A: analysis; trail: recent recorded frames; live: whether the camera image is available
 // Camera view: you, with a light line on the working limbs and one angle per side
-const WORKING = { squat: [['h', 'k', 'a'], 'k'], trapdl: [['s', 'h', 'k', 'a'], 'k'], rdl: [['s', 'h', 'k'], 'h'], pushup: [['s', 'e', 'w'], 'e'], curl: [['s', 'e', 'w'], 'e'], press: [['s', 'e', 'w'], 'e'], bench: [['s', 'e', 'w'], 'e'], pullup: [['s', 'e', 'w'], 'e'], shrug: [['ear', 's'], 's'] };
+const WORKING = { squat: [['h', 'k', 'a'], 'k'], trapdl: [['s', 'h', 'k', 'a'], 'k'], rdl: [['s', 'h', 'k'], 'h'], pushup: [['s', 'e', 'w'], 'e'], curl: [['s', 'e', 'w'], 'e'], press: [['s', 'e', 'w'], 'e'], bench: [['s', 'e', 'w'], 'e'], pullup: [['s', 'e', 'w'], 'e'], dip: [['s', 'e', 'w'], 'e'], shrug: [['ear', 's'], 's'] };
 function drawLight(P, ok, A, exk, warn, lr) {
   if (!A.ok) return; const [chain, at] = WORKING[exk], u = Math.max(W, H) / 900, col = warn ? WARN : GOOD;
   ctx.lineCap = ctx.lineJoin = 'round';
@@ -1568,7 +1587,7 @@ function workoutOf(wid) {
     name: meta.name || names.slice(0, 3).join(', ') + (names.length > 3 ? ` +${names.length - 3}` : '') };
 }
 // each exercise keeps its own colour everywhere
-const EX_COL = { squat: '#3987e5', pushup: '#d95926', curl: '#199e70', press: '#c98500', trapdl: '#d55181', shrug: '#9aa8a1', bench: '#e66767', rdl: '#9085e9', pullup: '#5fb3c9' };
+const EX_COL = { squat: '#3987e5', pushup: '#d95926', curl: '#199e70', press: '#c98500', trapdl: '#d55181', shrug: '#9aa8a1', bench: '#e66767', rdl: '#9085e9', pullup: '#5fb3c9', dip: '#b0a441' };
 /* The workout as a timeline: one stop per exercise, in order, with a blob per set (reps × weight).
    Beside it: averages for the workout, or, for the exercise you tap, small charts of its sets. */
 const runsOf = w => { const runs = []; for (const s of w.sets) { const r = runs[runs.length - 1]; if (r && r.ex === s.ex) r.sets.push(s); else runs.push({ ex: s.ex, sets: [s] }); } return runs; };
@@ -1699,12 +1718,13 @@ $('wbDone').onclick = finishWorkout;
 // one line per set: reps, time per rep ± SD, depth ± SD, balance
 const setRow = (s, i) => { const q = stats([s]), u = EX[s.ex].unit || '°', cell = (v, l, c) => `<span><span class="v"${c ? ` style="color:${c}"` : ''}>${v}</span><small>${l}</small></span>`; return `<button class="wset" data-set="${esc(s.id)}" aria-label="Open set ${i + 1}">
             <span class="wh"><b>${s.starred ? '★ ' : ''}Set ${i + 1}</b><small>${s.kg != null ? esc(s.kg) + ' kg · ' : ''}${esc(fmtTime(s.start))}</small></span>
-            ${cell(setReps(s), 'reps')}${cell(pm(q.dur, q.durSd, one), 'sec / rep')}${cell(pm(q.key, q.keySd, whole, u), 'depth')}${BALANCE[s.ex] ? cell(q.balN ? balText(q.bal, s.ex).replace('Right', 'R').replace('Left', 'L').replace('%', '') : '–', 'balance') : '<span></span>'}</button>`; };
+            ${cell(setReps(s), 'reps')}${cell(pm(q.dur, q.durSd, one), 'sec / rep')}${cell(pm(q.key, q.keySd, whole, u), 'depth')}${BALANCE[s.ex] ? cell(q.balN ? balText(q.bal, s.ex).replace(/^(\S+?)% <em>(.)\w*<\/em>$/, (_, n, c) => `${c.toUpperCase()} ${n}`) : '–', 'balance') : '<span></span>'}</button>`; };
 
 let wkId = null, wkEdit = false;
 function openWorkout(id) { wkId = id; wkEdit = false; showPage('workout'); scrollTo({ top: 0 }); }
 // The Home Screen widget can't see this app's data. This hands Claude the numbers (no video, no pictures) to put on it.
-const widgetText = w => 'Update my "Latest workout" widget. Replace its data.json with this:\n' + JSON.stringify({ at: new Date().toISOString(), start: new Date(w.start).toISOString(), end: new Date(w.end).toISOString(),
+const widgetText = w => 'Update my "Latest workout" widget. Replace its data.json with this:\n' + JSON.stringify({ at: new Date().toISOString(), five: FIVE.map(f => { const z = strength(f), v = z.v ?? z.old?.v; return { k: f[0], v: v == null ? null : Math.round(v) }; }), recent: saved.filter(x => FIVE.some(f => f[0] === x.ex)).sort((a, b) => a.start - b.start).pop()?.ex ?? null,
+  start: new Date(w.start).toISOString(), end: new Date(w.end).toISOString(),
   sets: w.sets.map(s => { const st = stats([s]), n = (v, d) => v == null || isNaN(v) ? null : +v.toFixed(d); return { name: EX[s.ex].name, reps: setReps(s), kg: s.kg || 0, secs: n(st.dur, 1), angle: keyUnit(s.ex) === '°' ? n(st.key, 0) : null, balance: st.balN ? n(st.bal, 1) : null }; }) });
 async function sendToWidget(w) { const text = widgetText(w);
   try { if (PHONE && navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast('Copied. Paste it into Claude'); } } catch (e) { if (e.name !== 'AbortError') toast('Could not share that'); } }
@@ -1852,7 +1872,7 @@ $('finish').onclick = () => { if (running && gate && gate.stuck && !gate.skip) {
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && cur.reps.length) saveSet(cur); });
 
 /* =============== targets =============== */
-const DEPTH_FAULTS = ['short', 'sq_depth', 'pu_depth', 'be_depth', 'dl_knee'];
+const DEPTH_FAULTS = ['short', 'sq_depth', 'pu_depth', 'dp_depth', 'be_depth', 'dl_knee'];
 const speedAim = exk => [EX[exk].minDur ? 1.2 : TEMPO.lo, TEMPO.hi];
 // did the rep reach its target angle? Going further also counts
 const onTarget = (r, exk) => { const D = DIAL[exk], a = sweet(r, exk); return a != null && (D.pick === 'min' ? a <= D.hi : a >= D.lo); };
@@ -1904,24 +1924,24 @@ function balanceOf(set, r) {
 }
 const medOf = a => { const b = [...a].sort((x, y) => x - y); return b[b.length >> 1]; };
 const balSide = v => v > 0 ? 'Right' : 'Left';
-const balText = (v, ex) => v == null || isNaN(v) ? '–' : Math.abs(v) < BALANCE[ex].even ? 'Even' : ex === 'squat' ? `${balSide(v)} ${Math.round(50 + Math.abs(v))}%` : `${balSide(v)} +${Math.round(Math.abs(v))}%`;
-const balWords = (v, ex) => Math.abs(v) < BALANCE[ex].even ? (ex === 'squat' ? 'weight split between legs' : 'both arms level') : BALANCE[ex].word(balSide(v).toLowerCase());
-const balTile = (st, ex) => st.balN ? `<div style="grid-column:1/-1"><span class="num">${balText(st.bal, ex)}</span><span>${balWords(st.bal, ex)}</span></div>` : '';
+const balText = (v, ex) => v == null || isNaN(v) ? '–' : Math.abs(v) < BALANCE[ex].even ? 'Even' : ex === 'squat' ? `${Math.round(50 + Math.abs(v))}% <em>${balSide(v).toLowerCase()}</em>` : `+${Math.round(Math.abs(v))}% <em>${balSide(v).toLowerCase()}</em>`;
+const balWords = (v, ex) => Math.abs(v) < BALANCE[ex].even ? (ex === 'squat' ? 'leg weight split' : 'both arms level') : ex === 'squat' ? 'leg weight split' : 'leading arm';
+const balTile = (st, ex) => st.balN ? `<div><span class="num">${balText(st.bal, ex)}</span><span>${balWords(st.bal, ex)}</span></div>` : '';
 
 /* =============== charts =============== */
 /* One upright strip per set. The dotted line is dead centre. Reps climb from the first (bottom) to the last (top), each dot left or right of centre.
-   The box holds the middle half of the reps; the white bar is the median. */
+   The box holds the middle half of the reps; the white bar is the average, matching the figure above. */
 function balanceChart(ex, items) {
   items = items.filter(q => q.vals.length); if (!items.length) return '';
   const B = BALANCE[ex], n = items.length, per = Math.min(6, Math.max(n > 6 ? 6 : n, 1)), rows = Math.ceil(n / per), w = 360, one1 = n === 1, L = one1 ? 34 : 0, pw = (w - L) / per, hp = one1 ? Math.max(130, items[0].vals.length * 17) : 150, rh = hp + 50, o = [];
   const m = Math.max(B.max, Math.ceil(Math.max(...items.flatMap(q => q.vals.map(Math.abs))) / 5) * 5 + 1), short = v => Math.abs(v) < B.even ? 'Even' : ex === 'squat' ? `${v > 0 ? 'R' : 'L'} ${Math.round(50 + Math.abs(v))}%` : `${v > 0 ? 'R' : 'L'} +${Math.round(Math.abs(v))}%`;
-  items.forEach((q, i) => { const cx = L + pw * (i % per + .5), y0 = Math.floor(i / per) * rh + 20, half = Math.min(pw / 2 - 5, 130), X = v => cx + v / m * half, v = q.vals, k = v.length, Y = j => y0 + hp - (k > 1 ? 9 + j * (hp - 18) / (k - 1) : hp / 2), md = quant(v, .5), q1 = quant(v, .25), q3 = quant(v, .75), r = Math.max(2.2, Math.min(5, half / 12));
+  items.forEach((q, i) => { const cx = L + pw * (i % per + .5), y0 = Math.floor(i / per) * rh + 20, half = Math.min(pw / 2 - 5, 130), X = v => cx + v / m * half, v = q.vals, k = v.length, Y = j => y0 + hp - (k > 1 ? 9 + j * (hp - 18) / (k - 1) : hp / 2), md = mean(v), q1 = quant(v, .25), q3 = quant(v, .75), r = Math.max(2.2, Math.min(5, half / 12));
     o.push(`<rect x="${cx - half}" y="${y0}" width="${half * 2}" height="${hp}" rx="6" fill="#ffffff08"/><rect x="${X(-B.even)}" y="${y0}" width="${X(B.even) - X(-B.even)}" height="${hp}" fill="${GOOD}" opacity=".13"/>`);
     if (k > 2) o.push(`<rect x="${X(q1)}" y="${y0 + 3}" width="${Math.max(2, X(q3) - X(q1))}" height="${hp - 6}" rx="3" fill="${BLUE}" fill-opacity=".28" stroke="${BLUE}" stroke-width="1.5"/>`);
     o.push(`<line x1="${cx}" x2="${cx}" y1="${y0}" y2="${y0 + hp}" stroke="#eef3ef" stroke-width="1.5" stroke-dasharray="2 5" stroke-linecap="round"/>`);
     o.push(`<line x1="${X(md)}" x2="${X(md)}" y1="${y0 + 3}" y2="${y0 + hp - 3}" stroke="#fff" stroke-width="3"/>`);
     v.forEach((z, j) => { o.push(`<circle cx="${X(z)}" cy="${Y(j)}" r="${r}" stroke="#18201d" stroke-width="1" fill="${Math.abs(z) < B.even ? '#cfd8d2' : z > 0 ? '#f08a5d' : '#7cc4ff'}"/>`); if (one1) o.push(`<text x="${L - 6}" y="${Y(j) + 4}" text-anchor="end" fill="${MUTE}">${q.nums?.[j] ?? j + 1}</text>`); });
-    o.push(`<text x="${cx}" y="${y0 - 7}" text-anchor="middle" class="pv">${short(md)}</text>${half > 45 ? `<text x="${cx - half}" y="${y0 + hp + 13}" fill="#7cc4ff" font-weight="600">L</text><text x="${cx + half}" y="${y0 + hp + 13}" text-anchor="end" fill="#f08a5d" font-weight="600">R</text>` : ''}${one1 ? '' : `<text x="${cx}" y="${y0 + hp + 14}" text-anchor="middle" fill="${MUTE}">${esc(q.label)}</text>`}`);
+    o.push(`<text x="${cx}" y="${y0 - 7}" text-anchor="middle" class="pv">${short(mean(v))}</text>${half > 45 ? `<text x="${cx - half}" y="${y0 + hp + 13}" fill="#7cc4ff" font-weight="600">L</text><text x="${cx + half}" y="${y0 + hp + 13}" text-anchor="end" fill="#f08a5d" font-weight="600">R</text>` : ''}${one1 ? '' : `<text x="${cx}" y="${y0 + hp + 14}" text-anchor="middle" fill="${MUTE}">${esc(q.label)}</text>`}`);
     if (!one1) o.push(`<rect x="${cx - pw / 2}" y="${y0 - 18}" width="${pw}" height="${hp + 36}" fill="transparent" class="ph" ${q.attr} data-tip="${esc(q.name)} · ${v.filter(z => z <= -B.even).length} left, ${v.filter(z => Math.abs(z) < B.even).length} even, ${v.filter(z => z >= B.even).length} right"/>`); });
   return `<figure class="plot"><figcaption><b>${ex === 'squat' ? 'Weight: left or right leg' : 'Leading arm: left or right'}</b><span class="ro"><b style="color:#7cc4ff">◀ left</b> &nbsp;<i class="aim"></i>even&nbsp; <b style="color:#f08a5d">right ▶</b></span><span class="rt" hidden></span></figcaption><svg viewBox="0 0 ${w} ${rows * rh - 10}" role="img" aria-label="Left and right balance, one dot per rep">${o.join('')}</svg></figure>`;
 }
@@ -1964,7 +1984,7 @@ function plot({ title, items, kind, band, u = '', f = whole, zero, max, min, ste
 document.addEventListener('pointerover', e => { const p = e.target.closest?.('.plot'); document.querySelectorAll('.plot .rt:not([hidden])').forEach(t => { if (t.closest('.plot') !== p || !e.target.dataset.tip) { t.hidden = true; t.previousElementSibling.hidden = false; } });
   if (p && e.target.dataset.tip) { const t = p.querySelector('.rt'); t.textContent = e.target.dataset.tip; t.hidden = false; t.previousElementSibling.hidden = true; } });
 // what up and down mean on the key-angle chart
-const ENDS = { squat: ['shallower', 'deeper'], pushup: ['shallower', 'deeper'], bench: ['shallower', 'deeper'], trapdl: ['shallower', 'deeper'], rdl: ['shallower', 'deeper'], curl: ['less bend', 'more bend'], pullup: ['less bend', 'more bend'], press: ['straighter', 'more bend'], shrug: ['lower', 'higher shrug'] };
+const ENDS = { squat: ['shallower', 'deeper'], pushup: ['shallower', 'deeper'], bench: ['shallower', 'deeper'], dip: ['shallower', 'deeper'], trapdl: ['shallower', 'deeper'], rdl: ['shallower', 'deeper'], curl: ['less bend', 'more bend'], pullup: ['less bend', 'more bend'], press: ['straighter', 'more bend'], shrug: ['lower', 'higher shrug'] };
 const angleBand = exk => { const D = DIAL[exk], u = keyUnit(exk); return [D.lo, D.hi, `aim ${D.lo}–${D.hi}${u}`]; };
 const timeBand = exk => { const [a, b] = speedAim(exk); return [a, b, `aim ${a}–${b} s`]; };
 const fullReps = s => s.reps.filter(r => !r.partial && !r.pending && r.rom != null);
@@ -2092,6 +2112,14 @@ async function paintLab(set) {
 }
 
 /* =============== coach report =============== */
+// Takes one rep out of a set for good: every count, average, chart and estimate is worked out from what is left
+async function removeRep(set, r) {
+  if (set.reps.length < 2) { wkId = set.wid; page = 'workout'; await deleteSets([set.id]); showPage(workoutOf(wkId) ? 'workout' : 'history'); return; }
+  const before = [...set.reps], tc = set.trueCount, y = scrollY, redo = async reps => { set.reps = reps; let n = 0; for (const q of reps) if (!q.partial) q.n = ++n; rateSet(set); await DB.put(set); openReport(set.id); scrollTo({ top: y }); };
+  delete set.trueCount; (set.cut ||= []).push({ t0: r.t0, t1: r.t1 }); // times only, kept for tuning the counter
+  await redo(before.filter(q => q !== r));
+  toast(r.partial ? 'Half rep deleted' : `Rep ${before.filter(q => !q.partial).indexOf(r) + 1} deleted`, 'Undo', async () => { set.cut.pop(); if (tc != null) set.trueCount = tc; await redo(before); });
+}
 function openReport(id) {
   const set = byId(id); if (!set) return;
   const sibs = workoutOf(set.wid).sets.filter(s => s.ex === set.ex);
@@ -2104,20 +2132,22 @@ function openReport(id) {
   const el = $('pReport');
   el.innerHTML = `
     <div class="rhead"><div><p class="mute" style="margin:0">${esc(fmtDate(set.start))} · ${esc(fmtTime(set.start))}</p><h2>${esc(ex.name)} – set ${sibs.indexOf(set) + 1}</h2></div>
-      <button class="outline" id="rpWk">View workout</button></div>
-    <div class="setnav">${sibs.length > 1 ? `<button id="rpPrev" aria-label="Previous set" ${sibs.indexOf(set) ? '' : 'disabled'}>◀</button><span>Set ${sibs.indexOf(set) + 1} of ${sibs.length}</span><button id="rpNext" aria-label="Next set" ${sibs.indexOf(set) < sibs.length - 1 ? '' : 'disabled'}>▶</button>` : ''}
+      <button class="outline" id="rpWk">Workout</button></div>
+    <div class="setbar"><div class="setnav">${sibs.length > 1 ? `<button id="rpPrev" aria-label="Previous set" ${sibs.indexOf(set) ? '' : 'disabled'}>◀</button><span>Set ${sibs.indexOf(set) + 1} of ${sibs.length}</span><button id="rpNext" aria-label="Next set" ${sibs.indexOf(set) < sibs.length - 1 ? '' : 'disabled'}>▶</button>` : ''}
       <button id="rpWatch" hidden>▶ Watch video</button>
       ${activeWorkout()?.id === set.wid ? '<button class="nx" id="rpGo">Do next set</button>' : ''}</div>
-    <div class="wtrow" style="margin:12px 0"><label for="rpKg">Weight</label><span class="step"><button data-kg="-2.5" data-for="rpKg" aria-label="2.5 kg less">−</button><input id="rpKg" type="number" inputmode="decimal" min="0" max="999" step="0.5" value="${esc(set.kg ?? '')}"><button data-kg="2.5" data-for="rpKg" aria-label="2.5 kg more">+</button></span> kg${set.kg == null && lastKg(set.ex, set.start) != null ? ` <button class="lastkg" data-set="${lastKg(set.ex, set.start)}" data-for="rpKg">Last time ${lastKg(set.ex, set.start)} kg</button>` : ''}</div>
+    <div class="wtrow"><label for="rpKg">Weight</label><span class="step"><button data-kg="-2.5" data-for="rpKg" aria-label="2.5 kg less">−</button><input id="rpKg" type="number" inputmode="decimal" min="0" max="999" step="0.5" value="${esc(set.kg ?? '')}"><button data-kg="2.5" data-for="rpKg" aria-label="2.5 kg more">+</button></span> kg${set.kg == null && lastKg(set.ex, set.start) != null ? ` <button class="lastkg" data-set="${lastKg(set.ex, set.start)}" data-for="rpKg">Last time ${lastKg(set.ex, set.start)} kg</button>` : ''}</div>
+    </div>
     <div class="kpis">
       <div><span class="num" id="rpN">${set.trueCount ?? st.n}</span><span id="rpNl">${set.trueCount != null ? 'reps (counted ' + st.n + ')' : 'reps counted'}</span></div>
       <div><span class="num">${pm(st.dur, st.durSd, one)}</span><span>seconds per rep</span></div>
       <div><span class="num">${full.filter(r => onTarget(r, set.ex)).length}<em> of ${st.n}</em></span><span>${targetWord(set.ex)}</span></div>
       <div><span class="num">${pm(st.key, st.keySd, whole, keyUnit(set.ex))}</span><span>${esc(keyLabel(set.ex).toLowerCase())}</span></div>
-      ${set.lab?.off != null ? `<div style="grid-column:1/-1"><span class="num">${set.lab.off.toFixed(1)}°</span><span>average gap between live and lab readings. Lab readings are shown</span></div>` : ''}
-      ${st.balN ? balTile(st, set.ex) : BALANCE[set.ex] ? '<div style="grid-column:1/-1"><span class="num">–</span><span>left/right balance: film front-on</span></div>' : ''}
+      ${set.lab?.off != null ? `<div><span class="num">${set.lab.off.toFixed(1)}°</span><span>gap, live vs lab</span></div>` : ''}
+      ${balTile(st, set.ex)}
     </div>
-    <div class="fixcount"><span>Count wrong? Set the right number</span><span class="fcctl"><button id="fcMinus" aria-label="One fewer rep">−</button><b id="fcVal">${set.trueCount ?? st.n}</b><button id="fcPlus" aria-label="One more rep">+</button></span><span id="fcNote">${[st.deep ? many(st.deep, 'deep half rep') : '', st.partial ? many(st.partial, 'half rep') + ' not counted' : ''].filter(Boolean).join(', ')}</span></div>
+    <div class="reps" role="group" aria-label="Reps">${set.reps.map((r, i) => `<button data-ri="${i}" aria-pressed="false" class="${r.partial ? 'half' : onTarget(r, set.ex) ? '' : 'miss'}" aria-label="${r.partial ? 'Half rep' : 'Rep ' + r.n}">${r.partial ? '½' : r.n}</button>`).join('')}</div>
+    <div class="repd" id="repd" hidden></div>
     ${setCharts(set)}
     ${ranked.length ? `<h3>Fix these first</h3>` : ''}
     ${ranked.map(([fid, n], i) => { const F = FAULTS[fid]; return `
@@ -2154,16 +2184,12 @@ function openReport(id) {
     set.starred = !set.starred; await DB.put(set);
     $('rpStar').setAttribute('aria-pressed', set.starred); $('rpStar').textContent = set.starred ? '★ Saved as example' : '☆ Save as example';
   };
-  const setCount = async n => {
-    n = Math.max(0, Math.min(99, n));
-    if (n === st.n) delete set.trueCount; else set.trueCount = n;
-    $('fcVal').textContent = n; $('rpN').textContent = n;
-    $('rpNl').textContent = set.trueCount != null ? 'reps (counted ' + st.n + ')' : 'reps counted';
-    $('fcNote').textContent = set.trueCount != null ? 'Saved – thanks, this helps tune the counter' : '';
-    await DB.put(set);
-  };
-  $('fcMinus').onclick = () => setCount((set.trueCount ?? st.n) - 1);
-  $('fcPlus').onclick = () => setCount((set.trueCount ?? st.n) + 1);
+  const pct = new Map(speeds(set).map(z => [z.r, z.pct]));
+  el.querySelectorAll('[data-ri]').forEach(b => b.onclick = () => {
+    const on = b.getAttribute('aria-pressed') === 'true', r = set.reps[+b.dataset.ri], v = r.partial ? null : sweet(r, set.ex); el.querySelectorAll('[data-ri]').forEach(x => x.setAttribute('aria-pressed', x === b && !on)); $('repd').hidden = on; if (on) return;
+    $('repd').innerHTML = `<b>${r.deep ? 'Deep half rep' : r.partial ? 'Half rep, not counted' : 'Rep ' + r.n}</b><span>${[r.dur ? r.dur.toFixed(1) + ' s' : '', v != null ? Math.round(v) + keyUnit(set.ex) : '', pct.has(r) ? pct.get(r) + '% speed' : ''].filter(Boolean).join(' · ')}</span><button data-a="w">Watch</button><button data-a="d" class="del">Delete rep</button>`;
+    $('repd').onclick = e => { const a = e.target.dataset?.a; if (a === 'w') enterReplay(set, r.t0 - 400); if (a === 'd') removeRep(set, r); };
+  });
   $('rpNote').onchange = async e => { set.note = e.target.value.slice(0, 200); await DB.put(set); };
   $('rpDel').onclick = async () => { wkId = set.wid; page = 'workout'; await deleteSets([set.id]); showPage(workoutOf(wkId) ? 'workout' : 'history'); };
   showPage('report');
@@ -2180,7 +2206,7 @@ $('hTab').onclick = e => { const b = e.target.closest('button'); if (!b) return;
    that best matched muscle growth in Pelland et al., The Resistance Training Dose-Response. */
 const MUSCLES = ['Shoulders', 'Chest', 'Quads', 'Glutes + hams', 'Back', 'Arms']; // clockwise from the top: push on the right, pull on the left, legs below
 const TRAINS = { squat: { Quads: 1, 'Glutes + hams': 1 }, pushup: { Chest: 1, Arms: .5, Shoulders: .5 }, curl: { Arms: 1 }, press: { Shoulders: 1, Arms: .5 }, trapdl: { Quads: 1, 'Glutes + hams': 1, Back: .5 },
-  shrug: { Back: 1 }, bench: { Chest: 1, Arms: .5, Shoulders: .5 }, rdl: { 'Glutes + hams': 1 }, pullup: { Back: 1, Arms: .5 } };
+  shrug: { Back: 1 }, bench: { Chest: 1, Arms: .5, Shoulders: .5 }, rdl: { 'Glutes + hams': 1 }, pullup: { Back: 1, Arms: .5 }, dip: { Chest: 1, Arms: 1, Shoulders: .5 } };
 function weekSets(from, to) { const o = Object.fromEntries(MUSCLES.map(m => [m, 0])); for (const x of saved) if (x.start > from && x.start <= to && setReps(x) > 0) for (const [m, k] of Object.entries(TRAINS[x.ex] || {})) o[m] += k; return o; }
 /* Estimated one-rep max, Wathan (1994): 100 × weight ÷ (48.8 + 53.8 × e^(−0.075 × reps)). Of seven equations tested against real
    one-rep maxes, the only one that held for both squat and bench press; all seven read 9–14% low for deadlifts (LeSuer et al., 1997).
@@ -2216,12 +2242,12 @@ function ovDetail(mx) { if (!ovPick) return '';
   const q = mx.find(z => z[0] === ovPick)?.[1]; if (!q) return '';
   return `<div class="ovd">${plot({ title: `${EX[ovPick].name}: estimated max by workout, kg`, kind: 'bar', zero: true, f: v => Math.round(v), items: q.slice(-12).map(z => ({ label: new Date(z.t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), v: z.v })) })}</div>`; }
 function overview() {
-  if (!saved.length) return ''; const now = Date.now(), n = span(), L = n * 864e5, a = weekSets(now - L, now), b = weekSets(now - 2 * L, now - L), top = Math.ceil(Math.max(6, ...Object.values(a), ...Object.values(b)) / 3) * 3, mx = Object.entries(maxes());
+  if (!saved.length) return ''; const now = Date.now(), n = span(), L = n * 864e5, a = weekSets(now - L, now), b = weekSets(now - 2 * L, now - L), top = Math.ceil(Math.max(6, ...Object.values(a), ...Object.values(b)) / 3) * 3, mx = Object.entries(maxes()).filter(([ex]) => !FIVE.some(f => f[0] === ex));
   const sum = (f, t) => { const q = saved.filter(x => x.start > f && x.start <= t); return [new Set(q.map(x => x.wid)).size, q.length, q.reduce((k, x) => k + setReps(x), 0), Math.round(q.reduce((k, x) => k + (x.kg || 0) * setReps(x), 0))]; }, A = sum(now - L, now), B = sum(now - 2 * L, now - L), num = v => v.toLocaleString('en-GB');
   return `<section class="ov"><header><h3>Last ${n} days <small>vs the ${n} before</small></h3><div class="seg spans" role="group" aria-label="Days to compare">${SPANS.map(d => `<button data-span="${d}" aria-pressed="${d === n}">${d}</button>`).join('')}</div></header>
     <div><h4>Sets per muscle group</h4>${hexagon(a, b, top)}<p class="hkey"><i></i>last ${n} days <i class="p"></i>${n} before</p></div>
     <div class="ovr"><table><tr><td></td><th>Last ${n}</th><th>Before</th></tr>${['Workouts', 'Sets', 'Reps', 'Weight lifted, kg'].map((l, i) => `<tr><td>${l}</td><td><b>${num(A[i])}</b></td><td>${num(B[i])}</td></tr>`).join('')}</table>
-      <h4>Estimated one-rep max <small>vs workout before</small></h4>${mx.length ? `<div class="maxs">${mx.map(([ex, q]) => { const v = q[q.length - 1].v, d = q.length > 1 ? Math.round(v) - Math.round(q[q.length - 2].v) : null; return `<button data-ov="${ex}" aria-expanded="${ovPick === ex}"><span>${esc(EX[ex].name)}</span>${spark(q, EX_COL[ex])}<b>${Math.round(v)}<em> kg</em></b><small>${d == null ? '' : d > 0 ? '+' + d : d < 0 ? '−' + -d : 'same'}</small></button>`; }).join('')}</div>` : '<p class="mute">Enter the weight on a set of 10 reps or fewer.</p>'}</div>${ovDetail(mx)}</section>`;
+      ${mx.length ? `<h4>Other lifts, estimated max <small>vs workout before</small></h4><div class="maxs">${mx.map(([ex, q]) => { const v = q[q.length - 1].v, d = q.length > 1 ? Math.round(v) - Math.round(q[q.length - 2].v) : null; return `<button data-ov="${ex}" aria-expanded="${ovPick === ex}"><span>${esc(EX[ex].name)}</span>${spark(q, EX_COL[ex])}<b>${Math.round(v)}<em> kg</em></b><small>${d == null ? '' : d > 0 ? '+' + d : d < 0 ? '−' + -d : 'same'}</small></button>`; }).join('')}</div>` : ''}</div>${ovDetail(mx)}</section>`;
 }
 const wCard = (w, live) => { const nm = wMeta.get(w.id)?.name; return `<article class="wrow"><header class="whd"><span><b>${esc(nm || fmtDate(w.start))}</b><small>${nm ? esc(fmtDate(w.start)) + ' · ' : ''}${esc(fmtTime(w.start))}–${esc(fmtTime(w.end))}${w.id === live ? '<span class="tagnow">In progress</span>' : ''}</small></span><button data-w="${esc(w.id)}">Open</button></header>${timeline(w)}</article>`; };
 function renderHistory() {
@@ -2384,11 +2410,31 @@ function showPage(p) {
   tickRest();
 }
 navBtns.forEach(b => b.onclick = () => showPage(b.dataset.p));
+/* The headline: five numbers for how strong you are now. Bench, squat and deadlift: estimated one-rep max. Pull-ups and dips:
+   most full reps in one set, bodyweight only. Each is the best of the last 90 days, so it can go down if you stop. */
+const FIVE = [['bench', 'Bench', 'kg'], ['squat', 'Squat', 'kg'], ['trapdl', 'Deadlift', 'kg'], ['pullup', 'Pull-ups', 'reps'], ['dip', 'Dips', 'reps']], RECENT = 90, SINCE = 28;
+let fivePick = null;
+const fiveOf = (x, u) => u === 'kg' ? oneMax(x) : !x.kg && setReps(x) > 0 ? setReps(x) : null;
+function strength([ex, , u]) {
+  const q = saved.filter(x => x.ex === ex).map(x => ({ t: x.start, id: x.id, wid: x.wid, v: fiveOf(x, u) })), ok = q.filter(z => z.v != null).sort((a, b) => a.t - b.t), now = Date.now(), best = at => { const v = ok.filter(z => z.t <= at && z.t > at - RECENT * DAY).map(z => z.v); return v.length ? Math.max(...v) : null; };
+  const v = best(now), was = best(now - SINCE * DAY), old = v == null && ok.length ? ok[ok.length - 1] : null, by = {}; for (const z of ok) { const k = z.wid || z.id; by[k] = by[k] && by[k].v >= z.v ? by[k] : z; }
+  return { v, d: v != null && was != null ? Math.round(v) - Math.round(was) : null, old, blank: v == null && !old ? q.sort((a, b) => b.t - a.t)[0] : null, hist: Object.values(by).sort((a, b) => a.t - b.t) };
+}
+function paintFive() {
+  const all = FIVE.map(f => [f, strength(f)]), sd = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const sub = ([, , u], z) => z.d ? `<i>${z.d > 0 ? '+' + z.d : '−' + -z.d}</i> ${u}` : z.old ? sd(z.old.t) : z.blank && u === 'kg' ? 'add weight' : u;
+  let more = ''; if (fivePick) { const [f, z] = all.find(q => q[0][0] === fivePick), [ex, name, u] = f;
+    more = z.hist.length ? plot({ title: u === 'kg' ? `${EX[ex].name}: estimated one-rep max by workout, kg` : `${name}: most reps in a set, by workout`, kind: 'bar', zero: true, f: v => Math.round(v), items: z.hist.slice(-12).map(q => ({ label: sd(q.t), v: q.v })) })
+      : z.blank && u === 'kg' ? `<span>Needs the weight on a set of 10 reps or fewer.</span><button data-fset="${esc(z.blank.id)}">Open last set</button>` : `<span>No ${esc(EX[ex].name.toLowerCase())} sets yet${u === 'kg' ? '. Needs a set of 10 reps or fewer, with the weight' : ''}.</span><button data-fgo="${ex}">Train it</button>`; }
+  $('hFive').innerHTML = `<div class="five">${all.map(([f, z]) => `<button data-five="${f[0]}" aria-expanded="${fivePick === f[0]}"><span>${f[1]}</span><b class="${z.v == null ? 'z' : ''}">${z.v != null ? Math.round(z.v) : z.old ? Math.round(z.old.v) : '–'}</b><small>${sub(f, z)}</small></button>`).join('')}</div>${more ? `<div class="fived">${more}</div>` : ''}<p class="fnote">Best of the last ${RECENT} days. Bench, squat and deadlift are estimated one-rep maxes${all.some(q => q[1].d) ? `. Change over ${SINCE} days` : ''}</p>`;
+}
+$('hFive').onclick = async e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.fset) return openReport(b.dataset.fset); if (b.dataset.fgo) { showPage('train'); await selectExercise(b.dataset.fgo); return; }
+  if (!b.dataset.five) return; const k = b.dataset.five; fivePick = fivePick === k ? null : k; paintFive(); $('hFive').querySelector(`[data-five="${k}"]`)?.focus({ preventScroll: true }); };
 function renderHome() {
   const w = allWorkouts()[0], d = w && Math.round((new Date().setHours(0, 0, 0, 0) - new Date(w.start).setHours(0, 0, 0, 0)) / DAY);
   $('gymStat').textContent = !w ? 'No workouts yet' : d <= 0 ? 'Last workout today' : d === 1 ? 'Last workout yesterday' : `Last workout ${d} days ago`;
   $('hTrain').textContent = activeWorkout() ? 'CONTINUE WORKOUT' : 'START WORKOUT';
-  $('hOver').innerHTML = overview(); $('hLast').innerHTML = w ? wCard(w, activeWorkout()?.id) : '';
+  paintFive(); $('hOver').innerHTML = overview(); $('hLast').innerHTML = w ? wCard(w, activeWorkout()?.id) : '';
 }
 $('hLast').onclick = e => { const b = e.target.closest('[data-w]'); if (b) openWorkout(b.dataset.w); };
 $('hTrain').onclick = () => showPage('train');
@@ -2564,7 +2610,7 @@ const FEET = 'feet', HANDS = 'hands', HIPS = 'hips', HEAD = 'head';
 const GUIDE = { // views to show; what must be in the picture
   squat: { views: ['front', 'side'], see: [HEAD, HIPS, FEET] }, trapdl: { views: ['side'], see: [HEAD, HIPS, FEET] }, rdl: { views: ['side'], see: [HEAD, HIPS, FEET] },
   curl: { views: ['side'], see: [HEAD, HANDS, HIPS] }, press: { views: ['press'], see: [HEAD, HANDS, HIPS], above: true }, shrug: { views: ['half'], see: [HEAD, HANDS] },
-  pushup: { views: ['pushup'], see: [HEAD, HANDS, HIPS] }, bench: { views: ['bench'], see: [HANDS, HIPS] }, pullup: { views: ['hang'], see: [HANDS, HIPS] } };
+  pushup: { views: ['pushup'], see: [HEAD, HANDS, HIPS] }, bench: { views: ['bench'], see: [HANDS, HIPS] }, pullup: { views: ['hang'], see: [HANDS, HIPS] }, dip: { views: ['dip'], see: [HEAD, HANDS, HIPS] } };
 const SEE = { feet: [[27, 31], [28, 32]], hands: [[15], [16]], hips: [[23], [24]], head: [[0], [0]] };
 const TELL = { feet: "I can't see your feet. Step back or tilt the camera down", hands: "I can't see your hands. Step back a little", hips: "I can't see your hips. Step back", head: "I can't see your head. Step back or tilt the camera up", above: 'Leave room above your head. Step back a little' };
 function missing(lm, exk) { // → the first thing that isn't in the picture, or null
@@ -2581,6 +2627,7 @@ const POSES = (() => { // joints in body heights: x across, y up from the floor
     press: { w: .5, top: 1.24, head: [0, .93], sl: [-.095, .8], sr: [.095, .8], el: [-.17, .98], er: [.17, .98], wl: [-.17, 1.17], wr: [.17, 1.17], ...legsF, name: 'Facing the camera' },
     half: { w: .42, top: 1, floor: .4, head: [0, .93], sl: [-.095, .8], sr: [.095, .8], el: [-.15, .63], er: [.15, .63], wl: [-.16, .47], wr: [.16, .47], ...legsF, name: 'Head to hips' },
     hang: { w: .5, top: 1.28, head: [0, .93], sl: [-.095, .82], sr: [.095, .82], el: [-.18, 1.02], er: [.18, 1.02], wl: [-.2, 1.2], wr: [.2, 1.2], ...legsF, bar: true, name: 'Hanging from the bar' },
+    dip: { w: .42, top: 1, floor: .36, head: [.03, .93], sl: [0, .81], sr: [0, .81], el: [-.03, .65], er: [-.03, .65], wl: [.01, .5], wr: [.01, .5], ...legsS, name: 'Side-on, head to hips' },
     pushup: { w: .72, top: .45, head: [0.23, .37], sl: [0.09, .3], sr: [0.09, .3], el: [0.07, .16], er: [0.07, .16], wl: [0.09, .02], wr: [0.09, .02], hl: [-0.19, .22], hr: [-0.19, .22], kl: [-0.42, .15], kr: [-0.42, .15], al: [-0.66, .08], ar: [-0.66, .08], tl: [-0.67, .01], tr: [-0.67, .01], name: 'Side-on, head to hips' },
     bench: { w: .72, top: .62, head: [0.23, .3], sl: [0.08, .29], sr: [0.08, .29], el: [0.06, .44], er: [0.06, .44], wl: [0.08, .58], wr: [0.08, .58], hl: [-0.22, .27], hr: [-0.22, .27], kl: [-0.45, .28], kr: [-0.45, .28], al: [-0.44, .05], ar: [-0.44, .05], tl: [-0.53, .02], tr: [-0.53, .02], name: 'Side-on, head to hips' } };
 })();
@@ -2622,7 +2669,8 @@ function runGate(now, seen, still, lack) { // → true once counting may start
 // feet stay planted in standing lifts: how far they travel during a rep, in torso lengths
 const STANDING = new Set(['squat', 'curl', 'press', 'trapdl', 'shrug', 'rdl']), FEET_MAX = .45, MIN_SWING = .5;
 function trackFeet(rp, C) {
-  if (!STANDING.has(exKey) || !okJ(C.b, 'a')) return; const T = refs.get('torsoLong'), a = C.b.a; if (!(T > 0)) return;
+  const at = exKey === 'dip' ? 'w' : 'a'; // in a dip it's the hands that stay put
+  if (!(STANDING.has(exKey) || at === 'w') || !okJ(C.b, at)) return; const T = refs.get('torsoLong'), a = C.b[at]; if (!(T > 0)) return;
   const e = rp.feet ||= { x: a.x, y: a.y, x0: a.x, x1: a.x, y0: a.y, y1: a.y };
   e.x += .15 * (a.x - e.x); e.y += .15 * (a.y - e.y); e.x0 = Math.min(e.x0, e.x); e.x1 = Math.max(e.x1, e.x); e.y0 = Math.min(e.y0, e.y); e.y1 = Math.max(e.y1, e.y);
   rp.feetMoved = Math.hypot(e.x1 - e.x0, e.y1 - e.y0) / T;
@@ -2698,7 +2746,7 @@ DB.all().then(async all => { for (const x of all || []) if (x.kind === 'workout'
 navigator.storage?.persist?.().catch(() => {});
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) $('loadMsg').textContent = 'Camera is not available here. Open the app from its https:// link in Safari or Chrome, or from the Home Screen icon.';
-window.__fc = { weekSets, oneMax, maxes, lastKg, radarCurve, speedOf, speeds, lostSpeed, reread, labCheck, labLoad, labFrame, labUndo, keepPicture, widgetText, workoutOf, deepReps, sampleAt, get clip() { return clip; }, clipVid, enterReplay, fakeRun: v => { running = v; $('startBox').hidden = v; $('countBox').hidden = !v; }, get resting() { return resting; }, paintRest, store, dial: () => dialV, drawNow: (f, A) => { drawFrame({ lm: f.lm, mir: false, lr: lrShow }, A, true, exKey, null); drawDial(dialV, dialLast, exKey); }, bothSidesAngles, startTape, get tape() { return tape; }, clipReady, get replayT() { return rT; }, openGate, get gated() { return !!gate; }, get viewState() { return { frontOn, viewScore }; }, stats, setEx: k => { exKey = k; }, smoothLive, openWorkout, wMeta, allWorkouts, get tier() { return { tier, busy: tierBusy, ms: [...tierMs] }; }, processFrame, EX, FAULTS, analyse, joints, makeCounter, get cur() { return cur; }, endSet, openReport, showPage, get saved() { return saved; }, DB,
+window.__fc = { removeRep, strength, FIVE, weekSets, oneMax, maxes, lastKg, radarCurve, speedOf, speeds, lostSpeed, reread, labCheck, labLoad, labFrame, labUndo, keepPicture, widgetText, workoutOf, deepReps, sampleAt, get clip() { return clip; }, clipVid, enterReplay, fakeRun: v => { running = v; $('startBox').hidden = v; $('countBox').hidden = !v; }, get resting() { return resting; }, paintRest, store, dial: () => dialV, drawNow: (f, A) => { drawFrame({ lm: f.lm, mir: false, lr: lrShow }, A, true, exKey, null); drawDial(dialV, dialLast, exKey); }, bothSidesAngles, startTape, get tape() { return tape; }, clipReady, get replayT() { return rT; }, openGate, get gated() { return !!gate; }, get viewState() { return { frontOn, viewScore }; }, stats, setEx: k => { exKey = k; }, smoothLive, openWorkout, wMeta, allWorkouts, get tier() { return { tier, busy: tierBusy, ms: [...tierMs] }; }, processFrame, EX, FAULTS, analyse, joints, makeCounter, get cur() { return cur; }, endSet, openReport, showPage, get saved() { return saved; }, DB,
   setWH: (w, h) => { W = w; H = h; cv.width = w; cv.height = h; cur.rec.W = w; cur.rec.H = h; },
   flush: () => flushReps(),
   selectExercise: async k => { if (k === exKey) { resetCounter(); return; } exKey = k; store.set('ex', k); for (const c of chips.children) c.setAttribute('aria-pressed', c.dataset.k === k); await endSet(false); cur.ex = k; resetCounter(); renderTrain(); } };

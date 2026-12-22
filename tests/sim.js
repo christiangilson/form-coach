@@ -149,6 +149,13 @@
       }
       head(J, B, 0); return J;
     },
+    dip: (B, f, o) => { // hands fixed on bars at hip height, body lowers and leans a little, knees bent behind
+      const J = {}, yb = .62 * B.h, arm = (B.upper + B.fore) * .985, d = arm - (o.drop || .2) * B.h * f, ln = 6 + (o.lean || 20) * f;
+      for (const [s, sx] of [['L', 1], ['R', -1]]) { const wr = V(sx * (B.shHalf + .04 * B.h), yb, 0), sh = V(sx * B.shHalf, yb + d, .05 * B.h * f), a = ik(sh, wr, B.upper, B.fore, V(sx * .25, 0, -1)); J['sh' + s] = sh; J['el' + s] = a.el; J['wr' + s] = a.wr; }
+      const sc = mul(add(J.shL, J.shR), .5);
+      for (const [s, sx] of [['L', 1], ['R', -1]]) { const hip = add(V(sx * B.hipHalf, sc.y, sc.z), mul(sag(180 + ln), B.torso)); J['hip' + s] = hip; J['kn' + s] = add(hip, mul(sag(175), B.thigh)); J['an' + s] = add(J['kn' + s], mul(sag(250), B.shin)); J['he' + s] = add(J['an' + s], V(0, .02 * B.h, -.03 * B.h)); J['to' + s] = add(J['an' + s], V(0, -.06 * B.h, -.03 * B.h)); }
+      head(J, B, ln * .6); return J;
+    },
     // transitions / setup helpers
     kneel: (B) => { const J = POSES.pushup(B, 0, {}); for (const s of ['L', 'R']) { J['kn' + s] = V(J['kn' + s].x, .03 * B.h, J['hip' + s].z - .1 * B.h); J['hip' + s] = add(J['kn' + s], V(0, B.thigh * .9, .05 * B.h)); } return J; },
     sitting: (B) => { const J = standChain(B, 0, 90, 5); for (const k in J) J[k] = add(J[k], V(0, -(B.thigh * .95), -B.thigh * .2)); armsHang(J, B, 10); return J; },
@@ -175,6 +182,7 @@
       else if (standingLike) { blend(stand, startPose, .4); hold(startPose, uni(r, .3, .8)); }
       if (ex === 'pushup') { walk(stand, 1.2, 1.4); blend(stand, () => P.kneel(B), 1.4); hold(() => P.kneel(B), .5); blend(() => P.kneel(B), startPose, .8); hold(startPose, uni(r, .4, 1)); }
       if (ex === 'bench') { walk(stand, 1.2, 1.4); blend(stand, () => P.sitting(B), 1); blend(() => P.sitting(B), () => P.lyingArmsDown(B), 1.2); hold(() => P.lyingArmsDown(B), .6); blend(() => P.lyingArmsDown(B), startPose, .9); hold(startPose, uni(r, .4, 1)); }
+      if (ex === 'dip') { walk(stand, 1.2, 1.4); hold(stand, .6); blend(stand, startPose, .8); hold(startPose, uni(r, .4, 1)); }
       if (ex === 'pullup') { walk(stand, 1.2, 1.4); hold(stand, .6); blend(() => P.hangBelowBar(B), startPose, .5); hold(startPose, uni(r, .4, 1)); }
     } else hold(ex === 'trapdl' ? () => exPose(1) : startPose, 1);
     // --- reps
@@ -216,6 +224,7 @@
       else if (ex === 'press') { blend(endP, stand, .8); hold(stand, .5); walk(stand, 1, 1.5); }
       else if (ex === 'pushup') { blend(endP, () => P.kneel(B), 1); blend(() => P.kneel(B), stand, 1.3); walk(stand, 1.2, 1.5); }
       else if (ex === 'bench') { blend(endP, () => P.lyingArmsDown(B), .8); blend(() => P.lyingArmsDown(B), () => P.sitting(B), 1.2); blend(() => P.sitting(B), stand, 1); walk(stand, 1, 1.5); }
+      else if (ex === 'dip') { blend(endP, stand, .8); hold(stand, .6); walk(stand, 1, 1.5); }
       else if (ex === 'pullup') { blend(endP, () => P.hangBelowBar(B), .5); hold(stand, .6); walk(stand, 1, 1.5); }
       else { hold(endP, .6); walk(stand, 1.2, 1.5); }
     } else hold(startPose, 1);
@@ -227,7 +236,7 @@
     const portrait = opt.portrait, Wd = portrait ? 720 : 1280, Ht = portrait ? 1280 : 720;
     const vfov = rad(portrait ? 66 : 46), F = (Ht / 2) / Math.tan(vfov / 2);
     const lying = ex === 'pushup' || ex === 'bench';
-    const target = ex === 'shrug' && opt.tight ? V(0, .72 * B.h, 0) : lying ? V(0, .2 * B.h, ex === 'pushup' ? .35 * B.h : -.15 * B.h) : ex === 'pullup' ? V(0, .65 * B.h, 0) : V(0, .5 * B.h, 0);
+    const target = ex === 'shrug' && opt.tight ? V(0, .72 * B.h, 0) : lying ? V(0, .2 * B.h, ex === 'pushup' ? .35 * B.h : -.15 * B.h) : ex === 'pullup' ? V(0, .65 * B.h, 0) : ex === 'dip' ? V(0, .6 * B.h, 0) : V(0, .5 * B.h, 0);
     const span = lying ? 1.35 * B.h : ex === 'pullup' ? 1.45 * B.h : ex === 'shrug' && opt.tight ? .62 * B.h : 1.15 * B.h;
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * Wd / Ht);
     const D = Math.max(span / 2 / Math.tan(Math.min(vfov, lying ? hfov : vfov) / 2) * uni(r, 1.05, 1.3), 1.8);
@@ -270,7 +279,7 @@
   }
 
   /* ---------- public: make a scenario ---------- */
-  const NATURAL = { squat: [90, 60], pushup: [90, 60], curl: [90, 60, 20], press: [0, 25], trapdl: [90, 60], shrug: [0, 20], bench: [90, 65], rdl: [90, 60], pullup: [0, 180, 30] };
+  const NATURAL = { squat: [90, 60], pushup: [90, 60], curl: [90, 60, 20], press: [0, 25], trapdl: [90, 60], shrug: [0, 20], bench: [90, 65], rdl: [90, 60], pullup: [0, 180, 30], dip: [90, 60] };
   function scenario(ex, seed, over = {}) {
     const r = rng(seed * 7919 + 13);
     const B = makeBody(r);
@@ -285,6 +294,7 @@
     if (ex === 'trapdl') opt.o = { kmax: uni(r, 70, 95), lean: uni(r, 40, 55) };
     if (ex === 'rdl') opt.o = { lean: uni(r, 60, 85) };
     if (ex === 'pushup') opt.o = { emax: uni(r, 85, 105) };
+    if (ex === 'dip') opt.o = { drop: uni(r, .15, .21), lean: uni(r, 10, 30) };
     if (ex === 'pullup') opt.o = { top: uni(r, .05, .1) };
     if (ex === 'curl') opt.o = { emax: uni(r, 120, 140) };
     const cam = makeCamera(ex, B, r, opt); opt.walkDir = cam.right;

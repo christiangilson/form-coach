@@ -13,7 +13,7 @@ import argparse, json, os, pathlib, statistics, sys
 from playwright.sync_api import sync_playwright
 
 HERE = pathlib.Path(__file__).resolve().parent
-EXERCISES = ['squat', 'pushup', 'curl', 'press', 'trapdl', 'shrug', 'bench', 'rdl', 'pullup']
+EXERCISES = ['squat', 'pushup', 'curl', 'press', 'trapdl', 'shrug', 'bench', 'rdl', 'pullup', 'dip']
 
 RUN = r"""
 async ({ex, seed, over}) => {

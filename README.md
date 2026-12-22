@@ -40,7 +40,7 @@
 
 | Exercise | Camera | What it checks |
 |---|---|---|
-| Squat | Side-on | Depth, forward lean |
+| Squat | **Front-on or side-on** | Both: depth. Front-on: both knees, left/right weight split. Side-on: forward lean |
 | Push-up | Side-on, on the floor, about 1 m away. Head to hips is enough | Depth, hips sagging or too high |
 | Bicep curl | Side-on | Elbow drift, swinging, dropping the weight |
 | Shoulder press | Facing | Full lockout, both arms even |
@@ -49,10 +49,22 @@
 | Barbell chest press | Side-on, at bench height. Head to hips is enough | Bar to chest, wrists over elbows, glutes on the bench |
 | Romanian deadlift | Side-on | Bar close to the legs, hinge rather than squat |
 | Pull-up | Facing | Chin over the bar, swinging, both arms even |
+| Dip | Side-on | Depth: elbow bend at the bottom |
 
 Every exercise also flags **half reps** (not counted) and **rushed reps**.
 
-### Home: this period against the last
+### Your strength in five numbers
+
+| Bench | Squat | Deadlift | Pull-ups | Dips |
+|---|---|---|---|---|
+| Estimated one-rep max | Estimated one-rep max | Estimated one-rep max | Most in one set | Most in one set |
+
+- At the top of the app: your best from the last **90 days**, and the change over 28
+- Bench, squat and deadlift need a weight entered
+- Pull-ups and dips count bodyweight sets only
+- Tap a number for its history
+
+### This period against the last
 
 - Compare the last **7, 14, 28 or 90 days** with the same length before
 - **Sets per muscle group**: 1 for a muscle the lift trains directly, ½ for one that helps ([Pelland et al.](https://sportrxiv.org/index.php/server/preprint/view/460))
@@ -63,7 +75,7 @@ Every exercise also flags **half reps** (not counted) and **rushed reps**.
 
 - Formula: Wathan (1994), `100 × weight ÷ (48.8 + 53.8 × e^(−0.075 × reps))`
 - Why this one: of seven tested against real maxes, the only one that held for both squat and bench ([LeSuer et al., 1997, summarised here](https://pmc.ncbi.nlm.nih.gov/articles/PMC3761544))
-- Uses sets of 10 reps or fewer with a weight entered. Not for push-ups, pull-ups or shrugs
+- Uses sets of 10 reps or fewer with a weight entered. Not for push-ups, pull-ups, dips or shrugs
 - Reads low if you stopped well short of your limit, and 9–14% low for deadlifts in that study. The trend matters more than the number
 
 ### Speed and slowdown
@@ -126,7 +138,8 @@ Every exercise also flags **half reps** (not counted) and **rushed reps**.
 | Where data lives | Only on the device you trained on |
 | What is kept | Body tracking points, one small photo per rep, results |
 | Video | Each set saves the video of you. The lines are drawn on top in replay. No sound. Never uploaded. The newest 150 are kept, plus starred sets |
-| Moving between devices | History → **Export backup** on one, **Import backup** on the other. Videos are not included |
+| Moving between devices | No automatic sync: the phone and laptop each keep their own workouts. History → **Export backup** on one, **Import backup** on the other. Videos are not included |
+| iPhone widget | Shows the five numbers, a ring round your latest lift, and days since your last workout. It lives in Claude: open a workout, press **Send to widget** |
 | Works offline | Yes, after the first load |
 
 ---
@@ -144,25 +157,29 @@ Every exercise also flags **half reps** (not counted) and **rushed reps**.
 
 ### Accuracy
 
-Measured on 450 simulated sets the code was never tuned on. The sets include realistic walk-ins, set-ups, tracking noise, camera angles, 15–30 fps and the odd half rep.
+Measured on 300 simulated sets the code was not tuned on, 30 per lift. They include walk-ins, set-ups, tracking noise, camera angles, 15–30 fps and the odd half rep.
 
-| Lift | Old version | Now |
+| Lift | Count exactly right | Within one rep |
 |---|---|---|
-| Squat | 88% | **100%** |
-| Shoulder press | 72% | **96%** |
-| Pull-up | 70% | **96%** |
-| Bicep curl | 60% | **90%** |
-| Trap bar deadlift | 10% | **88%** |
-| Push-up | 82% | **86%** |
-| Barbell chest press | 78% | **86%** |
-| Romanian deadlift | 24% | **82%** |
-| Trap bar shrug | 20% | **54%** |
-| **All sets exactly right** | **56%** | **86%** |
-| Within one rep | 86% | 95% |
+| Squat | **97%** | 100% |
+| Bicep curl | **93%** | 100% |
+| Pull-up | **93%** | 100% |
+| Shoulder press | **93%** | 97% |
+| Push-up | **90%** | 100% |
+| Trap bar deadlift | **90%** | 100% |
+| Barbell chest press | **83%** | 100% |
+| Dip | **83%** | 97% |
+| Romanian deadlift | **83%** | 90% |
+| Trap bar shrug | **43%** | 77% |
+| **All sets** | **85%** | 96% |
 
-<sub>% of sets where the count matched exactly. Shrugs are the hardest: shoulders only move a few centimetres, so stand closer (head to hips filling the frame).</sub>
+<sub>30 sets per lift is a small sample: expect these to move by several points either way. Don't rely on the shrug count: shoulders only move a few centimetres. Standing closer helps.</sub>
 
-**Count wrong?** Fix it in the coach report. Corrections are saved with the set and included in **Export backup**, which is the best data for tuning the counter further.
+### Delete a rep
+
+- Open a set, tap the rep's number, then **Delete rep**
+- It leaves every statistic: count, averages, charts, best sets and one-rep max. **Undo** puts it back
+- A missed rep can't be added
 
 ---
 
@@ -200,7 +217,7 @@ Measured on 450 simulated sets the code was never tuned on. The sets include rea
 | **Workout** | Starts with your first rep. Ends when you tap Finish, or after an hour without a set |
 
 - Between sets: your result, one thing to improve and a rest countdown. The next set starts by itself, or raise one hand to start early.
-- Every set shows reps, seconds per rep ± SD, depth ± SD, and left/right balance.
+- Every set shows, on one row: reps, seconds per rep, reps deep enough, joint angle and left/right balance.
 - Balance needs a front-on view: weight split between legs on squats, leading arm on presses and pull-ups. An estimate from your position over your feet, not a force plate.
 
 ---
@@ -209,6 +226,7 @@ Measured on 450 simulated sets the code was never tuned on. The sets include rea
 
 | Lift | Target | Source |
 |---|---|---|
+| Dip | Elbow 60–95° | Coaching standard: upper arm about level with the floor |
 | Squat | Knee 55–90° | Parallel or deeper. Heavy back squats bottom out near 60° (Stahl et al.) |
 | Trap bar deadlift | Knee 85–110° | About 98° at the start (Jo et al., 2022), 87° at one-rep max (Stahl et al.) |
 | Romanian deadlift | Hip 80–110° | About 80° of hip flexion, knees softly bent (Lee et al., 2018) |
