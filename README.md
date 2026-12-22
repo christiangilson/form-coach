@@ -43,13 +43,22 @@
 | Squat | **Front-on or side-on** | Both: depth. Front-on: both knees, left/right weight split. Side-on: forward lean |
 | Push-up | Side-on, on the floor, about 1 m away. Head to hips is enough | Depth, hips sagging or too high |
 | EZ-bar bicep curl | Side-on | Elbow drift, swinging, dropping the weight |
-| Shoulder press | Facing | Full lockout, both arms even |
+| Military press | Facing | Full lockout, both arms even |
 | Trap bar deadlift | Side-on | Hips rising first, knee bend, leaning back at the top |
 | Trap bar shrug | Facing | Straight arms, pause at the top |
-| Barbell chest press | Side-on, at bench height. Head to hips is enough | Bar to chest, wrists over elbows, glutes on the bench |
+| Bench press | Side-on, at bench height. Head to hips is enough | Bar to chest, wrists over elbows, glutes on the bench |
 | Romanian deadlift | Side-on | Bar close to the legs, hinge rather than squat |
 | Pull-up | Facing | Chin over the bar, swinging, both arms even |
 | Dip | Side-on | Depth: elbow bend at the bottom |
+| Incline dumbbell press | Side-on | Depth, wrists over elbows, bench too steep |
+| Cable fly | Facing | Hands coming together, elbows bending, hands level |
+| Cable lateral raise | Facing | Arm height, lifting too high, leaning |
+| Single-arm cable reverse fly | Facing | Reach out to the side, elbow bending |
+| Straight-arm cable pulldown | Side-on | Hands to thighs, elbows bending, rocking |
+| Bent over row | Side-on | Bar to belly, standing up as you pull, too upright |
+| Bayesian cable curl | Side-on, one arm | Full curl, swinging, dropping the weight |
+| Rope triceps pull-down | Side-on | Straight arms, elbows moving forward |
+| Hanging knee raise | Side-on | Knee height, swinging, **time hanging** |
 
 Every exercise also flags **half reps** (not counted) and **rushed reps**.
 
@@ -153,7 +162,7 @@ Every exercise also flags **half reps** (not counted) and **rushed reps**.
 |---|---|---|
 | Push-up, bench | Shoulders, hands, hips | Head, knees, feet |
 | EZ-bar bicep curl, dip | Shoulders, hands, hips | Head, knees, feet |
-| Shoulder press, pull-up | Head, hands, elbows | Hips, legs, feet |
+| Military press, pull-up | Head, hands, elbows | Hips, legs, feet |
 | Shrug | Head, shoulders | Everything else |
 | Squat, both deadlifts | Shoulders, hips, ankles | Head, toes |
 
@@ -171,13 +180,15 @@ Every exercise also flags **half reps** (not counted) and **rushed reps**.
 
 **No camera?** Press **Type it in** and enter reps and weight. It counts towards your history and strength numbers, without video or form checks.
 
-### Programs
+### Programs and today's workout
 
-- Home → **Programs** → **New**. Or open a workout → **Save as program**
-- Every set has its own reps and weight. Change one and the matching sets after it follow
-- **Start** goes through them in order: weight filled in, reps to aim for, rest timer, then the next exercise
+- **Train** lists your programs: every set as reps × weight, and when you last did it
+- **New program:** exercises are grouped by body part. Tap to add
+- Every set has its own reps and weight. One tap fills them: **Same**, **Build up**, **Pyramid** or **Drop**
+- **Start** makes a copy for today. Change anything: weights, reps, sets, order, exercises. The program stays as it was
 - Start heavier or lighter than planned and the later sets move by the same amount
 - After a workout, **Update** puts today's numbers into the program
+- No program? **Start without a program**, or **Repeat** your last workout
 
 ---
 
@@ -210,23 +221,32 @@ Every exercise also flags **half reps** (not counted) and **rushed reps**.
 
 ### Accuracy
 
-Measured on 300 simulated sets the code was not tuned on, 30 per lift. They include walk-ins, set-ups, tracking noise, camera angles, 15–30 fps and the odd half rep.
+Measured on 380 simulated sets, 20 per exercise, from Go. They include tracking noise, camera angles, 15–30 fps and the odd half rep.
 
-| Lift | Count exactly right | Within one rep |
+| Exercise | Count exactly right | Within one rep |
 |---|---|---|
-| Squat | **97%** | 100% |
-| EZ-bar bicep curl | **93%** | 100% |
-| Pull-up | **93%** | 100% |
-| Shoulder press | **93%** | 97% |
+| Military press | **100%** | 100% |
+| Pull-up | **100%** | 100% |
+| Incline dumbbell press | **100%** | 100% |
+| Trap bar deadlift | **95%** | 100% |
+| Cable fly | **95%** | 100% |
+| Cable lateral raise | **95%** | 100% |
+| Straight-arm cable pulldown | **95%** | 100% |
+| Squat | **90%** | 100% |
 | Push-up | **90%** | 100% |
-| Trap bar deadlift | **90%** | 100% |
-| Barbell chest press | **83%** | 100% |
-| Dip | **83%** | 97% |
-| Romanian deadlift | **83%** | 90% |
-| Trap bar shrug | **43%** | 77% |
-| **All sets** | **85%** | 96% |
+| EZ-bar bicep curl | **90%** | 90% |
+| Dip | **90%** | 95% |
+| Rope triceps pull-down | **90%** | 100% |
+| Single-arm cable reverse fly | **90%** | 100% |
+| Bent over row | **90%** | 95% |
+| Romanian deadlift | **85%** | 90% |
+| Hanging knee raise | **80%** | 85% |
+| Bench press | **75%** | 100% |
+| Trap bar shrug | **65%** | 85% |
+| Bayesian cable curl | **65%** | 95% |
+| **All** | **88%** | 97% |
 
-<sub>30 sets per lift is a small sample: expect these to move by several points either way. Don't rely on the shrug count: shoulders only move a few centimetres. Standing close, with head and shoulders filling the picture, took it from 60% to 72% in a separate 60-set test.</sub>
+<sub>20 sets is a small sample: expect these to move by several points either way. Not yet checked against real sets. Don't rely on the shrug count: shoulders only move a few centimetres, so stand close.</sub>
 
 ### Delete a rep
 

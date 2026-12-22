@@ -86,6 +86,38 @@
       for (const s of ['L', 'R']) { const el = add(J['sh' + s], mul(sag(180 - (o.drift || 0) * f), B.upper)); J['el' + s] = el; J['wr' + s] = add(el, mul(sag(180 - e), B.fore)); }
       return J;
     },
+    incline: (B, f, o) => { // bench at o.tilt degrees, dumbbells pressed straight up
+      const J = {}, t = rad(o.tilt || 35), hy = .27 * B.h;
+      for (const [s, sx] of [['L', -1], ['R', 1]]) {
+        const hip = V(sx * B.hipHalf, hy, -B.torso * Math.cos(t)), sh = V(sx * B.shHalf, hy + B.torso * Math.sin(t), 0); J['hip' + s] = hip; J['sh' + s] = sh;
+        J['kn' + s] = add(hip, V(0, .03 * B.h, -B.thigh)); J['an' + s] = V(sx * B.hipHalf * 1.2, .045 * B.h, J['kn' + s].z + .03 * B.h); J['he' + s] = add(J['an' + s], V(0, -.03 * B.h, .03 * B.h)); J['to' + s] = add(J['an' + s], V(0, -.035 * B.h, -.09 * B.h));
+        const top = add(sh, V(sx * .04 * B.h, (B.upper + B.fore) * .96, .01 * B.h)), bot = add(sh, V(sx * .12 * B.h, .09 * B.h, -.05 * B.h)), a = ik(sh, lerpV(top, bot, f), B.upper, B.fore, V(sx * .6, -.8, -.2)); J['el' + s] = a.el; J['wr' + s] = a.wr; }
+      const sc = mul(add(J.shL, J.shR), .5), u = V(0, Math.sin(t), Math.cos(t)); J.earL = add(sc, add(mul(u, B.neck), V(-.045 * B.h, .02 * B.h, 0))); J.earR = add(sc, add(mul(u, B.neck), V(.045 * B.h, .02 * B.h, 0))); J.nose = add(sc, add(mul(u, B.neck), V(0, .07 * B.h, -.02 * B.h))); return J;
+    },
+    fly: (B, f, o) => { // arms wide, hands meet in front
+      const J = standChain(B, 2, 6, o.lean || 6), arm = (B.upper + B.fore) * .95, g = rad((o.g0 || -4) + ((o.g1 || 106) - (o.g0 || -4)) * f);
+      for (const [s, sx] of [['L', 1], ['R', -1]]) { const w = add(J['sh' + s], V(sx * arm * Math.cos(g), -arm * (o.drop || .15), arm * Math.sin(g))), a = ik(J['sh' + s], w, B.upper, B.fore, V(sx, .1, -.6)); J['el' + s] = a.el; J['wr' + s] = a.wr; }
+      return J;
+    },
+    latraise: (B, f, o) => { // left arm, or both
+      const J = standChain(B, 0, 3, 2); armsHang(J, B, 3); const g = rad(8 + ((o.top || 86) - 8) * f);
+      for (const [s, sx] of o.two ? [['L', 1], ['R', -1]] : [['L', 1]]) { const d = V(sx * Math.sin(g), -Math.cos(g), .15), n = norm(d); J['el' + s] = add(J['sh' + s], mul(n, B.upper)); J['wr' + s] = add(J['el' + s], mul(norm(add(n, V(0, 0, .15))), B.fore)); }
+      return J;
+    },
+    revfly: (B, f, o) => { // left arm sweeps from across the body to straight out
+      const J = standChain(B, 0, 3, 2); armsHang(J, B, 3); const arm = (B.upper + B.fore) * .96, g = rad((o.g0 || 128) * (1 - f) + 6 * f), w = add(J.shL, V(arm * Math.cos(g), -arm * (o.drop || .1), arm * Math.sin(g))), a = ik(J.shL, w, B.upper, B.fore, V(.4, -.6, .5)); J.elL = a.el; J.wrL = a.wr; return J;
+    },
+    sapd: (B, f, o) => { const J = standChain(B, 4, 14, o.lean || 18); const g = (o.g0 || 118) * (1 - f) + 8 * f; armsHang(J, B, g); return J; },
+    row: (B, f, o) => { // hinged, bar from hanging to the belly
+      const J = standChain(B, 6, 32, (o.lean || 58) - (o.heave || 0) * f);
+      for (const s of ['L', 'R']) { const sh = J['sh' + s], hang = add(sh, V(0, -(B.upper + B.fore) * .985, 0)), top = add(lerpV(J['hip' + s], sh, .32), V(sh.x - J['hip' + s].x, -.08 * B.h, .02 * B.h)), a = ik(sh, lerpV(hang, top, f), B.upper, B.fore, V(0, .6, -1)); J['el' + s] = a.el; J['wr' + s] = a.wr; }
+      return J;
+    },
+    kneeraise: (B, f, o) => { // hanging still, knees come up
+      const J = POSES.pullup(B, 0, {});
+      for (const [s, sx] of [['L', 1], ['R', -1]]) { const hip = J['hip' + s]; J['kn' + s] = add(hip, mul(sag(176 - (o.up || 98) * f), B.thigh)); J['an' + s] = add(J['kn' + s], mul(sag(184 + 12 * f), B.shin)); J['he' + s] = add(J['an' + s], V(0, -.03 * B.h, -.03 * B.h)); J['to' + s] = add(J['an' + s], V(0, -.05 * B.h, .06 * B.h)); }
+      return J;
+    },
     bayes: (B, f, o) => { // one arm, upper arm held behind the body, cable from behind; the other arm hangs
       const J = standChain(B, 4, 10, (o.lean || 6) + (o.swing || 0) * f), e = 6 + (o.emax || 128) * f, back = o.back || 25;
       armsHang(J, B, 3); const el = add(J.shL, mul(sag(180 + back * (1 - .35 * f)), B.upper)); J.elL = el; J.wrL = add(el, mul(sag(180 + back * (1 - .35 * f) - e), B.fore));
@@ -182,7 +214,7 @@
     const blend = (pa, pb, dur) => segs.push({ dur, pose: t => { const A = pa(), Bp = pb(), J = {}; const e = ease(t / dur); for (const k in A) J[k] = lerpV(A[k], Bp[k], e); return J; } });
     const wd = opt.walkDir || V(1, 0, 0);
     const walk = (pf, dur, from) => segs.push({ dur, pose: t => { const J = pf(); const dx = from * (1 - ease(t / dur)); const bob = Math.abs(Math.sin(t * 6)) * .02 * B.h; for (const k in J) J[k] = add(J[k], add(mul(wd, dx), V(0, bob, 0))); return J; } });
-    const standingLike = ['squat', 'trapdl', 'rdl', 'curl', 'press', 'shrug', 'bayes', 'pushdown'].includes(ex);
+    const standingLike = ['squat', 'trapdl', 'rdl', 'curl', 'press', 'shrug', 'bayes', 'pushdown', 'fly', 'latraise', 'revfly', 'sapd', 'row'].includes(ex);
     const startPose = () => exPose(0), stand = () => P.standing(B);
     // --- setup
     if (opt.setup) {
@@ -193,7 +225,8 @@
       if (ex === 'pushup') { walk(stand, 1.2, 1.4); blend(stand, () => P.kneel(B), 1.4); hold(() => P.kneel(B), .5); blend(() => P.kneel(B), startPose, .8); hold(startPose, uni(r, .4, 1)); }
       if (ex === 'bench') { walk(stand, 1.2, 1.4); blend(stand, () => P.sitting(B), 1); blend(() => P.sitting(B), () => P.lyingArmsDown(B), 1.2); hold(() => P.lyingArmsDown(B), .6); blend(() => P.lyingArmsDown(B), startPose, .9); hold(startPose, uni(r, .4, 1)); }
       if (ex === 'dip') { walk(stand, 1.2, 1.4); hold(stand, .6); blend(stand, startPose, .8); hold(startPose, uni(r, .4, 1)); }
-      if (ex === 'pullup') { walk(stand, 1.2, 1.4); hold(stand, .6); blend(() => P.hangBelowBar(B), startPose, .5); hold(startPose, uni(r, .4, 1)); }
+      if (ex === 'incline') { walk(stand, 1.2, 1.4); blend(stand, () => P.sitting(B), 1); blend(() => P.sitting(B), () => exPose(1), 1.2); hold(() => exPose(1), .6); blend(() => exPose(1), startPose, .9); hold(startPose, uni(r, .4, 1)); }
+      if (ex === 'pullup' || ex === 'kneeraise') { walk(stand, 1.2, 1.4); hold(stand, .6); blend(() => P.hangBelowBar(B), startPose, .5); hold(startPose, uni(r, .4, 1)); }
     } else hold(ex === 'trapdl' ? () => exPose(1) : startPose, 1);
     // --- reps
     let truth = 0;
@@ -235,7 +268,8 @@
       else if (ex === 'pushup') { blend(endP, () => P.kneel(B), 1); blend(() => P.kneel(B), stand, 1.3); walk(stand, 1.2, 1.5); }
       else if (ex === 'bench') { blend(endP, () => P.lyingArmsDown(B), .8); blend(() => P.lyingArmsDown(B), () => P.sitting(B), 1.2); blend(() => P.sitting(B), stand, 1); walk(stand, 1, 1.5); }
       else if (ex === 'dip') { blend(endP, stand, .8); hold(stand, .6); walk(stand, 1, 1.5); }
-      else if (ex === 'pullup') { blend(endP, () => P.hangBelowBar(B), .5); hold(stand, .6); walk(stand, 1, 1.5); }
+      else if (ex === 'incline') { blend(endP, () => P.sitting(B), 1.4); blend(() => P.sitting(B), stand, 1); walk(stand, 1, 1.5); }
+      else if (ex === 'pullup' || ex === 'kneeraise') { blend(endP, () => P.hangBelowBar(B), .5); hold(stand, .6); walk(stand, 1, 1.5); }
       else { hold(endP, .6); walk(stand, 1.2, 1.5); }
     } else hold(startPose, 1);
     return { segs, truth };
@@ -246,11 +280,11 @@
     const portrait = opt.portrait, Wd = portrait ? 720 : 1280, Ht = portrait ? 1280 : 720;
     const vfov = rad(portrait ? 66 : 46), F = (Ht / 2) / Math.tan(vfov / 2);
     const lying = ex === 'pushup' || ex === 'bench';
-    const target = ex === 'shrug' && opt.near ? V(0, .84 * B.h, 0) : ex === 'shrug' && opt.tight ? V(0, .72 * B.h, 0) : lying ? V(0, .2 * B.h, ex === 'pushup' ? .35 * B.h : -.15 * B.h) : ex === 'pullup' ? V(0, .65 * B.h, 0) : ex === 'dip' ? V(0, .6 * B.h, 0) : V(0, .5 * B.h, 0);
-    const span = lying ? 1.35 * B.h : ex === 'pullup' ? 1.45 * B.h : ex === 'shrug' && opt.near ? .42 * B.h : ex === 'shrug' && opt.tight ? .62 * B.h : 1.15 * B.h;
+    const target = ex === 'shrug' && opt.near ? V(0, .84 * B.h, 0) : ex === 'shrug' && opt.tight ? V(0, .72 * B.h, 0) : lying ? V(0, .2 * B.h, ex === 'pushup' ? .35 * B.h : -.15 * B.h) : ex === 'pullup' || ex === 'kneeraise' ? V(0, .65 * B.h, 0) : ex === 'dip' ? V(0, .6 * B.h, 0) : V(0, .5 * B.h, 0);
+    const span = lying ? 1.35 * B.h : ex === 'pullup' || ex === 'kneeraise' ? 1.45 * B.h : ex === 'shrug' && opt.near ? .42 * B.h : ex === 'shrug' && opt.tight ? .62 * B.h : 1.15 * B.h;
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * Wd / Ht);
     const D = Math.max(span / 2 / Math.tan(Math.min(vfov, lying ? hfov : vfov) / 2) * uni(r, 1.05, 1.3), opt.near ? .8 : 1.8);
-    const hc = lying ? uni(r, .15, .6) : ex === 'pullup' ? uni(r, .9, 1.4) : opt.near ? uni(r, 1.1, 1.5) : uni(r, .6, 1.2);
+    const hc = lying ? uni(r, .15, .6) : ex === 'pullup' || ex === 'kneeraise' ? uni(r, .9, 1.4) : opt.near ? uni(r, 1.1, 1.5) : uni(r, .6, 1.2);
     const psi = rad(opt.yaw), C = V(D * Math.sin(psi), hc, D * Math.cos(psi) + (ex === 'pushup' ? .35 * B.h : 0));
     const f = norm(sub(target, C)), roll = rad(uni(r, -3, 3));
     let rt = norm(cross(f, V(0, 1, 0))), up = cross(rt, f);
@@ -289,7 +323,7 @@
   }
 
   /* ---------- public: make a scenario ---------- */
-  const NATURAL = { squat: [90, 60], pushup: [90, 60], curl: [90, 60, 20], press: [0, 25], trapdl: [90, 60], shrug: [0, 20], bench: [90, 65], rdl: [90, 60], pullup: [0, 180, 30], dip: [90, 60], bayes: [90, 60], pushdown: [90, 60] };
+  const NATURAL = { squat: [90, 60], pushup: [90, 60], curl: [90, 60, 20], press: [0, 25], trapdl: [90, 60], shrug: [0, 20], bench: [90, 65], rdl: [90, 60], pullup: [0, 180, 30], dip: [90, 60], bayes: [90, 60], pushdown: [90, 60], incline: [90, 65], fly: [0, 15], latraise: [0, 20], revfly: [0, 15], sapd: [90, 60], row: [90, 60], kneeraise: [90, 60] };
   function scenario(ex, seed, over = {}) {
     const r = rng(seed * 7919 + 13);
     const B = makeBody(r);
@@ -306,9 +340,17 @@
     if (ex === 'pushup') opt.o = { emax: uni(r, 85, 105) };
     if (ex === 'dip') opt.o = { drop: uni(r, .15, .21), lean: uni(r, 10, 30) };
     if (ex === 'pullup') opt.o = { top: uni(r, .05, .1) };
+    if (ex === 'incline') opt.o = { tilt: uni(r, 28, 45) };
+    if (ex === 'fly') opt.o = { g0: uni(r, -8, 6), g1: uni(r, 98, 108), drop: uni(r, .05, .35), lean: uni(r, 3, 14) };
+    if (ex === 'latraise') opt.o = { two: r() < .4, top: uni(r, 78, 96) };
+    if (ex === 'revfly') opt.o = { g0: uni(r, 112, 138), drop: uni(r, 0, .2) };
+    if (ex === 'sapd') opt.o = { g0: uni(r, 100, 135), lean: uni(r, 10, 30) };
+    if (ex === 'row') opt.o = { lean: uni(r, 45, 72) };
+    if (ex === 'kneeraise') opt.o = { up: uni(r, 84, 112) };
     if (ex === 'bayes') opt.o = { emax: uni(r, 112, 135), back: uni(r, 15, 35), lean: uni(r, 2, 14) };
     if (ex === 'pushdown') opt.o = { e0: uni(r, 90, 118), up: uni(r, 0, 18), lean: uni(r, 3, 18) };
     if (ex === 'curl') opt.o = { emax: uni(r, 120, 140) };
+    Object.assign(opt.o, over.form || {}); // force a kind of bad form
     const cam = makeCamera(ex, B, r, opt); opt.walkDir = cam.right;
     const tl = buildTimeline(ex, B, r, opt), track = makeTracker(r, cam, opt);
     const frames = []; let t = 0;
