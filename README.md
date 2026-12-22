@@ -77,7 +77,7 @@ Every exercise also flags **half reps** (not counted) and **rushed reps**.
 
 - Compare the last **7, 14, 28 or 90 days** with the same length before
 - **Sets per muscle group**: 1 for a muscle the lift trains directly, ½ for one that helps ([Pelland et al.](https://sportrxiv.org/index.php/server/preprint/view/460))
-- The chart is an **equal-area radar**: its filled area always equals the average of the six corners, whatever order they are in. By Giacomo, from [xGils](https://github.com/christiangilson/xGils) (MIT)
+- The chart is an **equal-area radar**: its filled area always equals the average of the seven corners, whatever order they are in. By Giacomo, from [xGils](https://github.com/christiangilson/xGils) (MIT)
 - Tap a corner to see which lifts made it up
 
 ### Estimated one-rep max
@@ -182,7 +182,8 @@ Every exercise also flags **half reps** (not counted) and **rushed reps**.
 
 ### Programs and today's workout
 
-- **Train** lists your programs: every set as reps × weight, and when you last did it
+- **Home** shows what you did last and starts the program you did longest ago in one tap
+- **Workouts** lists your programs: every set as reps × weight, and when you last did it
 - **New program:** exercises are grouped by body part. Tap to add
 - Every set has its own reps and weight. One tap fills them: **Same**, **Build up**, **Pyramid** or **Drop**
 - **Start** makes a copy for today. Change anything: weights, reps, sets, order, exercises. The program stays as it was
@@ -248,11 +249,20 @@ Measured on 380 simulated sets, 20 per exercise, from Go. They include tracking 
 
 <sub>20 sets is a small sample: expect these to move by several points either way. Not yet checked against real sets. Don't rely on the shrug count: shoulders only move a few centimetres, so stand close.</sub>
 
-### Delete a rep
+### Fix a count
 
-- Open a set, tap the rep's number, then **Delete rep**
-- It leaves every statistic: count, averages, charts, best sets and one-rep max. **Undo** puts it back
-- A missed rep can't be added
+| Where | How |
+|---|---|
+| Straight after a set | **−** and **+** either side of the count |
+| Any set in today's workout | Tap it, change the reps or weight, Save |
+| Any older set | Open it and use **−** and **+** |
+| One wrong rep | Open the set, tap the rep's number, **Delete rep**. It leaves every chart and average too |
+
+### Setting up the camera
+
+- Outlines show where to stand
+- A figure turns green, part by part, as the camera sees what it needs
+- Moving to the next exercise, it says whether the camera can stay where it is
 
 ---
 
