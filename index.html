@@ -74,6 +74,7 @@ nav button[aria-current=page]{background:var(--go);color:#0f1412}
   <div class="sport gym"><header><div><h2>Gym</h2><p id="gymStat"></p></div><button class="big" id="hTrain">START WORKOUT</button></header><div id="hFive"></div></div>
   <div id="hOver"></div>
   <div id="hLast"></div>
+  <button class="syncb" data-sync></button>
   <div class="sport golf"><h2>Golf</h2><p>Coming later</p></div>
 </section>
 
@@ -321,8 +322,25 @@ ol.log .g{font-weight:600}
     <button id="hDelSel" class="danger" hidden>Delete</button>
   </div>
   <div class="hlist" id="hList"></div>
-  <div class="hbar" style="margin-top:22px"><button id="exportBtn">Export backup</button><button id="importBtn">Import backup</button><input type="file" id="importFile" accept="application/json,.json" hidden></div>
+  <button class="syncb" data-sync style="margin-top:22px"></button>
+  <div class="hbar"><button id="exportBtn">Export backup</button><button id="importBtn">Import backup</button><input type="file" id="importFile" accept="application/json,.json" hidden></div>
 </section>
+
+<!-- ================= SYNC ================= -->
+<style>
+@media(max-width:640px){.five button b{font-size:30px!important;letter-spacing:-.02em}}
+.syncb{display:flex;align-items:center;gap:10px;width:100%;padding:0 18px;min-height:48px;border:1px solid var(--line);border-radius:14px;color:var(--mute);font-weight:600;text-align:left}
+.syncb::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;border:2px solid var(--mute)}
+.syncb[data-state=ok]::before,.syncb[data-state=busy]::before{background:var(--go);border-color:var(--go)}.syncb[data-state=busy]::before{opacity:.45}
+.syncb[data-state=bad]::before{background:var(--bad);border-color:var(--bad)}.syncb[data-state=bad]{color:#eef3ef}
+#syncD{width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:1px solid var(--line);border-radius:20px;background:var(--panel);color:inherit;padding:20px}
+#syncD::backdrop{background:#000a}#syncD h2{margin:0 0 12px}#syncD ol{margin:0;padding:0;list-style:none;display:grid;gap:14px}#syncD li>b{display:block;margin-bottom:4px}
+#syncD p,#syncD li ul{margin:4px 0 0;color:var(--mute);font-size:15px;line-height:1.45}#syncD li ul{padding-left:18px}#syncD a{color:var(--go);font-weight:600}
+#syncD input{width:100%;box-sizing:border-box;min-height:48px;font-size:16px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--deep);color:inherit;margin-top:6px}
+#syncD .row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}#syncD .row button{padding:0 18px;border:1px solid var(--line)}#syncD .row .go{background:var(--go);color:#10140f;border-color:var(--go);font-weight:700}
+#syncErr{color:var(--bad)!important;min-height:1.4em}
+</style>
+<dialog id="syncD" aria-labelledby="syncH"><h2 id="syncH">Sync</h2><div id="syncBody"></div></dialog>
 
 <!-- ================= WORKOUT ================= -->
 <style>
@@ -1536,6 +1554,93 @@ addEventListener('keydown', e => {
   else if (e.key === 'ArrowLeft') { setPlaying(false); rT = Math.max(rSet.rec.frames[0].t, rT - 1000 / 30); seekClip(); drawReplay(); }
 });
 
+/* =============== sync =============== 
+   Optional. Workouts go to a private GitHub repo of yours, one small file each, so every device shows the same ones.
+   Sent: reps, angles, weights, notes and body tracking points. Never sent: video or photos.
+   The newest change to a set wins. A deleted set leaves a marker, so it goes from the other device too. */
+const SYNC = (() => {
+  const API = 'https://api.github.com/repos/', FILE = /^data\/([\w-]{1,80})\.json\.gz$/, OK_ID = /^[\w-]{1,80}$/;
+  let state = 'idle', note = '', busy = false, again = false, timer = 0, ready = false, left = 0;
+  const conf = () => store.get('sync', null), base = () => store.get('syncBase', {}), gone = () => store.get('syncGone', {});
+  const setBase = (id, v) => { const b = base(); b[id] = v; store.set('syncBase', b); };
+  const paint = () => { const c = conf(); for (const el of document.querySelectorAll('[data-sync]')) { el.dataset.state = c ? state : 'off'; el.textContent = !c ? 'Sync with your other devices' : state === 'busy' ? (left > 1 ? `Syncing, ${left} to go` : 'Syncing') : state === 'bad' ? note : state === 'wait' ? 'Offline, will sync later' : c.at ? `Synced ${fmtTime(c.at)}` : 'Sync on'; } };
+  const set = (st, n = '') => { state = st; note = n; paint(); };
+  class Stop extends Error {}
+  async function call(path, opt = {}, c = conf()) {
+    let q; try { q = await fetch(API + c.repo + path, { cache: 'no-cache', ...opt, headers: { Authorization: 'Bearer ' + c.key, Accept: 'application/vnd.github+json', ...opt.headers } }); } catch { throw new Stop('offline'); }
+    if (q.status === 401) throw new Stop('Key expired or wrong. Set up again');
+    if (q.status === 429 || q.status === 403 && (q.headers.get('x-ratelimit-remaining') === '0' || /rate limit/i.test(await q.clone().text()))) throw new Stop('GitHub is busy. Will try again');
+    return q;
+  }
+  // tracking points are stored as whole numbers (1/10,000 of the picture), then zipped
+  const b64 = u8 => { let o = ''; for (let i = 0; i < u8.length; i += 32768) o += String.fromCharCode(...u8.subarray(i, i + 32768)); return btoa(o); };
+  const un64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+  const zip = async (data, S) => new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new S('gzip'))).arrayBuffer());
+  const pack = o => zip(JSON.stringify(o, function (k, v) {
+    if (k === 'img') return undefined;
+    if (!(v instanceof Float32Array)) return v;
+    if (v.some(x => !(Math.abs(x) <= 3.27))) return { f32: Array.from(v) };
+    return { i16: b64(new Uint8Array(Int16Array.from(v, x => Math.round(x * 1e4)).buffer)) };
+  }), CompressionStream);
+  const unzip = async u8 => JSON.parse(new TextDecoder().decode(await zip(u8, DecompressionStream)), (k, v) => v && typeof v === 'object' ? typeof v.i16 === 'string' ? Float32Array.from(new Int16Array(un64(v.i16).buffer), x => x / 1e4) : Array.isArray(v.f32) ? new Float32Array(v.f32) : v : v);
+  const here = id => byId(id) || wMeta.get(id);
+  // put what came from the other device in place, keeping the photos this device has
+  async function take(o) {
+    const old = here(o.id);
+    if (o.gone) { await DB.drop(o.id); await DB.delClip(o.id).catch(() => {}); saved = saved.filter(x => x.id !== o.id); wMeta.delete(o.id); return; }
+    if (o.kind === 'workout') { const m = { id: o.id, kind: 'workout', name: String(o.name || '').slice(0, 60), done: !!o.done, mt: o.mt }; wMeta.set(m.id, m); await DB.keep(m); return; }
+    if (!EX[o.ex] || !Array.isArray(o.reps) || !o.reps.length || !Array.isArray(o.rec?.frames)) return;
+    if (old) { const pic = new Map(old.reps.map(q => [q.t0, q.key?.img])); for (const q of o.reps) { const im = pic.get(q.t0); if (im && q.key) q.key.img = im; } for (const k of Object.keys(old)) delete old[k]; Object.assign(old, o); o = old; }
+    rateSet(o); await DB.keep(o); if (!old) saved.push(o);
+  }
+  async function pass() {
+    const q = await call('/git/trees/HEAD?recursive=1'), files = new Map();
+    if (q.status === 404) { const c = await call(''); if (!c.ok) throw new Stop('Private repo not found. Set up again'); } // the repo is there but has nothing in it
+    else if (q.status !== 409) { if (!q.ok) throw new Stop('GitHub did not answer. Will try again'); for (const f of (await q.json()).tree) { const m = FILE.exec(f.path); if (m) files.set(m[1], f.sha); } }
+    let news = 0; const b0 = base(), get = [...files].filter(([id, sha]) => b0[id]?.sha !== sha || !b0[id].gone && !here(id) && !gone()[id]); left = get.length; paint();
+    for (const [id, sha] of get) {
+      const f = await call('/git/blobs/' + sha, { headers: { Accept: 'application/vnd.github.raw+json' } }); if (!f.ok) throw new Stop('GitHub did not answer. Will try again');
+      let o; try { o = await unzip(new Uint8Array(await f.arrayBuffer())); } catch { left--; setBase(id, { sha, mt: 0 }); continue; } // unreadable: leave it, ours goes up instead
+      if (o?.id === id && (o.mt || 0) < (b0[id]?.mt || 0)) { left--; continue; } // GitHub is still showing an older copy than the one we sent
+      if (o?.id === id) { const mine = Math.max(here(id)?.mt || 0, gone()[id] || 0); if (o.mt > mine || !mine && !here(id)) { await take(o); news++; const g = gone(); if (g[id]) { delete g[id]; store.set('syncGone', g); } } setBase(id, { sha, mt: o.mt || 0, ...(o.gone && !here(id) ? { gone: true } : {}) }); }
+      left--; paint();
+    }
+    const b = base(), g = gone(), put = [...saved, ...wMeta.values()].filter(o => OK_ID.test(o.id) && (!files.has(o.id) || (o.mt || 0) > (b[o.id]?.mt ?? -1))).concat(Object.entries(g).filter(([id, mt]) => files.has(id) && mt > (b[id]?.mt ?? -1)).map(([id, mt]) => ({ id, gone: true, mt }))); left = put.length; paint();
+    for (const o of put) {
+      if (cameraBusy()) { again = true; break; }
+      const id = o.id, mt = o.mt ||= o.end || o.start || 1, sha = files.get(id), body = JSON.stringify({ message: o.gone ? 'Delete a set' : o.kind ? 'Workout name' : `${EX[o.ex].name}, ${setReps(o)} reps`, content: b64(await pack(o)), ...(sha ? { sha } : {}) });
+      const f = await call(`/contents/data/${id}.json.gz`, { method: 'PUT', body });
+      if (f.status === 409 || f.status === 422) { again = true; break; } // the other device got there first: read it, then try again
+      if (f.status === 403 || f.status === 404) throw new Stop('Key cannot save. It needs Contents: read and write');
+      if (!f.ok) throw new Stop('GitHub did not answer. Will try again');
+      setBase(id, { sha: (await f.json()).content.sha, mt, ...(o.gone ? { gone: true } : {}) }); left--; paint();
+    }
+    return news;
+  }
+  const cameraBusy = () => running && !resting; // never compete with counting
+  async function run() {
+    clearTimeout(timer); if (!conf() || !ready) return paint(); if (busy) { again = true; return; } if (cameraBusy()) return later(5000);
+    if (navigator.onLine === false) return set('wait');
+    busy = true; again = false; set('busy');
+    try {
+      const go = () => pass(), news = navigator.locks ? await navigator.locks.request('fc-sync', go) : await go();
+      if (conf()) store.set('sync', { ...conf(), at: Date.now() }); set('ok');
+      if (news) { if (page === 'home') renderHome(); else if (page === 'history') renderHistory(); else if (page === 'workout') workoutOf(wkId) ? renderWorkout() : showPage('history'); else if (page === 'train') renderTrain(); }
+    } catch (e) { if (e.message === 'offline') set('wait'); else { console.warn('sync', e); set('bad', e instanceof Stop ? e.message : 'Sync stopped. Will try again'); } later(60000); }
+    busy = false; if (again) later(2000);
+  }
+  const later = ms => { clearTimeout(timer); if (conf()) timer = setTimeout(run, ms); };
+  async function connect(repo, key) {
+    const c = { repo, key }, q = await call('', {}, c);
+    if (q.status === 404) throw new Stop('That key cannot see ' + repo + '. Check step 2');
+    if (!q.ok) throw new Stop('GitHub did not answer. Try again');
+    if (!(await q.json()).private) throw new Stop(repo + ' is public. Make it private first');
+    store.set('syncBase', {}); store.set('sync', c); return run();
+  }
+  addEventListener('online', () => later(500)); document.addEventListener('visibilitychange', () => { if (!document.hidden) later(300); }); setInterval(() => { if (!document.hidden && !busy) run(); }, 60000);
+  return { run, connect, paint, conf, start() { ready = true; run(); }, off() { store.set('sync', null); store.set('syncBase', {}); set('idle'); },
+    changed(id) { const g = gone(); if (g[id]) { delete g[id]; store.set('syncGone', g); } later(3000); }, removed(id) { store.set('syncGone', { ...gone(), [id]: Date.now() }); later(6000); }, get state() { return [state, note]; }, pack, unzip };
+})();
 /* =============== storage (on this device) =============== */
 const DB = (() => {
   let p;
@@ -1549,7 +1654,9 @@ const DB = (() => {
     const t = db.transaction(store, mode), q = fn(t.objectStore(store));
     t.oncomplete = () => res(q.result); t.onerror = t.onabort = () => rej(t.error);
   }));
-  return { put: o => run('readwrite', s => s.put(o)), del: id => run('readwrite', s => s.delete(id)), all: () => run('readonly', s => s.getAll()),
+  // every change is stamped, so sync knows what is new here. keep() saves something that came from the other device
+  return { put: o => { o.mt = Math.max(Date.now(), (o.mt || 0) + 1); return run('readwrite', s => s.put(o)).then(v => { SYNC.changed(o.id); return v; }); }, keep: o => run('readwrite', s => s.put(o)), drop: id => run('readwrite', s => s.delete(id)),
+    del: id => run('readwrite', s => s.delete(id)).then(v => { SYNC.removed(id); return v; }), all: () => run('readonly', s => s.getAll()),
     putClip: o => run('readwrite', s => s.put(o), 'clips'), getClip: id => run('readonly', s => s.get(id), 'clips'), delClip: id => run('readwrite', s => s.delete(id), 'clips'), clipIds: () => run('readonly', s => s.getAllKeys(), 'clips') };
 })();
 let saved = [];
@@ -2312,6 +2419,33 @@ $('hList').addEventListener('click', e => {
 hEx.onchange = renderHistory;
 hStar.onclick = () => { hStar.setAttribute('aria-pressed', hStar.getAttribute('aria-pressed') !== 'true'); renderHistory(); };
 
+/* sync set-up */
+const SYNC_REPO = 'christiangilson/form-coach-data';
+function openSync() {
+  const c = SYNC.conf(), [who, name] = SYNC_REPO.split('/');
+  $('syncBody').innerHTML = c ? `<p>Repo: <a href="https://github.com/${esc(c.repo)}" target="_blank" rel="noopener">${esc(c.repo)}</a></p><p>Sent: reps, angles, weights, notes, tracking points. Not sent: video, photos.</p><p id="syncErr" role="status">${SYNC.state[0] === 'bad' ? esc(SYNC.state[1]) : ''}</p>
+    <div class="row"><button class="go" data-s="now">Sync now</button><button data-s="new">Change key</button><button data-s="off">Turn off here</button><button data-s="x">Close</button></div>`
+    : `<form><ol>
+    <li><b>1. Make the private repo (once)</b><a href="https://github.com/new?owner=${who}&name=${name}&visibility=private&description=Workout+data+for+Form+Coach" target="_blank" rel="noopener">Open GitHub: new repo</a><p>Check that it says Private, then Create.</p></li>
+    <li><b>2. Make a key for it (once)</b><a href="https://github.com/settings/personal-access-tokens/new?name=Form+Coach+sync&description=Form+Coach+saves+workouts+here&target_name=${who}&expires_in=365&contents=write" target="_blank" rel="noopener">Open GitHub: new key</a>
+      <ul><li>Repository access: <b style="display:inline">Only select repositories</b>, then ${name}</li><li>Generate, then copy the key. GitHub shows it only once</li></ul></li>
+    <li><b>3. Paste the key (on each device)</b><input type="text" autocomplete="username" value="${name}" hidden><input id="syncKey" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" aria-label="Key" placeholder="github_pat_…"><p>Kept only in this browser. Set up as in step 2, it can only change that one repo.</p></li>
+    </ol><p id="syncErr" role="alert"></p><div class="row"><button class="go" type="submit">Connect</button><button type="button" data-s="x">Close</button></div></form>`;
+  if (!$('syncD').open) $('syncD').showModal();
+}
+document.addEventListener('click', e => { if (e.target.closest?.('[data-sync]')) openSync(); });
+$('syncD').addEventListener('click', async e => {
+  if (e.target === $('syncD')) return $('syncD').close();
+  const a = e.target.closest('[data-s]')?.dataset.s; if (!a) return;
+  if (a === 'x') $('syncD').close(); else if (a === 'now') { $('syncD').close(); SYNC.run(); } else { SYNC.off(); if (a === 'new') openSync(); else { $('syncD').close(); toast('Sync is off here. Your workouts stay on this device'); } }
+});
+$('syncD').addEventListener('submit', async e => {
+  e.preventDefault(); const key = $('syncKey').value.trim(), b = e.target.querySelector('.go'); if (!/^[\w-]{20,}$/.test(key)) { $('syncErr').textContent = 'Paste the whole key. It starts with github_pat_'; return; }
+  b.disabled = true; b.textContent = 'Connecting'; $('syncErr').textContent = '';
+  try { const p = SYNC.connect(SYNC_REPO, key); await p; if (SYNC.state[0] === 'bad') { openSync(); return; } $('syncD').close(); toast(`Synced. ${many(saved.length, 'set')} on this device`); }
+  catch (x) { $('syncErr').textContent = x.message === 'offline' ? 'No connection to GitHub' : x.message; b.disabled = false; b.textContent = 'Connect'; }
+});
+
 $('exportBtn').onclick = () => {
   const json = JSON.stringify({ app: 'form-coach', version: 2, sets: saved, workouts: [...wMeta.values()] }, (k, v) => v instanceof Float32Array ? { f32: Array.from(v, x => Math.round(x * 1e4) / 1e4) } : v);
   const a = document.createElement('a');
@@ -2742,11 +2876,12 @@ addEventListener('resize', () => { if (mode === 'replay') drawReplay(); else dra
 
 /* =============== start-up =============== */
 renderTrain(); drawTrace();
-DB.all().then(async all => { for (const x of all || []) if (x.kind === 'workout') wMeta.set(x.id, x); else if (EX[x.ex]) saved.push(rateSet(x)); await linkSets(); renderHome(); renderTrain(); }).catch(() => toast('Saving is unavailable in this browser mode'));
+DB.all().then(async all => { for (const x of all || []) if (x.kind === 'workout') wMeta.set(x.id, x); else if (EX[x.ex]) saved.push(rateSet(x)); await linkSets(); renderHome(); renderTrain(); SYNC.start(); }).catch(() => toast('Saving is unavailable in this browser mode'));
 navigator.storage?.persist?.().catch(() => {});
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) $('loadMsg').textContent = 'Camera is not available here. Open the app from its https:// link in Safari or Chrome, or from the Home Screen icon.';
-window.__fc = { removeRep, strength, FIVE, weekSets, oneMax, maxes, lastKg, radarCurve, speedOf, speeds, lostSpeed, reread, labCheck, labLoad, labFrame, labUndo, keepPicture, widgetText, workoutOf, deepReps, sampleAt, get clip() { return clip; }, clipVid, enterReplay, fakeRun: v => { running = v; $('startBox').hidden = v; $('countBox').hidden = !v; }, get resting() { return resting; }, paintRest, store, dial: () => dialV, drawNow: (f, A) => { drawFrame({ lm: f.lm, mir: false, lr: lrShow }, A, true, exKey, null); drawDial(dialV, dialLast, exKey); }, bothSidesAngles, startTape, get tape() { return tape; }, clipReady, get replayT() { return rT; }, openGate, get gated() { return !!gate; }, get viewState() { return { frontOn, viewScore }; }, stats, setEx: k => { exKey = k; }, smoothLive, openWorkout, wMeta, allWorkouts, get tier() { return { tier, busy: tierBusy, ms: [...tierMs] }; }, processFrame, EX, FAULTS, analyse, joints, makeCounter, get cur() { return cur; }, endSet, openReport, showPage, get saved() { return saved; }, DB,
+SYNC.paint();
+window.__fc = { SYNC, removeRep, strength, FIVE, weekSets, oneMax, maxes, lastKg, radarCurve, speedOf, speeds, lostSpeed, reread, labCheck, labLoad, labFrame, labUndo, keepPicture, widgetText, workoutOf, deepReps, sampleAt, get clip() { return clip; }, clipVid, enterReplay, fakeRun: v => { running = v; $('startBox').hidden = v; $('countBox').hidden = !v; }, get resting() { return resting; }, paintRest, store, dial: () => dialV, drawNow: (f, A) => { drawFrame({ lm: f.lm, mir: false, lr: lrShow }, A, true, exKey, null); drawDial(dialV, dialLast, exKey); }, bothSidesAngles, startTape, get tape() { return tape; }, clipReady, get replayT() { return rT; }, openGate, get gated() { return !!gate; }, get viewState() { return { frontOn, viewScore }; }, stats, setEx: k => { exKey = k; }, smoothLive, openWorkout, wMeta, allWorkouts, get tier() { return { tier, busy: tierBusy, ms: [...tierMs] }; }, processFrame, EX, FAULTS, analyse, joints, makeCounter, get cur() { return cur; }, endSet, openReport, showPage, get saved() { return saved; }, DB,
   setWH: (w, h) => { W = w; H = h; cv.width = w; cv.height = h; cur.rec.W = w; cur.rec.H = h; },
   flush: () => flushReps(),
   selectExercise: async k => { if (k === exKey) { resetCounter(); return; } exKey = k; store.set('ex', k); for (const c of chips.children) c.setAttribute('aria-pressed', c.dataset.k === k); await endSet(false); cur.ex = k; resetCounter(); renderTrain(); } };

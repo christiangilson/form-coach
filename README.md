@@ -135,12 +135,28 @@ Every exercise also flags **half reps** (not counted) and **rushed reps**.
 
 | | |
 |---|---|
-| Where data lives | Only on the device you trained on |
+| Where data lives | On the device you trained on. With sync on, also in your own private GitHub repo |
 | What is kept | Body tracking points, one small photo per rep, results |
 | Video | Each set saves the video of you. The lines are drawn on top in replay. No sound. Never uploaded. The newest 150 are kept, plus starred sets |
-| Moving between devices | No automatic sync: the phone and laptop each keep their own workouts. History → **Export backup** on one, **Import backup** on the other. Videos are not included |
+| Moving between devices | Turn on sync (below). Or History → **Export backup** and **Import backup**. Videos stay on the device that filmed them |
 | iPhone widget | Shows the five numbers, a ring round your latest lift, and days since your last workout. It lives in Claude: open a workout, press **Send to widget** |
 | Works offline | Yes, after the first load |
+
+---
+
+### Sync between phone and laptop
+
+| | |
+|---|---|
+| Set up | Home → **Sync with your other devices**. Make a private repo, make a key for it, paste the key on each device |
+| Sent | Reps, angles, weights, notes, body tracking points |
+| Never sent | Video and photos |
+| When | A few seconds after a change, when you open the app, and every minute while it is open. Never while a set is being counted |
+| Same set changed on both | The newest change wins |
+| Deleted sets | Go from both devices. Older copies stay in the private repo's history |
+| Size | About 0.1 MB per short set |
+| The key | Kept in the browser. Lasts a year, then make a new one |
+| iPhone | Safari and the Home Screen icon keep separate data: paste the key in each one you use |
 
 ---
 
@@ -261,6 +277,7 @@ Measured on 300 simulated sets the code was not tuned on, 30 per lift. They incl
 | Storage | The browser's own database (IndexedDB) |
 | Hosting | GitHub Pages: every push to `main` goes live in about a minute |
 | `tests/sim.js` | Simulated lifters: 3D body, virtual camera, tracking noise |
+| `tests/sync.py` | Two pretend devices and a pretend GitHub: checks edits, deletes, clashes and being offline |
 | `tests/bench.py` | Runs simulated sets through the real app and scores the counting |
 | `#debug` | Add to the app's address to see what the counter is thinking |
 
