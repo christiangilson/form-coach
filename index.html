@@ -333,7 +333,7 @@ ol.log .g{font-weight:600}
 
 <!-- ================= SYNC ================= -->
 <style>
-.pcard{border:1px solid var(--line);border-radius:18px;background:var(--panel);padding:12px 14px}.pcard header{padding:0;display:flex;align-items:center;gap:8px}.pcard h3{flex:1;margin:0;font-size:22px}.pcard header button{padding:0 14px;min-height:40px;border:1px solid var(--line);font-weight:600;font-size:15px}
+.pcard{border:1px solid var(--line);border-radius:18px;background:var(--panel);padding:12px 14px}.pcard header{flex-wrap:wrap;padding:0;display:flex;align-items:center;gap:8px}.pcard h3{flex:1 0 auto;margin:0;font-size:22px}.pcard header button{padding:0 14px;min-height:40px;border:1px solid var(--line);font-weight:600;font-size:15px}
 .prow{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);margin-top:10px;padding-top:10px}.pinfo{flex:1;min-width:0;text-align:left;background:none;padding:0;height:auto}.pinfo b{display:block;font-size:17px}.pinfo small{color:var(--mute);font-size:14px;line-height:1.4;font-weight:400}.pgo{background:var(--go);color:#10140f;font-weight:700;padding:0 18px;min-height:48px}
 .progline{display:flex;align-items:center;gap:10px;margin:0 16px 8px;color:var(--mute);font-size:15px}.progline[hidden]{display:none}.progline span{flex:1}.progline b{color:var(--ink)}.progline button{padding:0 12px;min-height:40px;border:1px solid var(--line);font-size:14px}.rec .progline{display:none}
 .pitem{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:10px}.ptop{display:flex;align-items:center;gap:6px}.ptop b{flex:1}.ptop button{min-width:44px;min-height:40px;border:1px solid var(--line)}.ptop button:disabled{opacity:.35}
@@ -1744,7 +1744,7 @@ function workoutStats(w) {
   const box = (v, u, sub) => `<div class="ws"><b>${v}<em>${u}</em></b><small>${sub}</small></div>`;
   return `<div class="wstats"><div class="ws wide"><b>${span < 6e4 ? '<1' : Math.round(span / 6e4)}<em> min</em></b><div class="strip2" role="img" aria-label="${esc(many(w.sets.length, 'set'))} across the workout, rest in between">${strip}</div><small>${fmtClock(work)} lifting${rests.length ? ` · ${fmtClock(mean(rests))} rest between sets` : ''}</small></div>
     ${box(same ? `${w.sets.length} × ${counts[0]}` : reps, same ? '' : ' reps', same ? `${reps} reps${kg ? ` · ${Math.round(kg).toLocaleString('en-GB')} kg` : ''}` : `${many(w.sets.length, 'set')}${kg ? ` · ${Math.round(kg).toLocaleString('en-GB')} kg` : ''}`)}
-    ${all.length ? box(mean(all.map(([r]) => r.dur)).toFixed(1), ' s per rep', [isNaN(one1) ? '' : `${Math.round(one1)}${keyUnit(w.groups[0].ex)} ${DIAL[w.groups[0].ex].label.toLowerCase()}`, `${full}% full range`].filter(Boolean).join(' · ')) : ''}</div>`;
+    ${all.length ? box(mean(all.map(([r]) => r.dur)).toFixed(1), ' s per rep', [isNaN(one1) ? '' : `${Math.round(one1)}${keyUnit(w.groups[0].ex)} ${DIAL[w.groups[0].ex].label.toLowerCase()}`, `${full}% of reps full range`].filter(Boolean).join(' · ')) : ''}</div>`;
 }
 // a small chart: one column per set, box over dots, shaded target
 function mini(title, sets, get, { band, u = '', f = whole, zero }) {
@@ -1780,7 +1780,7 @@ const carryKg = ex => { const w = activeWorkout(); return w?.sets.filter(s => s.
 const fmtDur = ms => { const m = Math.round(ms / 6e4); return m < 1 ? 'Under 1 min' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
 const fmtClock = ms => { const x = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`; };
 const many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-const pm = (m, d, f, u = '') => isNaN(m) ? '–' : `${f(m)}${u}${isNaN(d) ? '' : ` <em>±${f(d)}${u}</em>`}`;
+const pm = (m, d, f, u = '') => isNaN(m) ? '–' : `${f(m)}${u}`; // the plots show the spread, so the figures stay plain
 const one = v => v.toFixed(1), whole = v => Math.round(v);
 const depthName = ex => EX[ex].rom.label;
 
@@ -2280,11 +2280,11 @@ let labSess = null, labBusy = null;
 async function labLoad(step) {
   if (labSess) return labSess;
   const box = await caches.open('form-coach-libs-1'); let r = await box.match(LAB.url), bytes = r && await r.arrayBuffer();
-  if (!bytes) { step('Downloading the lab model, 115 MB, once'); r = await fetch(LAB.url); if (!r.ok) throw Error('The lab model could not be downloaded'); bytes = await r.arrayBuffer(); }
+  if (!bytes) { step('Downloading 115 MB, first time only'); r = await fetch(LAB.url); if (!r.ok) throw Error('The download did not work'); bytes = await r.arrayBuffer(); }
   const sum = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(x => x.toString(16).padStart(2, '0')).join('');
   if (sum !== LAB.sha) { await box.delete(LAB.url); throw Error('The lab model did not download properly'); }
   await box.put(LAB.url, new Response(bytes.slice(0))).catch(() => {});
-  step('Starting the lab model'); const ort = await import(LAB.ort + 'ort.webgpu.min.mjs'); ort.env.wasm.wasmPaths = LAB.ort; ort.env.wasm.numThreads = 1;
+  step('Getting ready'); const ort = await import(LAB.ort + 'ort.webgpu.min.mjs'); ort.env.wasm.wasmPaths = LAB.ort; ort.env.wasm.numThreads = 1;
   return labSess = { ort, s: await ort.InferenceSession.create(bytes, { executionProviders: ['webgpu'] }) };
 }
 // one frame: cut out the person, run the model, put the joints back into picture coordinates
@@ -2318,7 +2318,7 @@ async function labCheck(set, step = () => {}) {
     await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(Error('The video of this set could not be opened')); });
     const seek = t => new Promise(ok => { const h = setTimeout(ok, 1500); v.onseeked = () => { clearTimeout(h); ok(); }; v.currentTime = t; });
     const fr = set.rec.frames, before = reread(set), out = []; let got = 0;
-    for (let i = 0; i < fr.length; i++) { const t = (fr[i].t - c.t0) / 1000; let lm = null; if (t >= 0 && !(t > v.duration)) { await seek(t + .002); lm = await labFrame(L, v, fr[i], set.rec.W, set.rec.H); } out.push(lm); if (lm) got++; if (i % 5 === 0) step(`Lab check ${Math.round(100 * i / fr.length)}%`); }
+    for (let i = 0; i < fr.length; i++) { const t = (fr[i].t - c.t0) / 1000; let lm = null; if (t >= 0 && !(t > v.duration)) { await seek(t + .002); lm = await labFrame(L, v, fr[i], set.rec.W, set.rec.H); } out.push(lm); if (lm) got++; if (i % 5 === 0) step(`Measuring ${Math.round(100 * i / fr.length)}%`); }
     if (got < fr.length * .8) throw Error('Too little of this set is on video');
     fr.forEach((f, i) => { if (out[i]) { f.lm0 ??= f.lm; f.lm = out[i]; } });
     const now = reread(set), diff = []; now.reps.forEach((q, i) => { const r = set.reps[i], b = before.reps[i]; if (!q) return; r.live ??= { rom: r.rom, dial: r.dial }; const own = ownDial(set.ex) ? 'dial' : 'rom'; if (q[own] != null && b[own] != null) diff.push(Math.abs(q[own] - b[own])); if (q.rom != null) r.rom = q.rom; if (ownDial(set.ex) && q.dial != null) r.dial = q.dial; });
@@ -2328,10 +2328,10 @@ async function labCheck(set, step = () => {}) {
 }
 async function labUndo(set) { for (const f of set.rec.frames) { if (f.lm0) { f.lm = f.lm0; delete f.lm0; } if (f.v0 != null) { f.v = f.v0; delete f.v0; } } for (const r of set.reps) if (r.live) { Object.assign(r, r.live); delete r.live; } delete set.lab; rateSet(set); await DB.put(set); }
 async function paintLab(set) {
-  const b = $('rpLab'); if (!b) return; if (set.lab) { b.hidden = false; b.textContent = 'Go back to live readings'; b.onclick = async () => { await labUndo(set); openReport(set.id); }; return; }
+  const b = $('rpLab'); if (!b) return; if (set.lab) { b.hidden = false; b.textContent = 'Undo the re-measure'; b.onclick = async () => { await labUndo(set); openReport(set.id); }; return; }
   if (!labCan || set.vidEnd || set.ex === 'shrug' || !(await DB.getClip(set.id).catch(() => null))?.clean) return;
-  b.hidden = false; b.textContent = labBusy ? 'Lab check running' : 'Lab check'; b.disabled = !!labBusy;
-  b.onclick = async () => { if (labBusy) return; labBusy = set.id; b.disabled = true; try { await labCheck(set, t => { const q = $('rpLab'); if (q && q.dataset.for === set.id) q.textContent = t; }); labBusy = null; if (page === 'report' && $('rpLab')?.dataset.for === set.id) openReport(set.id); else toast('Lab check done'); } catch (e) { labBusy = null; toast(e.message || 'The lab check did not work on this device'); paintLab(set); } };
+  b.hidden = false; b.textContent = labBusy ? 'Measuring' : 'Measure again from video'; b.disabled = !!labBusy;
+  b.onclick = async () => { if (labBusy) return; labBusy = set.id; b.disabled = true; try { await labCheck(set, t => { const q = $('rpLab'); if (q && q.dataset.for === set.id) q.textContent = t; }); labBusy = null; if (page === 'report' && $('rpLab')?.dataset.for === set.id) openReport(set.id); else toast('Measured again from the video'); } catch (e) { labBusy = null; toast(e.message || 'Could not measure from the video on this device'); paintLab(set); } };
 }
 
 /* =============== coach report =============== */
@@ -2366,7 +2366,6 @@ function openReport(id) {
       <div><span class="num">${pm(st.dur, st.durSd, one)}</span><span>seconds per rep</span></div>
       <div><span class="num">${full.filter(r => onTarget(r, set.ex)).length}<em> of ${st.n}</em></span><span>${targetWord(set.ex)}</span></div>
       <div><span class="num">${pm(st.key, st.keySd, whole, keyUnit(set.ex))}</span><span>${esc(keyLabel(set.ex).toLowerCase())}</span></div>
-      ${set.lab?.off != null ? `<div><span class="num">${set.lab.off.toFixed(1)}°</span><span>gap, live vs lab</span></div>` : ''}
       ${balTile(st, set.ex)}
     </div>
     <div class="reps" role="group" aria-label="Reps">${set.reps.map((r, i) => `<button data-ri="${i}" aria-pressed="false" class="${r.partial ? 'half' : onTarget(r, set.ex) ? '' : 'miss'}" aria-label="${r.partial ? 'Half rep' : 'Rep ' + r.n}">${r.partial ? '½' : r.n}</button>`).join('')}</div>
@@ -2388,7 +2387,7 @@ function openReport(id) {
       <button class="star" id="rpStar" aria-pressed="${!!set.starred}">${set.starred ? '★ Saved as example' : '☆ Save as example'}</button>
       <input id="rpNote" placeholder="Note – e.g. how it felt" value="${esc(set.note)}" aria-label="Note for this set">
       <button id="rpReplay">Replay set</button>
-      <button id="rpLab" data-for="${esc(set.id)}" hidden>Lab check</button>
+      <button id="rpLab" data-for="${esc(set.id)}" hidden>Measure again from video</button>
       <button id="rpDel">Delete</button>
     </div>`;
   ranked.forEach(([fid], i) => { const [shot] = shotFor(fid); drawShot($('fc' + i), shot, set.ex, fid, aspect); });
@@ -2677,7 +2676,7 @@ function paintFive() {
   let more = ''; if (fivePick) { const [f, z] = all.find(q => q[0][0] === fivePick), [ex, name, u] = f;
     more = z.hist.length ? plot({ title: u === 'kg' ? `${EX[ex].name}: estimated one-rep max by workout, kg` : `${name}: most reps in a set, by workout`, kind: 'bar', zero: true, f: v => Math.round(v), items: z.hist.slice(-12).map(q => ({ label: sd(q.t), v: q.v })) })
       : z.blank && u === 'kg' ? `<span>Needs the weight on a set of 10 reps or fewer.</span><button data-fset="${esc(z.blank.id)}">Open last set</button>` : `<span>No ${esc(EX[ex].name.toLowerCase())} sets yet${u === 'kg' ? '. Needs a set of 10 reps or fewer, with the weight' : ''}.</span><button data-fgo="${ex}">Train it</button>`; }
-  $('hFive').innerHTML = `<div class="five">${all.map(([f, z]) => `<button data-five="${f[0]}" aria-expanded="${fivePick === f[0]}"><span>${f[1]}</span><b class="${z.v == null ? 'z' : ''}">${z.v != null ? Math.round(z.v) : z.old ? Math.round(z.old.v) : '–'}</b><small>${sub(f, z)}</small></button>`).join('')}</div>${more ? `<div class="fived">${more}</div>` : ''}<p class="fnote">Best of the last ${RECENT} days. Bench, squat and deadlift are estimated one-rep maxes${all.some(q => q[1].d) ? `. Change over ${SINCE} days` : ''}</p>`;
+  $('hFive').innerHTML = `<div class="five">${all.map(([f, z]) => `<button data-five="${f[0]}" aria-expanded="${fivePick === f[0]}"><span>${f[1]}</span><b class="${z.v == null ? 'z' : ''}">${z.v != null ? Math.round(z.v) : z.old ? Math.round(z.old.v) : '–'}</b><small>${sub(f, z)}</small></button>`).join('')}</div>${more ? `<div class="fived">${more}</div>` : ''}<p class="fnote">Best of the last ${RECENT} days. Bench, squat and deadlift: about the most you could lift once${all.some(q => q[1].d) ? `. Change over ${SINCE} days` : ''}</p>`;
 }
 $('hFive').onclick = async e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.fset) return openReport(b.dataset.fset); if (b.dataset.fgo) { showPage('train'); await selectExercise(b.dataset.fgo); return; }
   if (!b.dataset.five) return; const k = b.dataset.five; fivePick = fivePick === k ? null : k; paintFive(); $('hFive').querySelector(`[data-five="${k}"]`)?.focus({ preventScroll: true }); };

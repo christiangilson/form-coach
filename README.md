@@ -96,9 +96,9 @@ Every exercise also flags **half reps** (not counted) and **rushed reps**.
 - Most reliable on squats, push-ups, bench and pull-ups. Curls and presses miss some
 - Why: they build muscle about as well as full reps ([Wolf et al., 2025](https://peerj.com/articles/18904/)). The evidence is mostly upper body
 
-### Lab check (Mac only)
+### Measure again from video (Mac only)
 
-- Open a set and press **Lab check**. Every frame of its video is measured again by a much larger model (RTMW3D-L)
+- Open a set and press **Measure again from video**. Every frame of its video is measured again by a much larger model (RTMW3D-L)
 - Runs on the Mac's graphics chip. The video stays on the Mac. The model is a 115 MB download, once
 - Shows the average gap between live and lab angles. You can switch back
 - Needs a set recorded after this update
