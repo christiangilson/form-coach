@@ -230,9 +230,17 @@ Measured on 300 simulated sets the code was not tuned on, 30 per lift. They incl
 |---|---|
 | **Set** | Outlines show where to stand. 3-2-1 once everything needed is in view and you're still. Ends when you walk off, pick the device up or raise one hand. Otherwise 12 seconds after your last rep |
 | **Exercise** | Tap another exercise to switch |
-| **Workout** | Starts with your first rep. Ends when you tap Finish, or after an hour without a set |
+| **Workout** | Starts with your first rep. Ends when you tap Finish workout, or after an hour without a set |
 
-- Between sets: your result, one thing to improve and a rest countdown. The next set starts by itself, or raise one hand to start early.
+- You can stop, and get back in, at any level:
+
+| | Finish | Get back in |
+|---|---|---|
+| **Set** | **Finish set**, top left | **Carry on set** on the rest screen. Reps you add have the lines but no video |
+| **Exercise** | **Finish exercise** | Pick it again, or **Back to…** |
+| **Workout** | **Finish workout** | **Jump back in** on the workout or Home, for 12 hours |
+
+- Between sets: your result, one thing to improve and a rest countdown. Nothing starts by itself: press **Start set**, raise one hand, or press **Finish workout**.
 - Every set shows, on one row: reps, seconds per rep, reps deep enough, joint angle and left/right balance.
 - Balance needs a front-on view: weight split between legs on squats, leading arm on presses and pull-ups. An estimate from your position over your feet, not a force plate.
 
