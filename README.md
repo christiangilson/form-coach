@@ -81,7 +81,10 @@ Every exercise also flags **half reps** (not counted) and **rushed reps**.
 ### Speed and slowdown
 
 - After each rep you see its lifting speed as a % of your fastest rep in the set
-- When you slow by **20%** (strength) or **35%** (muscle), it tells you it's a good place to stop
+- Reps slow down as you tire. Pick when it says "good place to stop":
+  - **A bit tired:** 20% slower than your fastest rep. Suits getting stronger
+  - **Very tired:** 35% slower. Suits building muscle
+  - **Never:** no message
 - It only means something if you try to lift fast. It is a comparison within one set, not metres per second
 - In simulation, half the readings were within 2–6 points of the truth and 9 in 10 within 10–21, so it waits for two slow reps in a row
 - Not for shrugs: the movement is too small

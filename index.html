@@ -147,7 +147,7 @@ video{display:none}
 .stage #dial{position:absolute;right:10px;top:70px;width:150px;height:95px;pointer-events:none}
 .spd{position:absolute;right:10px;top:172px;width:150px;background:#0009;border-radius:13px;padding:6px 10px 8px;pointer-events:none;display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:0 6px}.spd[hidden]{display:none}
 .spd b{font:800 44px/1 "Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-variant-numeric:tabular-nums}.spd small{font-size:15px;opacity:.85}.spd svg{grid-column:1/-1;width:100%;height:36px;margin-top:4px;display:block}
-.stoprow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 16px 12px;color:var(--mute);font-size:15px}
+#stopWhy{flex-basis:100%;font-size:14px;line-height:1.4}.stoprow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 16px 12px;color:var(--mute);font-size:15px}
 .stage.gated .spd,.stage.resting .spd{display:none}
 /* readable from across the room */
 .rec .count .num{font-size:140px}.rec .count small{font-size:19px}.rec .cue{font-size:24px}
@@ -173,7 +173,7 @@ video{display:none}
 <div class="ladder" id="ladder" aria-label="Sets for this exercise"></div>
 <p id="setup"></p>
 <div class="wtrow wtop" id="wtTop"><label for="sKg">Weight</label><span class="step"><button data-kg="-2.5" data-for="sKg" aria-label="2.5 kg less">−</button><input id="sKg" type="number" inputmode="decimal" min="0" max="999" step="0.5"><button data-kg="2.5" data-for="sKg" aria-label="2.5 kg more">+</button></span> kg <button class="lastkg" id="lastKg" data-for="sKg" hidden></button></div>
-<div class="stoprow"><span>Tell me to stop when I slow by</span><div class="seg" id="stopSeg" role="group" aria-label="When to stop a set"><button data-s="strength">20% strength</button><button data-s="muscle">35% muscle</button><button data-s="off">Off</button></div></div>
+<div class="stoprow"><span>Tell me to stop when I'm</span><div class="seg" id="stopSeg" role="group" aria-label="When to stop a set"><button data-s="strength">A bit tired</button><button data-s="muscle">Very tired</button><button data-s="off">Never</button></div><small id="stopWhy"></small></div>
 <div class="stage" id="stage">
   <video id="vid" playsinline muted></video>
   <canvas id="cv" width="720" height="960" aria-label="Camera view with body tracking"></canvas>
@@ -1157,7 +1157,7 @@ function scoreRep(rp) {
   checkRep(E, exKey);
   const sp = speedOf(cur, E); if (sp) E.sp = sp;
   const slow = slowing(E);
-  if (slow) { cue(`${slow}% slower. Good place to stop`, 'warn'); say(`${slow} percent slower. Good place to stop.`); }
+  if (slow) { cue('Your reps are slowing. Good place to stop', 'warn'); say('Good place to stop.'); }
   else if (E.faults.length) { const out = E.faults; cue(FAULTS[out[0]].cue, 'warn'); say(FAULTS[out[0]].cue.split(' – ')[0]); }
   renderTrain();
 }
@@ -1196,6 +1196,7 @@ function speeds(set) { const q = set.reps.filter(r => r.sp > 0), a = q.map(r => 
 // speed lost by the last rep
 const lostSpeed = set => { const q = speeds(set); return q.length > 2 ? 100 - q[q.length - 1].pct : null; };
 const STOPS = { strength: 20, muscle: 35, off: 0 }; // lose less for strength, more for muscle (Pareja-Blanco et al.; velocity-loss reviews)
+const STOP_WHY = { strength: 'Reps slow down as you tire. You hear “good place to stop” when they are about a fifth slower than your fastest. Suits getting stronger.', muscle: 'Reps slow down as you tire. You hear “good place to stop” when they are about a third slower than your fastest. Suits building muscle.', off: 'No message. You decide when to stop.' };
 const stopAt = () => STOPS[store.get('stopAt', 'muscle')] ?? 35;
 function slowing(E) { // → the drop, once, when two reps in a row are well down
   const lim = stopAt(), q = speeds(cur); if (!lim || cur.slowSaid || q.length < 4 || q[q.length - 1].r !== E) return 0;
@@ -1208,7 +1209,7 @@ function paintSpeed() {
   $('spdB').innerHTML = show.map((z, i) => `<rect x="${i * sl}" y="${40 - .4 * z.pct}" width="${sl - 2}" height="${.4 * z.pct}" rx="1.5" fill="${low(z.pct) ? WARN : GOOD}"/>`).join('') + (lim ? `<line x1="0" x2="100" y1="${.4 * lim}" y2="${.4 * lim}" stroke="#fff" stroke-width="1" stroke-dasharray="3 3"/>` : '');
 }
 $('stopSeg').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; store.set('stopAt', b.dataset.s); paintStop(); paintSpeed(); };
-const paintStop = () => { for (const b of $('stopSeg').children) b.setAttribute('aria-pressed', b.dataset.s === store.get('stopAt', 'muscle')); };
+const paintStop = () => { for (const b of $('stopSeg').children) b.setAttribute('aria-pressed', b.dataset.s === store.get('stopAt', 'muscle')); $('stopWhy').textContent = STOP_WHY[store.get('stopAt', 'muscle')]; };
 paintStop();
 
 function settlePending() { if (pending) { const p = pending; pending = null; scoreRep(p); } }
@@ -2227,7 +2228,7 @@ function setCharts(set) {
   const sp = new Map(speeds(set).map(z => [z.r, z.pct])), lim = stopAt(), rs = fullReps(set), it = (r, o) => ({ label: r.n, name: `Rep ${r.n}`, attr: `data-rep="${r.t0}"`, ...o }), ex = set.ex; if (!rs.length) return '';
   return `<div class="plots">${plot({ title: keyLabel(ex), kind: 'dot', u: keyUnit(ex), min: 10, band: angleBand(ex), ends: ENDS[ex], items: rs.map(r => it(r, { v: sweet(r, ex) })) })}
     ${plot({ title: 'Seconds per rep', kind: 'bar', zero: true, f: one, u: ' s', band: timeBand(ex), items: rs.map(r => it(r, { v: r.dur })) })}
-    ${sp.size > 2 ? plot({ title: 'Lifting speed, % of fastest rep', kind: 'bar', zero: true, max: 100, step: 25, u: '%', band: lim ? [100 - lim, 100, `stop below ${100 - lim}%`] : null, items: rs.map(r => it(r, { v: sp.get(r) ?? null })) }) : ''}
+    ${sp.size > 2 ? plot({ title: 'Lifting speed, % of fastest rep', kind: 'bar', zero: true, max: 100, step: 25, u: '%', band: lim ? [100 - lim, 100, 'keep going'] : null, items: rs.map(r => it(r, { v: sp.get(r) ?? null })) }) : ''}
     ${BALANCE[ex] ? balanceChart(ex, [{ label: '', name: 'This set', attr: '', vals: rs.filter(r => r.bal != null).map(r => r.bal), nums: rs.filter(r => r.bal != null).map(r => r.n) }]) : ''}</div>`;
 }
 const faultBars = (faults, n) => { const q = Object.entries(faults).filter(([f]) => FAULTS[f]).sort((a, b) => b[1] - a[1]); return q.length ? `<figure class="plot"><figcaption><b>Faults, share of reps</b></figcaption>${q.map(([f, k]) => `<div class="fb"><span>${esc(FAULTS[f].t)}</span><i><u style="width:${100 * k / n}%"></u></i><b>${k} of ${n}</b></div>`).join('')}</figure>` : ''; };
