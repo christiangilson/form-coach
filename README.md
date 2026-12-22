@@ -154,6 +154,7 @@ Every exercise also flags **half reps** (not counted) and **rushed reps**.
 | Shrug | Head, shoulders | Everything else |
 | Squat, both deadlifts | Shoulders, hips, ankles | Head, toes |
 
+- The small figure next to each exercise shows the same thing: solid parts must be in, faint parts can be out
 - Hidden on purpose in 200 simulated sets: 83% exact, against 86% with the whole body in view
 - Some form checks need more. Swinging on pull-ups needs your hips, bent arms on shrugs need your hands. They are skipped when out of view
 - If the camera struggles to find you, get your head in too

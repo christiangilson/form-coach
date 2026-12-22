@@ -93,7 +93,8 @@ nav button[aria-current=page]{background:var(--go);color:#0f1412}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;padding:0 16px;border:1px solid var(--line);font-weight:600}
 .chip[aria-pressed=true]{background:var(--go);color:#0f1412;border-color:var(--go)}
-#setup{margin:0 16px 12px;color:var(--mute);font-size:15px}
+.bi{flex:none;color:var(--go)}.chip,.padd button,.restp .pick button{display:inline-flex;align-items:center;gap:9px}.chip[aria-pressed=true] .bi{color:#0f1412}.restp .pick button{justify-content:flex-start;text-align:left;padding:4px 12px!important}.restp .pick button>span{flex:1}
+#setup{display:flex;gap:14px;align-items:center;margin:0 16px 12px;color:var(--mute);font-size:15px}#setup[hidden]{display:none}#setup b{display:block;color:var(--ink)}
 .stage{position:relative;margin:0 16px;border-radius:20px;overflow:hidden;background:#050706;border:1px solid var(--line);min-height:300px;display:grid;place-items:center}
 #cv{display:block;width:100%;height:auto;max-height:72vh;object-fit:contain;touch-action:pan-y}
 video{display:none}
@@ -190,7 +191,7 @@ video{display:none}
   <div class="start" id="startBox">
     <svg width="88" height="88" viewBox="0 0 88 88" aria-hidden="true"><circle cx="44" cy="16" r="8" fill="none" stroke="#c6ff3d" stroke-width="4"/><path d="M44 24v26M44 34l-16 10M44 34l16 -6M44 50l-14 22M44 50l16 20" stroke="#c6ff3d" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="28" cy="44" r="3.5" fill="#eef3ef"/><circle cx="60" cy="28" r="3.5" fill="#eef3ef"/><circle cx="30" cy="72" r="3.5" fill="#eef3ef"/><circle cx="60" cy="70" r="3.5" fill="#eef3ef"/></svg>
     <h2 style="font-size:30px">Prop up your device, step back</h2>
-    <p>Everything stays on this device.</p>
+    <p>Video stays on this device.</p>
     <button class="big" id="go">START CAMERA</button>
     <p id="loadMsg" style="font-size:14px"></p>
   </div>
@@ -1001,6 +1002,19 @@ const toast = (msg, action, fn) => {
 };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+/* =============== what the camera needs =============== */
+const ANKLES = 'ankles', SHOULDERS = 'shoulders', HANDS = 'hands', HIPS = 'hips', HEAD = 'head';
+const GUIDE = { // views to show; what must be in the picture: only what the count and the form checks for that lift use
+  squat: { views: ['front', 'side'], see: [SHOULDERS, HIPS, ANKLES] }, trapdl: { views: ['side'], see: [SHOULDERS, HIPS, ANKLES] }, rdl: { views: ['side'], see: [SHOULDERS, HIPS, ANKLES] },
+  curl: { views: ['side'], see: [SHOULDERS, HANDS, HIPS] }, press: { views: ['press'], see: [HEAD, HANDS], above: true }, shrug: { views: ['half'], see: [HEAD, SHOULDERS] },
+  pushup: { views: ['pushup'], see: [SHOULDERS, HANDS, HIPS] }, bench: { views: ['bench'], see: [SHOULDERS, HANDS, HIPS] }, pullup: { views: ['hang'], see: [HEAD, HANDS] }, dip: { views: ['dip'], see: [SHOULDERS, HANDS, HIPS] } };
+// a small figure with the needed parts solid and the rest faint, drawn from the same list the start check uses
+function bodyIcon(ex, h = 26) {
+  const has = k => GUIDE[ex].see.includes(k), on = v => v ? '' : ' opacity=".26"', arms = has(HANDS), up = has(SHOULDERS) || has(HEAD);
+  return `<svg class="bi" width="${h * .6}" height="${h}" viewBox="0 0 24 40" fill="currentColor" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="4.2" r="3.7" stroke="none"${on(has(HEAD))}/><g stroke="none"><path d="M6.6 9.4h10.8a1.6 1.6 0 0 1 1.6 1.6l-1.3 5.2H6.3L5 11a1.6 1.6 0 0 1 1.6-1.6z"${on(up)}/><path d="M6.6 17.2h10.8l.5 5.3H6.1z"${on(has(HIPS))}/></g><g fill="none" stroke-width="2.7"><path d="M3.4 12.2 1.9 21M20.6 12.2 22.1 21"${on(arms)}/><path d="M8.6 25v9M15.4 25v9"${on(has(ANKLES))}/><path d="M8.4 38H6M15.6 38H18" opacity=".26"/></g></svg>`;
+}
+const needText = ex => { const t = GUIDE[ex].see.join(', '); return t[0].toUpperCase() + t.slice(1); };
+
 /* =============== train UI =============== */
 const chips = $('chips');
 chips.innerHTML = Object.entries(EX).map(([k, e]) => `<button class="chip" data-k="${k}" aria-pressed="${k === exKey}">${e.name}</button>`).join('');
@@ -1032,7 +1046,7 @@ function say(text) {
 const plural = n => { n = n.toLowerCase(); return /(s|sh|ch)$/.test(n) ? n + 'es' : n + 's'; };
 function renderTrain() {
   const ex = EX[exKey];
-  $('setup').textContent = ex.setup;
+  $('setup').innerHTML = `${bodyIcon(exKey, 64)}<span><b>In the picture: ${needText(exKey).toLowerCase()}</b>${esc(ex.setup.split(/(?<=\.) /).filter(t => /room/.test(t) || !/out of it|in the picture/.test(t)).join(' '))}</span>`;
   $('exLabel').textContent = plural(ex.name);
   paintWorkoutBar();
   const full = cur.reps.filter(r => !r.partial);
@@ -1771,7 +1785,7 @@ const depthName = ex => EX[ex].rom.label;
 
 function paintWorkoutBar() {
   const w = activeWorkout(); $('wbar').hidden = !w;
-  for (const c of chips.children) { const n = w?.sets.filter(s => s.ex === c.dataset.k).length; const q = planItem(c.dataset.k), pr = activeProg(); c.textContent = EX[c.dataset.k].name + (q ? ` · ${n || 0}/${goalOf(c.dataset.k)}` : n ? ` · ${n}` : ''); c.style.order = pr ? (q ? pr.items.indexOf(q) : 99) : ''; }
+  for (const c of chips.children) { const n = w?.sets.filter(s => s.ex === c.dataset.k).length; const q = planItem(c.dataset.k), pr = activeProg(); c.innerHTML = bodyIcon(c.dataset.k) + EX[c.dataset.k].name + (q ? ` · ${n || 0}/${goalOf(c.dataset.k)}` : n ? ` · ${n}` : ''); c.style.order = pr ? (q ? pr.items.indexOf(q) : 99) : ''; }
   { const pr = activeProg(); $('progLine').hidden = !pr; if (pr) $('progName').textContent = pr.name; }
   $('setTitle').textContent = `Set ${(w?.sets.filter(s => s.ex === cur.ex && s.id !== cur.id).length || 0) + 1} – ${EX[cur.ex].name}`;
   $('wtTop').hidden = cur.ex === 'pushup'; { const l = lastKg(cur.ex), none = (cur.kg === undefined ? carryKg(cur.ex) : cur.kg) == null; $('lastKg').hidden = !none || l == null; $('lastKg').dataset.set = l; $('lastKg').textContent = `Last time ${l} kg`; }
@@ -1967,9 +1981,9 @@ function editProg(q) { draft = JSON.parse(JSON.stringify(q)); paintDraft(); if (
 function paintDraft() {
   const left = Object.keys(EX).filter(k => !draft.items.some(q => q.ex === k)), f = (i, k, l, v, st, lo, hi, m) => `<label>${l}<input type="number" inputmode="${m}" data-i="${i}" data-f="${k}" value="${v ?? ''}" min="${lo}" max="${hi}" step="${st}"></label>`;
   $('progBody').innerHTML = `<input id="pgName" value="${esc(draft.name)}" maxlength="40" placeholder="Name, such as Full body" aria-label="Program name">
-    ${draft.items.map((q, i) => `<div class="pitem"><div class="ptop"><b>${esc(EX[q.ex].name)}</b><button data-mv="-1" data-i="${i}" aria-label="Move up" ${i ? '' : 'disabled'}>↑</button><button data-mv="1" data-i="${i}" aria-label="Move down" ${i < draft.items.length - 1 ? '' : 'disabled'}>↓</button><button data-rmx="${i}" aria-label="Remove ${esc(EX[q.ex].name)}">✕</button></div>
+    ${draft.items.map((q, i) => `<div class="pitem"><div class="ptop">${bodyIcon(q.ex)}<b>${esc(EX[q.ex].name)}</b><button data-mv="-1" data-i="${i}" aria-label="Move up" ${i ? '' : 'disabled'}>↑</button><button data-mv="1" data-i="${i}" aria-label="Move down" ${i < draft.items.length - 1 ? '' : 'disabled'}>↓</button><button data-rmx="${i}" aria-label="Remove ${esc(EX[q.ex].name)}">✕</button></div>
       <div class="pnum">${f(i, 'sets', 'Sets', q.sets, 1, 1, 10, 'numeric')}${f(i, 'reps', 'Reps', q.reps, 1, 1, 100, 'numeric')}${q.ex === 'pushup' ? '' : f(i, 'kg', 'kg', q.kg, .5, 0, 999, 'decimal')}${f(i, 'rest', 'Rest, s', q.rest, 15, 15, 600, 'numeric')}</div></div>`).join('')}
-    ${left.length ? `<p>${draft.items.length ? 'Add another' : 'Add exercises in the order you do them'}</p><div class="padd">${left.map(k => `<button data-add="${k}">+ ${esc(EX[k].name)}</button>`).join('')}</div>` : ''}
+    ${left.length ? `<p>${draft.items.length ? 'Add another' : 'Add exercises in the order you do them'}</p><div class="padd">${left.map(k => `<button data-add="${k}">${bodyIcon(k, 22)}${esc(EX[k].name)}</button>`).join('')}</div>` : ''}
     <div class="row"><button class="go" data-p="save" ${draft.items.length ? '' : 'disabled'}>Save</button><button data-p="x">Cancel</button>${progs.has(draft.id) ? '<button data-p="del">Delete</button>' : ''}</div>`;
 }
 $('progD').addEventListener('input', e => { const d = e.target.dataset; if (e.target.id === 'pgName') draft.name = e.target.value; else if (d.f) draft.items[+d.i][d.f] = e.target.value === '' ? null : +e.target.value; });
@@ -2030,7 +2044,7 @@ function startNext() { if (!resting) return; const n = doneSets(exKey).length + 
 function paintPick() { // between exercises
   const w = activeWorkout(), n = ex => doneSets(ex).length, nx = n(exKey) ? nextExercise(exKey) : null, here = n(exKey);
   $('restp').innerHTML = `<h2>${here ? `${esc(EX[exKey].name)} finished` : 'What next?'}</h2>${w ? `<div class="res">${many(w.sets.length, 'set')} · ${many(w.sets.reduce((a, x) => a + setReps(x), 0), 'rep')} so far</div>` : ''}
-    <div class="pick">${Object.keys(EX).filter(k => k !== exKey).sort((a, b) => (b === nx) - (a === nx)).map(k => `<button data-r="next" data-k="${k}"${k === nx ? ' class="on"' : ''}>${esc(EX[k].name)}${n(k) ? `<small>${many(n(k), 'set')} done</small>` : k === nx ? `<small>${activeProg() ? 'next in program' : 'next last time'}</small>` : ''}</button>`).join('')}</div>
+    <div class="pick">${Object.keys(EX).filter(k => k !== exKey).sort((a, b) => (b === nx) - (a === nx)).map(k => `<button data-r="next" data-k="${k}"${k === nx ? ' class="on"' : ''}>${bodyIcon(k)}<span>${esc(EX[k].name)}${n(k) ? `<small>${many(n(k), 'set')} done</small>` : k === nx ? `<small>${activeProg() ? 'next in program' : 'next last time'}</small>` : ''}</span></button>`).join('')}</div>
     <div class="ends"><button data-r="more">Back to ${esc(EX[exKey].name.toLowerCase())}</button><button data-r="end">✓ Finish workout</button></div>`;
 }
 function paintRest(full) {
@@ -2843,11 +2857,6 @@ function settled(C, R, t) {
    So propping up the device, stepping back and walking into place can't create reps. */
 /* Outlines show where to stand and how much of you is needed, one for each way you can face. They sit on their own layer, so they aren't recorded,
    turn green once everything needed is in view, and fade out with the first rep. */
-const ANKLES = 'ankles', SHOULDERS = 'shoulders', HANDS = 'hands', HIPS = 'hips', HEAD = 'head';
-const GUIDE = { // views to show; what must be in the picture: only what the count and the form checks for that lift use
-  squat: { views: ['front', 'side'], see: [SHOULDERS, HIPS, ANKLES] }, trapdl: { views: ['side'], see: [SHOULDERS, HIPS, ANKLES] }, rdl: { views: ['side'], see: [SHOULDERS, HIPS, ANKLES] },
-  curl: { views: ['side'], see: [SHOULDERS, HANDS, HIPS] }, press: { views: ['press'], see: [HEAD, HANDS], above: true }, shrug: { views: ['half'], see: [HEAD, SHOULDERS] },
-  pushup: { views: ['pushup'], see: [SHOULDERS, HANDS, HIPS] }, bench: { views: ['bench'], see: [SHOULDERS, HANDS, HIPS] }, pullup: { views: ['hang'], see: [HEAD, HANDS] }, dip: { views: ['dip'], see: [SHOULDERS, HANDS, HIPS] } };
 const SEE = { ankles: [[27], [28]], shoulders: [[11], [12]], hands: [[15], [16]], hips: [[23], [24]], head: [[0], [0]] };
 const TELL = { ankles: "I can't see your ankles. Step back or tilt the camera down", shoulders: "I can't see your shoulders. Step back or tilt the camera up", hands: "I can't see your hands. Step back a little", hips: "I can't see your hips. Step back", head: "I can't see your head. Step back or tilt the camera up", above: 'Leave room above your head. Step back a little' };
 function missing(lm, exk) { // → the first thing that isn't in the picture, or null
