@@ -52,6 +52,20 @@
 
 Every exercise also flags **half reps** (not counted) and **rushed reps**.
 
+### Home: this period against the last
+
+- Compare the last **7, 14, 28 or 90 days** with the same length before
+- **Sets per muscle group**: 1 for a muscle the lift trains directly, ½ for one that helps ([Pelland et al.](https://sportrxiv.org/index.php/server/preprint/view/460))
+- The chart is an **equal-area radar**: its filled area always equals the average of the six corners, whatever order they are in. By Giacomo, from [xGils](https://github.com/christiangilson/xGils) (MIT)
+- Tap a corner to see which lifts made it up
+
+### Estimated one-rep max
+
+- Formula: Wathan (1994), `100 × weight ÷ (48.8 + 53.8 × e^(−0.075 × reps))`
+- Why this one: of seven tested against real maxes, the only one that held for both squat and bench ([LeSuer et al., 1997, summarised here](https://pmc.ncbi.nlm.nih.gov/articles/PMC3761544))
+- Uses sets of 10 reps or fewer with a weight entered. Not for push-ups, pull-ups or shrugs
+- Reads low if you stopped well short of your limit, and 9–14% low for deadlifts in that study. The trend matters more than the number
+
 ### Speed and slowdown
 
 - After each rep you see its lifting speed as a % of your fastest rep in the set
