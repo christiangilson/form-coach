@@ -190,6 +190,7 @@ Every exercise also flags **half reps** (not counted) and **rushed reps**.
 - Start heavier or lighter than planned and the later sets move by the same amount
 - After a workout, **Update** puts today's numbers into the program
 - Changed the plan during a workout? **Save for today**, or **Save for today and in** the program
+- Camera wrong, or no camera? **Tap your reps** under the picture, on the rest screen or under START, and the set is saved. Tap any number later to change it
 - Pressed Cancel by mistake? **Undo** brings your changes back
 - No program? **Start without a program**, or **Repeat** your last workout
 

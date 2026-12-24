@@ -945,10 +945,22 @@ const hanging = C => bothSides(C, ['s', 'w'], j => j.w.y < j.s.y ? 1 : 0) > .5;
 const slope = (C, R) => okJ(C.b, 's', 'h') && R.torsoLong ? (C.b.h.y - C.b.s.y) / R.torsoLong : null; // 1 = standing, 0 = flat
 const raisedArm = C => { const off = j => okJ(j, 's', 'w') ? Math.abs(j.w.y - j.s.y) : 1e9; return off(C.L) <= off(C.R) ? C.L : C.R; }; // the arm held at shoulder height; the other one hangs
 const reachOut = (C, arm) => { const j = raisedArm(C), o = j === C.L ? C.R : C.L; return (j.w.x - j.s.x) * Math.sign(j.s.x - o.s.x || 1) / arm; }; // hand out to the side: 1 = full arm, below 0 = across the body
+/* Lying presses. Plates and dumbbells hide the hands, so the tracker marks them "not sure" even when it has them in the right place, and one of the two
+   arms is often a wild guess. So nothing is thrown away: both arms count, weighted by how sure the tracker is and how little each one jumps about. */
+const PRESS = new Set(['bench', 'incline']), armSeen = {};
+const resetArms = () => { delete armSeen.l; delete armSeen.r; };
+function pressSig(C, R) {
+  let z = 0, w = 0; if (!(R.arm > 0)) return null;
+  for (const [k, J] of [['l', C.L], ['r', C.R]]) {
+    const h = (J.w.y - J.s.y) / R.arm, a = armSeen[k] ||= { v: J.w.v, h, n: .05 };
+    a.v += .12 * (J.w.v - a.v); a.n += .15 * (Math.min(1, Math.abs(h - a.h)) - a.n); a.h = h;
+    const q = ((a.v + .03) / (a.n + .04)) ** 2; z += q * h; w += q;
+  }
+  return z / w;
+}
+const pressing = { sig: pressSig, cap: .25, ready: (C, R, v) => v < -.3 && !(C.tv > .92) && 'top', inPose: (C, R, v) => v < .2 }; // hands above the shoulders, whichever way the bench faces
 const COUNTING = {
-  incline: { view: 'side', count: { A0: .55, floor: .15, still: .05, maxAmp: 1.3, std: true },
-    sig: (C, R) => okJ(C.b, 's', 'w') ? (C.b.w.y - C.b.s.y) / R.arm : null,
-    ready: (C, R, v) => slope(C, R) != null && slope(C, R) < .92 && v < -.65 && 'top', inPose: (C, R) => slope(C, R) == null || slope(C, R) < .95 },
+  incline: { view: 'side', count: { A0: .55, floor: .15, still: .05, maxAmp: 1.3 }, ...pressing },
   fly: { view: 'front', count: { A0: 1.9, floor: .45, still: .13, maxAmp: 3.6, vmax: 11, jump: .6, std: true },
     sig: (C, R) => okJ(C.L, 'w') && okJ(C.R, 'w') ? -Math.sign((C.L.w.x - C.R.w.x) * (C.L.s.x - C.R.s.x)) * dist(C.L.w, C.R.w) / R.arm : null,
     ready: (C, R, v) => upright(C, R, .6) && v < -1.3 && 'top', inPose: (C, R) => upright(C, R, .3) },
@@ -1003,9 +1015,7 @@ const COUNTING = {
       return -(sh - hd) / R.sw;
     },
     ready: (C, R) => upright(C, R, .6) && 'top', inPose: (C, R) => upright(C, R, .3) },
-  bench: { view: 'side', count: { A0: .55, floor: .15, still: .05, maxAmp: 1.3, std: true },
-    sig: (C, R) => okJ(C.b, 's', 'w') ? (C.b.w.y - C.b.s.y) / R.arm : null,
-    ready: (C, R, v) => lying(C, R) && v < -.65 && 'top', inPose: (C, R) => lying(C, R) },
+  bench: { view: 'side', count: { A0: .55, floor: .15, still: .05, maxAmp: 1.3 }, ...pressing },
   rdl: { view: 'side', count: { A0: .3, floor: .08, still: .04, maxAmp: .9, maxRel: 1.7, kneeLimit: .8, std: true },
     sig: (C, R) => okJ(C.b, 's', 'a') ? (C.b.s.y - C.b.a.y) / R.chain : null,
     ready: (C, R, v) => upright(C, R, .6) && v < -.86 && 'top', inPose: (C, R) => !lying(C, R) || upright(C, R, .3) },
@@ -1319,15 +1329,15 @@ const snapURL = () => { const c = document.createElement('canvas'); return snapI
 let counter = makeCounter(EX[exKey].count), refs = makeRefs(), vEma = null, viewScore = null, viewTipAt = 0;
 let frozenR = null;
 let pending = null; // a counted rep still collecting its last frames (e.g. the lockout) before it is scored
-function resetCounter() { counter = makeCounter(EX[exKey].count); rep = null; vEma = null; frozenR = null; dialV = null; dialLast = null; }
+function resetCounter() { resetArms(); counter = makeCounter(EX[exKey].count); rep = null; vEma = null; frozenR = null; dialV = null; dialLast = null; }
 
 function newRep(t0) {
   return { t0, minV: Infinity, maxV: -Infinity, frames: 0, viewOk: 0, faults: {}, fk: {}, reached: false, tAway: 0, data: {}, kc: document.createElement('canvas'), best: null };
 }
 // per-frame form tracking (joint angles) while a rep is in progress
-function trackForm(rp, v, C, t, lm, viewOk) {
+function trackForm(rp, v, C, t, lm, viewOk, dim) {
   const ex = EX[exKey];
-  rp.frames++; if (viewOk) rp.viewOk++;
+  rp.frames++; if (dim) rp.dim = (rp.dim || 0) + 1; if (viewOk) rp.viewOk++;
   if (dialV != null) rp.dialExt = rp.dialExt == null ? dialV : DIAL[exKey].pick === 'min' ? Math.min(rp.dialExt, dialV) : Math.max(rp.dialExt, dialV);
   const ext = rp.best == null || (ex.rom.pick === 'min' ? v < rp.minV : v > rp.maxV);
   rp.minV = Math.min(rp.minV, v); rp.maxV = Math.max(rp.maxV, v);
@@ -1356,6 +1366,7 @@ function repCounted(e) {
     rep.entry = { n, pending: true, faults: [], t0: rep.t0, t1: e.t, dur: (e.t - rep.t0) / 1000, tentative: e.tentative || undefined };
     const told = n + (cur.fix || 0), full = planSet(exKey)?.reps === told; cue(full ? `${told} reps: target reached` : `Rep ${told}`, 'good'); say(full ? `${told}. Target reached` : String(told));
   }
+  if (rep.spot) rep.entry.at = { x: midOf(rep.spot.map(p => p[0])), z: midOf(rep.spot.map(p => p[1])), amp: e.amp };
   cur.reps.push(rep.entry);
   rep.tailUntil = e.t + 900;
   pending = rep; rep = null;
@@ -1365,6 +1376,7 @@ function scoreRep(rp) {
   const ex = EX[exKey], E = rp.entry; if (!E) return;
   const key = { lm: rp.best, mir: facing === 'user', img: rp.hasImg ? rp.kc.toDataURL('image/jpeg', .72) : null };
   Object.assign(E, { rom: Math.round(ex.rom.pick === 'min' ? rp.minV : rp.maxV), dial: rp.dialExt == null ? undefined : Math.round(rp.dialExt), key, fk: rp.fk });
+  if (rp.dim > .5 * rp.frames) { E.rom = null; delete E.dial; } // arm hidden: the rep counts, its angle isn't known
   if (sweet(E, exKey) != null && !E.partial) dialLast = sweet(E, exKey);
   delete E.pending;
   if (rp.extra) E.dur = (rp.t1 - rp.t0 - rp.extra) / 1000; // time spent on deep half reps isn't part of this rep
@@ -1504,7 +1516,7 @@ function analyse(lm, exk, sticky) {
     side = lockedSide || best;
   }
   const both = ex.both || (ex.front && (sticky ? frontOn : lookFront(lm)));
-  const ok = ex.both ? Math.min(vl, vr) > .5 : (side === 'l' ? vl : vr) > .5;
+  const ok = PRESS.has(exk) ? Math.max(lm[11].visibility ?? 1, lm[12].visibility ?? 1) > .5 : ex.both ? Math.min(vl, vr) > .5 : (side === 'l' ? vl : vr) > .5;
   const sides = both && Math.min(vl, vr) > .4 ? ['l', 'r'] : [side];
   const active = new Set();
   if (ok) sides.forEach(sd => ex.need.forEach(k => active.add(SIDE[sd][k])));
@@ -1731,7 +1743,7 @@ function drawTrace() {
     rLastMark = -1; drawReplay();
   };
   trace.addEventListener('pointerdown', e => {
-    if (mode !== 'replay') { if (cur.rec.frames.length > 30) enterReplay(cur, cur.rec.frames[0].t); else return; }
+    if (mode !== 'replay') { if (!running && cur.rec.frames.length > 30) enterReplay(cur, cur.rec.frames[0].t); else return; }
     scrub = true; setPlaying(false); trace.setPointerCapture(e.pointerId); seek(e);
   });
   trace.addEventListener('pointermove', e => scrub && seek(e));
@@ -2436,7 +2448,7 @@ function handUp(lm, now) { if (resting.pick) return; // exactly one hand held ab
 let endBusy = null;
 const endSet = showReport => endBusy ??= endNow(showReport).finally(() => { endBusy = null; });
 async function endNow(showReport) {
-  flushReps();
+  flushReps(); const cut = trimEnds(cur);
   const taped = stopTape(), done = cur.reps.length ? await saveSet(cur) : null; if (done && !done.vidEnd) keepTape(done.id, taped);
   if (!done && !cur.vidEnd && byId(cur.id)) { const id = cur.id; saved = saved.filter(s => s.id !== id); await DB.del(id).catch(() => {}); }
   hang.from = 0; resetCounter(); refs.reset(); centreWin.length = 0; pending = null; viewScore = null; frontOn = false; lockedSide = null; visAvg.l = visAvg.r = null; visAvg.n = 0; shrugBase = 0; liveRun = 0;
@@ -2445,6 +2457,7 @@ async function endNow(showReport) {
   else if (done && !ending) {
     const q = stats([done]), n = workoutOf(done.wid).sets.filter(s => s.ex === done.ex).length; 
     if (running && page === 'train' && mode === 'live') { startRest(done); const g = goalOf(done.ex); say(`${n >= g ? `${EX[done.ex].name} done` : `Set ${n} done`}. ${many(setReps(done), 'rep')}.${n < g ? ` Next set: ${nextTip(done)}.` : ''}`); }
+    if (cut) toast(`Left out ${many(cut, 'rep')} that looked like walking`);
     if (!resting) toast(`Set ${n} saved`, 'Delete', () => deleteSets([done.id]));
   }
 }
@@ -3210,7 +3223,8 @@ function updateRefs(C, t, refs = liveRefs(), exk = exKey) {
   if (okJ(j, 's', 'h')) { refs.push('torso', t, dist(j.s, j.h)); refs.push('torsoLong', t, dist(j.s, j.h), 30000); }
   if (okJ(j, 's', 'h', 'k', 'a')) refs.push('chain', t, dist(j.s, j.h) + dist(j.h, j.k) + dist(j.k, j.a));
   const arm = jj => dist(jj.s, jj.e) + dist(jj.e, jj.w);
-  const armV = both ? bothSides(C, ['s', 'e', 'w'], arm) : okJ(j, 's', 'e', 'w') ? arm(j) : null;
+  const best = PRESS.has(exk) && ((armSeen.l?.v ?? C.L.w.v) >= (armSeen.r?.v ?? C.R.w.v) ? C.L : C.R);
+  const armV = best ? arm(best) : both ? bothSides(C, ['s', 'e', 'w'], arm) : okJ(j, 's', 'e', 'w') ? arm(j) : null;
   if (armV) refs.push('arm', t, armV);
   if (okJ(C.L, 's') && okJ(C.R, 's')) refs.push('sw', t, dist(C.L.s, C.R.s));
   return { leg: refs.get('leg'), thigh: refs.get('thigh'), torso: refs.get('torso'), torsoLong: refs.get('torsoLong'), chain: refs.get('chain'), arm: refs.get('arm'), sw: refs.get('sw') };
@@ -3241,14 +3255,15 @@ function settled(C, R, t) {
    turn green once everything needed is in view, and fade out with the first rep. */
 const SEE = { knees: [[25], [26]], ankles: [[27], [28]], shoulders: [[11], [12]], hands: [[15], [16]], hips: [[23], [24]], head: [[0], [0]] };
 const TELL = { knees: "I can't see your knees. Step back or tilt the camera down", ankles: "I can't see your ankles. Step back or tilt the camera down", shoulders: "I can't see your shoulders. Step back or tilt the camera up", hands: "I can't see your hands. Step back a little", hips: "I can't see your hips. Step back", head: "I can't see your head. Step back or tilt the camera up", above: 'Leave room above your head. Step back a little' };
-function partsSeen(lm, exk) { const both = lm && (EX[exk].both || lookFront(lm)), inn = i => (lm[i].visibility ?? 1) > .5 && lm[i].x > .005 && lm[i].x < .995 && lm[i].y > .005 && lm[i].y < .985; return Object.fromEntries(GUIDE[exk].see.map(k => { const [l, q] = lm ? SEE[k].map(a => a.every(inn)) : [false, false]; return [k, both ? l && q : l || q]; })); }
+function partsSeen(lm, exk) { const both = lm && (EX[exk].both || lookFront(lm)), inn = i => (lm[i].visibility ?? 1) > .5 && lm[i].x > .005 && lm[i].x < .995 && lm[i].y > .005 && lm[i].y < .985, seen = k => k === HANDS && PRESS.has(exk) ? i => lm[i].x > .005 && lm[i].x < .995 && lm[i].y > .005 && lm[i].y < .985 : inn; return Object.fromEntries(GUIDE[exk].see.map(k => { const [l, q] = lm ? SEE[k].map(a => a.every(seen(k))) : [false, false]; return [k, both ? l && q : l || q]; })); }
 let checkKey = '';
 function paintCheck(lm) { const on = !!gate && running && mode === 'live' && !gate.count, box = $('check'); if (box.hidden === on) box.hidden = !on; if (!on) { checkKey = ''; return; }
   const z = partsSeen(lm, exKey), key = exKey + Object.values(z); if (key === checkKey) return; checkKey = key;
   box.innerHTML = `${bodyIcon(exKey, 132, z)}<ul>${Object.entries(z).map(([k, ok]) => `<li class="${ok ? 'ok' : ''}">${ok ? '✓' : '○'} ${k[0].toUpperCase() + k.slice(1)}</li>`).join('')}</ul>`; }
 function missing(lm, exk) { // → the first thing that isn't in the picture, or null
   const g = GUIDE[exk], inn = i => (lm[i].visibility ?? 1) > .5 && lm[i].x > .005 && lm[i].x < .995 && lm[i].y > .005 && lm[i].y < .985, both = EX[exk].both || lookFront(lm);
-  for (const k of g.see) { const [l, r] = SEE[k].map(a => a.every(inn)); if (!(both ? l && r : l || r)) return k; }
+  const inside = i => lm[i].x > .005 && lm[i].x < .995 && lm[i].y > .005 && lm[i].y < .985;
+  for (const k of g.see) { const [l, r] = SEE[k].map(a => a.every(k === HANDS && PRESS.has(exk) ? inside : inn)); if (!(both ? l && r : l || r)) return k; }
   if (g.above) for (const [a, b, c] of [[11, 13, 15], [12, 14, 16]]) { const d = (p, q) => Math.hypot((lm[p].x - lm[q].x) * W, (lm[p].y - lm[q].y) * H); if (lm[a].y * H - .95 * (d(a, b) + d(b, c)) < 0) return 'above'; }
   return null;
 }
@@ -3316,23 +3331,55 @@ function trackFeet(rp, C) {
   e.x += .15 * (a.x - e.x); e.y += .15 * (a.y - e.y); e.x0 = Math.min(e.x0, e.x); e.x1 = Math.max(e.x1, e.x); e.y0 = Math.min(e.y0, e.y); e.y1 = Math.max(e.y1, e.y);
   rp.feetMoved = Math.hypot(e.x1 - e.x0, e.y1 - e.y0) / T;
 }
+/* Lifts done standing on one spot: if your body crosses the picture or gets much bigger or smaller, you're walking, not lifting. */
+const STAY_F = new Set(['fly', 'latraise', 'revfly', 'press', 'shrug']), STAY_S = new Set(['curl', 'bayes', 'pushdown', 'sapd']);
+function trackSpot(rp, C) {
+  const f = STAY_F.has(exKey); if (!f && !STAY_S.has(exKey)) return;
+  if (f ? !(okJ(C.L, 's') && okJ(C.R, 's')) : !okJ(C.b, 's', 'h')) return;
+  (rp.spot ||= []).push([f ? (C.L.s.x + C.R.s.x) / 2 : C.b.h.x, f ? dist(C.L.s, C.R.s) : dist(C.b.s, C.b.h)]);
+}
+// you moved nearer or further after counting began: measure your body again, or every rep looks the wrong size
+let sizeOff = 0;
+function newSize(C, now) {
+  const f = STAY_F.has(exKey); if (!frozenR || !counter.state.armed || !(f || STAY_S.has(exKey)) || (f ? !(okJ(C.L, 's') && okJ(C.R, 's')) : !okJ(C.b, 's', 'h'))) return sizeOff = 0;
+  const k = f ? dist(C.L.s, C.R.s) / frozenR.sw : dist(C.b.s, C.b.h) / frozenR.torsoLong;
+  if (k > 1.3 || k < .75) { sizeOff ||= now; if (now - sizeOff > 1000 && (counter.state.mode !== 'high' || now - sizeOff > 4000)) { sizeOff = 0; frozenR = null; refs.reset(); counter.reset(); rep = null; } } else sizeOff = 0;
+}
+const midOf = a => [...a].sort((x, y) => x - y)[a.length >> 1];
+function walkedIn(rp) { // the start of the rep against its end
+  const q = rp?.spot; if (!q || q.length < 6) return false; const n = Math.max(3, Math.floor(q.length / 4)), a = q.slice(0, n), b = q.slice(-n), z = [a, b].map(l => midOf(l.map(p => p[1])));
+  return Math.abs(midOf(a.map(p => p[0])) - midOf(b.map(p => p[0]))) > (STAY_F.has(exKey) ? .9 : .6) * Math.min(...z) || Math.max(...z) > 1.35 * Math.min(...z);
+}
+/* When a set ends: a first or last rep done in another place, or cut off from the rest and an odd size, was you setting up or coming back to the camera. */
+function trimEnds(set) {
+  if (!(STAY_F.has(set.ex) || STAY_S.has(set.ex)) || set.fix) return 0; const mid = midOf, wide = STAY_F.has(set.ex) ? .9 : .6; let cut = 0;
+  for (const end of [() => 0, () => set.reps.length - 1]) for (let k = 0; k < 3 && set.reps.length > 3; k++) {
+    const i = end(), r = set.reps[i], o = set.reps.filter(q => q !== r && q.at), a = r.at; if (!a || o.length < 3) break;
+    const x = mid(o.map(q => q.at.x)), z = mid(o.map(q => q.at.z)), m = mid(o.map(q => q.at.amp)), gaps = set.reps.slice(1).map((q, j) => q.t0 - set.reps[j].t1), g = i ? gaps[gaps.length - 1] : gaps[0];
+    if (!(Math.abs(a.x - x) > wide * z || a.z > 1.25 * z || a.z < .8 * z || (g > mid(gaps) + 3000 && (a.amp < .75 * m || a.amp > 1.4 * m)))) break;
+    set.reps.splice(i, 1); (set.cut ||= []).push({ t0: r.t0, t1: r.t1 }); cut++;
+  }
+  if (cut) { let n = 0; for (const q of set.reps) if (!q.partial) q.n = ++n; }
+  return cut;
+}
 function processFrame(lm, wl, now) {
   const ex = EX[exKey];
-  let A = { ok: false, sides: [], active: new Set(), side: 'l' }, raw = null, ready = false, inPose = false, C = null, viewOk = true;
+  let A = { ok: false, sides: [], active: new Set(), side: 'l' }, raw = null, ready = false, inPose = false, C = null, viewOk = true, dim = false;
   if (lm) {
     A = analyse(lm, exKey, true);
     C = buildC(lm, wl, A.side);
+    newSize(C, now);
     // body-length scale: frozen once counting starts, so it can't drift mid-set
     const R = counter.state.armed && frozenR ? frozenR : (frozenR = null, updateRefs(C, now));
     if (A.ok) {
-      viewOk = viewCheck(C); if (!ex.front) frontOn = false;
+      viewOk = viewCheck(C); dim = PRESS.has(exKey) && Math.min(C.j.e.v, C.j.w.v) < .5; if (!ex.front) frontOn = false;
       C.lr = bothSidesAngles(C, lm, wl, exKey);
       lrShow = C.lr && lrShow ? { l: lrShow.l * .75 + C.lr.l * .25, r: lrShow.r * .75 + C.lr.r * .25 } : C.lr;
       const v = ex.metric(C);
       vEma = vEma == null ? v : vEma * .5 + v * .5;
       raw = ex.sig(C, R);
       if (raw != null && !isFinite(raw)) raw = null;
-      if (raw != null) { ready = settled(C, R, now) && ex.ready(C, R, raw); inPose = ex.inPose(C, R); }
+      if (raw != null) { ready = settled(C, R, now) && ex.ready(C, R, raw); inPose = ex.inPose(C, R, raw); }
       { const dv = ownDial(exKey) ? dialValue(C, exKey) : vEma; dialV = dv == null ? dialV : dialV == null ? dv : dialV * .5 + dv * .5; }
       lostAt = 0;
       $('read').textContent = `${ex.label} ${Math.round(vEma)}${ex.unit || '°'}`;
@@ -3347,14 +3394,14 @@ function processFrame(lm, wl, now) {
   if (resting) { if (lm && A.ok) handUp(lm, now); return A; }
   paintCheck(lm);
   if (gate) { const still = A.ok && C && settled(C, updateRefs(C, now), now); if (!runGate(now, A.ok, still, lm && A.ok ? missing(lm, exKey) : null)) { raw = null; ready = inPose = false; if (!A.ok) lostAt = now; return A; } }
-  const ev = counter.update(raw, now, ready, inPose);
+  const ev = counter.update(raw != null && ex.cap ? Math.min(raw, ex.cap) : raw, now, ready, inPose); // below the shoulders is all the same to a press
   if (window.__fcLog) window.__fcLog.push({ t: now, raw, v: counter.value, ready, inPose, armed: counter.state.armed, mode: counter.state.mode, ev: Object.keys(ev).length ? ev : undefined });
   if (ev.armed) { frozenR = updateRefs(C || { b: {}, L: {}, R: {} }, now); if (!cur.reps.length) cue('Ready – go when you are', 'good'); }
   if (ev.start) { paintGuide('off'); settlePending(); confirmTentative(); rep = newRep(ev.start.t0); }
   if (ev.abort) rep = null;
-  if (rep && C) trackFeet(rep, C);
+  if (rep && C) { trackFeet(rep, C); trackSpot(rep, C); }
   // not a rep: walking about, or a movement far too small for this lift
-  if (ev.rep && ((rep?.feetMoved ?? 0) > FEET_MAX || ev.rep.amp < MIN_SWING * ex.count.A0)) { rep = null; ev.rep = null; }
+  if (ev.rep && (walkedIn(rep) || (rep?.feetMoved ?? 0) > FEET_MAX || ev.rep.amp < MIN_SWING * ex.count.A0)) { rep = null; ev.rep = null; }
   if (ev.rep && ex.count.kneeLimit && rep?.legMin < ex.count.kneeLimit) { rep = null; ev.rep = null; }
   // shallower than usual AND short of the lift's standard (lockout, chin over bar, depth) with the camera where it needs to be → half rep
   if (ev.rep && !ev.rep.half && rep && ex.count.std && ex.away && rep.frames && rep.viewOk / rep.frames > .6 && !rep.reached && ev.rep.amp < .8 * counter.state.typ) ev.rep.half = true;
@@ -3367,8 +3414,8 @@ function processFrame(lm, wl, now) {
       const lr = dist(C.b.h, C.b.a) / refs.get('leg');
       rep.legEma = rep.legEma == null ? lr : rep.legEma * .7 + lr * .3; rep.legMin = Math.min(rep.legMin ?? 9, rep.legEma);
     }
-    if (rep) trackForm(rep, vEma, C, now, lm, viewOk);
-    if (pending) trackForm(pending, vEma, C, now, lm, viewOk);
+    if (rep) trackForm(rep, vEma, C, now, lm, viewOk && !dim, dim);
+    if (pending) trackForm(pending, vEma, C, now, lm, viewOk && !dim, dim);
   }
   if (pending && counter.value != null) (pending.tail ||= []).push([now, counter.value]);
   if (pending && now > pending.tailUntil) settlePending();
@@ -3393,7 +3440,7 @@ navigator.storage?.persist?.().catch(() => {});
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) $('loadMsg').textContent = 'Camera is not available here. Open the app from its https:// link in Safari or Chrome, or from the Home Screen icon.';
 SYNC.paint();
-window.__fc = { SYNC, progs, activeProg, startProg, sess, saveSess, editItem, deleteSets, GROUPS, goalOf, restOf, aimReps, nextExercise, get mode() { return mode; }, get rest() { return resting; }, skipGate: () => { gate = null; goAt = performance.now(); resetCounter(); }, removeRep, strength, FIVE, weekSets, oneMax, maxes, lastKg, radarCurve, speedOf, speeds, lostSpeed, reread, labCheck, labLoad, labFrame, labUndo, keepPicture, widgetText, workoutOf, deepReps, sampleAt, get clip() { return clip; }, clipVid, enterReplay, fakeRun: v => { running = v; $('startBox').hidden = v; $('countBox').hidden = !v; }, get resting() { return resting; }, paintRest, store, dial: () => dialV, drawNow: (f, A) => { drawFrame({ lm: f.lm, mir: false, lr: lrShow }, A, true, exKey, null); drawDial(dialV, dialLast, exKey); }, bothSidesAngles, startTape, get tape() { return tape; }, clipReady, get replayT() { return rT; }, openGate, get gated() { return !!gate; }, get viewState() { return { frontOn, viewScore }; }, stats, setEx: k => { exKey = k; }, smoothLive, openWorkout, wMeta, allWorkouts, get tier() { return { tier, busy: tierBusy, ms: [...tierMs] }; }, processFrame, EX, FAULTS, analyse, joints, makeCounter, get cur() { return cur; }, endSet, openReport, showPage, get saved() { return saved; }, DB,
+window.__fc = { trimEnds, missing, SYNC, progs, activeProg, startProg, sess, saveSess, editItem, deleteSets, GROUPS, goalOf, restOf, aimReps, nextExercise, get mode() { return mode; }, get rest() { return resting; }, skipGate: () => { gate = null; goAt = performance.now(); resetCounter(); }, removeRep, strength, FIVE, weekSets, oneMax, maxes, lastKg, radarCurve, speedOf, speeds, lostSpeed, reread, labCheck, labLoad, labFrame, labUndo, keepPicture, widgetText, workoutOf, deepReps, sampleAt, get clip() { return clip; }, clipVid, enterReplay, fakeRun: v => { running = v; $('startBox').hidden = v; $('countBox').hidden = !v; }, get resting() { return resting; }, paintRest, store, dial: () => dialV, drawNow: (f, A) => { drawFrame({ lm: f.lm, mir: false, lr: lrShow }, A, true, exKey, null); drawDial(dialV, dialLast, exKey); }, bothSidesAngles, startTape, get tape() { return tape; }, clipReady, get replayT() { return rT; }, openGate, get gated() { return !!gate; }, get viewState() { return { frontOn, viewScore }; }, stats, setEx: k => { exKey = k; }, smoothLive, openWorkout, wMeta, allWorkouts, get tier() { return { tier, busy: tierBusy, ms: [...tierMs] }; }, processFrame, EX, FAULTS, analyse, joints, makeCounter, get cur() { return cur; }, endSet, openReport, showPage, get saved() { return saved; }, DB,
   setWH: (w, h) => { W = w; H = h; cv.width = w; cv.height = h; cur.rec.W = w; cur.rec.H = h; },
   flush: () => flushReps(),
   selectExercise: async k => { if (k === exKey) { editItem(k); resetCounter(); renderTrain(); return; } await endSet(false); exKey = k; editItem(k); store.set('ex', k); for (const c of chips.children) c.setAttribute('aria-pressed', c.dataset.k === k); cur.ex = k; resetCounter(); renderTrain(); } };
