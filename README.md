@@ -182,7 +182,7 @@ Every exercise also flags **half reps** (not counted) and **rushed reps**.
 
 ### Programs and today's workout
 
-- **Home** shows what you did last and starts the program you did longest ago in one tap
+- **Home** shows what you did last and starts the program you did longest ago (of those done in the last 90 days) in one tap
 - **Workouts** lists your programs: every set as reps × weight, and when you last did it
 - **New program:** exercises are grouped by body part. Tap to add
 - Every set has its own reps and weight. One tap fills them: **Same**, **Build up**, **Pyramid** or **Drop**

@@ -157,6 +157,9 @@ nav button[aria-current=page]{background:var(--go);color:#0f1412}
 .home{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:8px 16px 32px}
 @media(max-width:640px){.home{grid-template-columns:minmax(0,1fr)}}
 .home{grid-template-columns:minmax(0,1fr)}.home>div:empty{display:none}
+/* Home: five lifts, radar, next workout, then the rest. On a wide screen the radar and the numbers sit side by side */
+@media(min-width:760px){.home{grid-template-columns:repeat(2,minmax(0,1fr))}.home>*{grid-column:1/-1;order:3}.home>.sport:first-child{order:0}.home>#hOver{grid-column:1;order:1}.home>#hStats{grid-column:2;order:1}.home>.gym{order:2}}
+#hOver .ov,#hStats .ov{grid-template-columns:minmax(0,1fr);align-content:start;height:100%;box-sizing:border-box}
 .sport{border-radius:18px;padding:14px 16px;border:1px solid var(--line)}.sport h2{font-size:32px;line-height:1}.sport p{margin:0;font-size:15px;color:var(--mute)}
 .sport.gym{background:linear-gradient(120deg,#1f2b14,#0f1412 75%)}.sport.gym header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0}.sport.gym header{flex-wrap:nowrap}.sport.gym header>div{min-width:0}@media(max-width:640px){.sport.gym .big{font-size:15px!important;padding:0 14px!important}#pReport .rhead{flex-wrap:nowrap}}
 .sport.gym .big{min-height:50px;padding:0 18px;font-size:18px;white-space:nowrap}
@@ -169,9 +172,10 @@ nav button[aria-current=page]{background:var(--go);color:#0f1412}
 #gymStat{color:var(--mute);margin:0;font-size:15px}
 </style>
 <section id="pHome" class="home">
-  <div class="sport gym"><header><div><h2 id="hName">Gym</h2><p id="gymStat"></p></div><button class="big" id="hTrain">START WORKOUT</button></header><div id="hRoute"></div><button id="hOther" hidden>Choose another workout</button><button id="hJump" hidden>Jump back into last workout</button></div>
   <div class="sport"><div id="hFive"></div></div>
   <div id="hOver"></div>
+  <div class="sport gym"><header><div><h2 id="hName">Gym</h2><p id="gymStat"></p></div><button class="big" id="hTrain">START WORKOUT</button></header><div id="hRoute"></div><button id="hOther" hidden>Choose another workout</button><button id="hJump" hidden>Jump back into last workout</button></div>
+  <div id="hStats"></div>
   <div id="hLast"></div>
   <button class="syncb" data-sync></button>
   <div class="sport golf"><h2>Golf</h2><p>Coming later</p></div>
@@ -2180,7 +2184,7 @@ function workoutStats(w) {
   const strip = w.sets.map(s => `<i style="left:${(100 * (s.start - w.start) / span).toFixed(2)}%;width:${(100 * Math.max(0, (s.end || s.start) - s.start) / span).toFixed(2)}%;background:${EX_COL[s.ex]}"></i>`).join('');
   const full = all.length ? Math.round(100 * all.filter(([r, ex]) => onTarget(r, ex)).length / all.length) : null, one1 = w.groups.length === 1 ? stats(w.sets).key : NaN;
   const box = (v, u, sub) => `<div class="ws"><b>${v}<em>${u}</em></b><small>${sub}</small></div>`;
-  return `<div class="wstats"><div class="ws wide"><b>${span < 6e4 ? '<1' : Math.round(span / 6e4)}<em> min</em></b><div class="strip2" role="img" aria-label="${esc(many(w.sets.length, 'set'))} across the workout, rest in between">${strip}</div><small>${fmtClock(work)} lifting${rests.length ? ` · ${fmtClock(mean(rests))} rest between sets` : ''}</small></div>
+  return `<div class="wstats"><div class="ws wide"><b>${span < 6e4 ? '<1' : Math.round(span / 6e4)}<em> min</em></b><div class="strip2" role="img" aria-label="${esc(many(w.sets.length, 'set'))} across the workout, rest in between">${strip}</div><small>${[work ? `${fmtClock(work)} lifting` : '', rests.length ? `${fmtClock(mean(rests))} rest between sets` : ''].filter(Boolean).join(' · ')}</small></div>
     ${box(same ? `${w.sets.length} × ${counts[0]}` : reps, same ? '' : ' reps', same ? `${reps} reps${kg ? ` · ${Math.round(kg).toLocaleString('en-GB')} kg` : ''}` : `${many(w.sets.length, 'set')}${kg ? ` · ${Math.round(kg).toLocaleString('en-GB')} kg` : ''}`)}
     ${all.length ? box(mean(all.map(([r]) => r.dur)).toFixed(1), ' s per rep', [isNaN(one1) ? '' : `${Math.round(one1)}${keyUnit(w.groups[0].ex)} ${DIAL[w.groups[0].ex].label.toLowerCase()}`, `${full}% of reps full range`].filter(Boolean).join(' · ')) : ''}</div>`;
 }
@@ -2460,11 +2464,12 @@ const blob = (reps, kg, cls = '') => `<i class="${cls}">${reps}${kg ? `×${esc(k
 const planRow = i => `<div class="wl" style="--c:${EX_COL[i.ex]}"><b>${esc(EX[i.ex].name)}</b><span class="blobs">${i.plan.map(x => blob(x.reps, x.kg)).join('')}</span></div>`;
 // what's due: the program you did longest ago
 const progDone = id => allWorkouts().find(w => w.prog === id)?.start || 0;
-const nextProg = () => [...progs.values()].sort((a, b) => progDone(a.id) - progDone(b.id) || a.name.localeCompare(b.name))[0] || null;
+// ... counting only the ones done in the last 90 days, so a workout you have dropped stops coming up. None of those: the one longest ago
+const nextProg = () => { const l = [...progs.values()].map(q => [q, progDone(q.id)]).sort((a, b) => a[1] - b[1] || a[0].name.localeCompare(b[0].name)); return (l.find(([, t]) => t > Date.now() - 90 * DAY) || l[0])?.[0] || null; };
 const wName = w => w.name;
 function paintStart(S) { // nothing going on: the workouts you can start
   if (S) { $('start').innerHTML = ''; return; }
-  const l = [...progs.values()].map(q => [q, progDone(q.id)]).sort((a, b) => a[1] - b[1] || a[0].name.localeCompare(b[0].name)), w = allWorkouts()[0];
+  const due = nextProg(), l = [...progs.values()].map(q => [q, progDone(q.id)]).sort((a, b) => (b[0] === due) - (a[0] === due) || a[1] - b[1] || a[0].name.localeCompare(b[0].name)), w = allWorkouts()[0];
   $('start').innerHTML = `<header><h2>${l.length ? 'Programs' : 'Start a workout'}</h2><button data-pnew="1">New program</button></header>
     ${allWorkouts().length ? `<div class="recent"><h3>Recent</h3>${allWorkouts().slice(0, 4).map(z => `<button data-rw="${esc(z.id)}"><b>${esc(wName(z))}</b><small>${ago(z.start)}</small></button>`).join('')}</div>` : ''}
     ${l.map(([q, t], n) => `<article class="wc${n || l.length < 2 ? '' : ' due'}"><header><div>${n || l.length < 2 ? '' : '<em>Next up</em>'}<b>${esc(q.name)}</b><small>${t ? `Last done ${ago(t)}` : 'Not done yet'}</small></div><button class="ed" data-pedit="${esc(q.id)}">Edit</button><button class="pgo" data-pgo="${esc(q.id)}">START</button></header>${route(q.items).replace('class="route"', `class="route" data-prog="${esc(q.id)}"`)}</article>`).join('')}
@@ -3002,9 +3007,11 @@ function maxes() { // per lift: the best estimate of each workout, oldest first
   const o = {}; for (const w of allWorkouts().sort((a, b) => a.start - b.start)) for (const g of w.groups) { const v = w.sets.filter(x => x.ex === g.ex).map(oneMax).filter(Boolean); if (v.length) (o[g.ex] ||= []).push({ t: w.start, v: Math.max(...v) }); } return o; }
 function spark(q, col) { q = q.slice(-12); const lo = Math.min(...q.map(z => z.v)), hi = Math.max(...q.map(z => z.v)), X = i => q.length > 1 ? 5 + 90 * i / (q.length - 1) : 95, Y = v => hi > lo ? 23 - 18 * (v - lo) / (hi - lo) : 14;
   return `<svg viewBox="0 0 100 28" aria-hidden="true">${q.length > 1 ? `<polyline points="${q.map((z, i) => X(i) + ',' + Y(z.v)).join(' ')}" fill="none" stroke="${col}" stroke-width="2"/>` : ''}<circle cx="${X(q.length - 1)}" cy="${Y(q[q.length - 1].v)}" r="3.5" fill="${col}"/></svg>`; }
-let ovPick = null; const SPANS = [7, 14, 28, 90], span = () => SPANS.includes(+store.get('span', 7)) ? +store.get('span', 7) : 7; // a muscle or a lift tapped open; days compared
-const ovTap = b => { const k = b.dataset.ov; ovPick = ovPick === k ? null : k; $('hOver').innerHTML = overview(); $('hOver').querySelector(`[data-ov="${k}"]`)?.focus({ preventScroll: true }); };
-document.addEventListener('click', e => { const q = e.target.closest?.('[data-span]'); if (q) { store.set('span', q.dataset.span); $('hOver').innerHTML = overview(); $('hOver').querySelector(`[data-span="${q.dataset.span}"]`).focus({ preventScroll: true }); return; } const b = e.target.closest?.('[data-ov]'); if (b) ovTap(b); });
+let ovPick = null; const SPANS = [7, 14, 28, 90], // until you pick one: the shortest period with a workout in it
+  span = () => { const v = +store.get('span', 0); if (SPANS.includes(v)) return v; const last = Math.max(0, ...saved.map(s => s.start)); return SPANS.find(d => Date.now() - last < d * 864e5) || (last ? 90 : 7); }; // a muscle or a lift tapped open; days compared
+const paintOver = () => { const [a, b] = overview(); $('hOver').innerHTML = a; $('hStats').innerHTML = b; };
+const ovTap = b => { const k = b.dataset.ov; ovPick = ovPick === k ? null : k; paintOver(); $('pHome').querySelector(`[data-ov="${k}"]`)?.focus({ preventScroll: true }); };
+document.addEventListener('click', e => { const q = e.target.closest?.('[data-span]'); if (q) { store.set('span', q.dataset.span); paintOver(); $('hOver').querySelector(`[data-span="${q.dataset.span}"]`).focus({ preventScroll: true }); return; } const b = e.target.closest?.('[data-ov]'); if (b) ovTap(b); });
 document.addEventListener('keydown', e => { const b = e.target.closest?.('g[data-ov]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); ovTap(b); } });
 const half = v => v % 1 ? (v < 1 ? '' : Math.floor(v)) + '½' : String(v);
 /* Equal-area radar: the filled area always equals the average of the corners, whatever order they are in. An ordinary radar's doesn't.
@@ -3028,10 +3035,11 @@ function ovDetail(mx) { if (!ovPick) return '';
 function overview() {
   const now = Date.now(), n = span(), L = n * 864e5, a = weekSets(now - L, now), b = weekSets(now - 2 * L, now - L), top = Math.ceil(Math.max(6, ...Object.values(a), ...Object.values(b)) / 3) * 3, mx = Object.entries(maxes()).filter(([ex]) => !FIVE.some(f => f[0] === ex));
   const sum = (f, t) => { const q = saved.filter(x => x.start > f && x.start <= t); return [new Set(q.map(x => x.wid)).size, q.length, q.reduce((k, x) => k + setReps(x), 0), Math.round(q.reduce((k, x) => k + (x.kg || 0) * setReps(x), 0))]; }, A = sum(now - L, now), B = sum(now - 2 * L, now - L), num = v => v.toLocaleString('en-GB');
-  return `<section class="ov"><header><h3>Last ${n} days <small>vs the ${n} before</small></h3><div class="seg spans" role="group" aria-label="Days to compare">${SPANS.map(d => `<button data-span="${d}" aria-pressed="${d === n}">${d}</button>`).join('')}</div></header>
-    <div><h4>Sets per muscle group</h4>${hexagon(a, b, top)}<p class="hkey"><i></i>last ${n} days <i class="p"></i>${n} before</p></div>
-    <div class="ovr"><table><tr><td></td><th>Last ${n}</th><th>Before</th></tr>${['Workouts', 'Sets', 'Reps', 'Weight lifted, kg'].map((l, i) => `<tr><td>${l}</td><td><b>${num(A[i])}</b></td><td>${num(B[i])}</td></tr>`).join('')}</table>
-      ${mx.length ? `<h4>Other lifts, estimated max <small>vs workout before</small></h4><div class="maxs">${mx.map(([ex, q]) => { const v = q[q.length - 1].v, d = q.length > 1 ? Math.round(v) - Math.round(q[q.length - 2].v) : null; return `<button data-ov="${ex}" aria-expanded="${ovPick === ex}"><span>${esc(EX[ex].name)}</span>${spark(q, EX_COL[ex])}<b>${Math.round(v)}<em> kg</em></b><small>${d == null ? '' : d > 0 ? '+' + d : d < 0 ? '−' + -d : 'same'}</small></button>`; }).join('')}</div>` : ''}</div>${ovDetail(mx)}</section>`;
+  const more = ovDetail(mx), lift = !!EX[ovPick];
+  return [`<section class="ov"><header><h3>Last ${n} days <small>vs the ${n} before</small></h3><div class="seg spans" role="group" aria-label="Days to compare">${SPANS.map(d => `<button data-span="${d}" aria-pressed="${d === n}">${d}</button>`).join('')}</div></header>
+    <div><h4>Sets per muscle group</h4>${hexagon(a, b, top)}<p class="hkey"><i></i>last ${n} days <i class="p"></i>${n} before</p></div>${lift ? '' : more}</section>`,
+    `<section class="ov"><div class="ovr"><table><tr><td></td><th>Last ${n}</th><th>Before</th></tr>${['Workouts', 'Sets', 'Reps', 'Weight lifted, kg'].map((l, i) => `<tr><td>${l}</td><td><b>${num(A[i])}</b></td><td>${num(B[i])}</td></tr>`).join('')}</table>
+      ${mx.length ? `<h4>Other lifts, estimated max <small>vs workout before</small></h4><div class="maxs">${mx.map(([ex, q]) => { const v = q[q.length - 1].v, d = q.length > 1 ? Math.round(v) - Math.round(q[q.length - 2].v) : null; return `<button data-ov="${ex}" aria-expanded="${ovPick === ex}"><span>${esc(EX[ex].name)}</span>${spark(q, EX_COL[ex])}<b>${Math.round(v)}<em> kg</em></b><small>${d == null ? '' : d > 0 ? '+' + d : d < 0 ? '−' + -d : 'same'}</small></button>`; }).join('')}</div>` : ''}</div>${lift ? more : ''}</section>`];
 }
 const wCard = (w, live) => { const nm = wMeta.get(w.id)?.name || progs.get(w.prog)?.name; return `<article class="wrow"><header class="whd"><span><b>${esc(nm || fmtDate(w.start))}</b><small>${nm ? esc(fmtDate(w.start)) + ' · ' : ''}${esc(fmtTime(w.start))}–${esc(fmtTime(w.end))}${w.id === live ? '<span class="tagnow">In progress</span>' : ''}</small></span><button data-w="${esc(w.id)}">Open</button></header>${timeline(w)}</article>`; };
 function renderHistory() {
@@ -3249,7 +3257,7 @@ function renderHome() {
   $('gymStat').textContent = !w ? 'No workouts yet' : `Last: ${wName(w)}, ${ago(w.start)}`;
   $('hTrain').innerHTML = on ? 'CONTINUE' : nx ? `START<small>${progDone(nx.id) ? `last done ${ago(progDone(nx.id))}` : 'not done yet'}</small>` : 'START WORKOUT'; $('hOther').hidden = !nx;
   { const S = sess(), l = on ? S.items : nx ? nx.items : w ? w.groups.map(g => newItem(g.ex, g.sets)) : []; $('hName').textContent = on ? activeProg()?.name || 'Your workout' : nx ? nx.name : w ? 'Last workout' : 'Gym'; $('hRoute').innerHTML = l.length ? route(l, on) : ''; }
-  $('hJump').hidden = !canJump(w); paintFive(); $('hOver').innerHTML = overview(); $('hLast').innerHTML = w ? wCard(w, activeWorkout()?.id) : '';
+  $('hJump').hidden = !canJump(w); paintFive(); paintOver(); $('hLast').innerHTML = w ? wCard(w, activeWorkout()?.id) : '';
 }
 $('hLast').onclick = e => { const b = e.target.closest('[data-w]'); if (b) openWorkout(b.dataset.w); };
 $('hTrain').onclick = () => { const nx = sess() ? null : nextProg(); nx ? startProg(nx.id) : showPage('train'); }; $('hOther').onclick = () => showPage('train'); $('hJump').onclick = () => { const w = allWorkouts()[0]; if (canJump(w)) jumpBack(w); };
