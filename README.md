@@ -79,6 +79,8 @@ Every exercise also flags **half reps** (not counted) and **rushed reps**.
 - **Sets per muscle group**: 1 for a muscle the lift trains directly, ½ for one that helps ([Pelland et al.](https://sportrxiv.org/index.php/server/preprint/view/460))
 - The chart is an **equal-area radar**: its filled area always equals the average of the seven corners, whatever order they are in. By Giacomo, from [xGils](https://github.com/christiangilson/xGils) (MIT)
 - Tap a corner to see which lifts made it up
+- **Each set:** the picture with the correction drawn on, then two columns, **Good** and **Improve**. Tap a line under Improve to see it on the picture
+- **Back** is at the top of every inner screen. Swiping from the left edge does the same
 
 ### Estimated one-rep max
 
