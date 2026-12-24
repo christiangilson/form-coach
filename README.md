@@ -100,13 +100,6 @@ Every exercise also flags **half reps** (not counted) and **rushed reps**.
 - In simulation, half the readings were within 2–6 points of the truth and 9 in 10 within 10–21, so it waits for two slow reps in a row
 - Not for shrugs: the movement is too small
 
-### Deep half reps
-
-- Half reps in the stretched part of the lift are logged on their own, e.g. **10+3**, not treated as failed reps
-- Squat, push-up and chest press: coming only part-way up. Curl, pull-up and shoulder press: going only part-way from the start
-- Most reliable on squats, push-ups, bench and pull-ups. Curls and presses miss some
-- Why: they build muscle about as well as full reps ([Wolf et al., 2025](https://peerj.com/articles/18904/)). The evidence is mostly upper body
-
 ### Measure again from video (Mac only)
 
 - Open a set and press **Measure again from video**. Every frame of its video is measured again by a much larger model (RTMW3D-L)

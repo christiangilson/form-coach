@@ -1527,15 +1527,14 @@ function renderTrain() {
   $('sReps').textContent = full.filter(r => !r.pending && !repFix(r, cur.ex).length).length;
   const keys = full.map(r => sweet(r, cur.ex)).filter(v => v != null);
   $('sScore').textContent = keys.length ? Math.round(mean(keys)) + keyUnit(cur.ex) : '–'; $('sScoreL').textContent = keyLabel(cur.ex).toLowerCase();
-  { const dp = deepReps(cur), h = cur.reps.length - full.length - dp; $('sHalf').textContent = dp && h ? `${dp} + ${h}` : dp || h; $('sHalfL').textContent = dp ? h ? 'deep + other half reps' : 'deep half reps' : 'half reps'; if (mode === 'live' && dp) $('exLabel').textContent = `${plural(ex.name)} + ${dp} deep`; }
+  $('sHalf').textContent = cur.reps.filter(r => r.partial && !r.deep).length;
   paintSpeed();
   const tally = {}, scored = full.filter(r => !r.pending);
   scored.forEach(r => repFix(r, cur.ex).forEach(f => tally[f] = (tally[f] || 0) + 1));
   const top = Object.entries(tally).sort((a, b) => b[1] - a[1])[0];
   $('sTip').textContent = top ? `Improve: ${top[0].toLowerCase()} (${top[1]} of ${scored.length} reps)` : (full.length ? 'All good so far.' : 'Reps appear here. Stop for 12 seconds and the set saves itself.');
   const pct = new Map(speeds(cur).map(z => [z.r, z.pct]));
-  $('log').innerHTML = cur.reps.map((r, i) => [r, i]).reverse().map(([r, i]) => r.deep
-    ? `<li data-i="${i}" tabindex="0"><span class="n">½</span><span class="g">Deep half rep</span><span>▶</span></li>` : r.partial
+  $('log').innerHTML = cur.reps.map((r, i) => [r, i]).reverse().map(([r, i]) => r.deep ? '' : r.partial
     ? `<li class="part" data-i="${i}" tabindex="0"><span class="n">–</span><span class="g">Half rep</span><span>not counted</span><span class="t">${esc(EX[cur.ex].partialTip)}</span></li>`
     : r.pending ? `<li data-i="${i}"><span class="n">#${r.n}</span><span class="g">Checking form…</span><span></span></li>`
     : (fx => `<li class="${fx.length ? 'ok' : ''}" data-i="${i}" tabindex="0"><span class="n">#${r.n}</span><span class="g">${fx.length ? 'Improve' : '✓ Good'}</span><span>${pct.has(r) ? `${pct.get(r)}% speed ` : ''}▶</span>${fx.length ? `<span class="t">${esc(fx.join('. '))}</span>` : ''}</li>`)(repFix(r, cur.ex))).join('');
@@ -1595,8 +1594,7 @@ function repCounted(e) {
   rep.t1 = e.t; rep.extra = e.extra || 0; rep.amp = e.amp; rep.half = e.half; rep.tentative = e.tentative;
   if (e.half) {
     rep.entry = { partial: true, faults: ['partial'], t0: rep.t0, t1: e.t, dur: (e.t - rep.t0) / 1000 };
-    if (DEEP_START.has(exKey) && e.stretched) { rep.entry.deep = true; cue('Deep half rep', 'good'); say('Deep half'); }
-    else cue('Half rep – not counted. ' + ex.partialTip, 'bad'), say('Half rep. ' + ex.partialTip);
+    cue('Half rep – not counted. ' + ex.partialTip, 'bad'), say('Half rep. ' + ex.partialTip);
   } else {
     const n = cur.reps.filter(r => !r.partial).length + 1;
     rep.entry = { n, pending: true, faults: [], t0: rep.t0, t1: e.t, dur: (e.t - rep.t0) / 1000, tentative: e.tentative || undefined };
@@ -1636,17 +1634,9 @@ function scoreRep(rp) {
   else if (E.faults.length) { const out = E.faults; cue(FAULTS[out[0]].cue, 'warn'); say(FAULTS[out[0]].cue.split(' – ')[0]); }
   renderTrain();
 }
-// Half reps that stay in the stretched part of the lift are worth logging: they build muscle about as well as full reps
-// (Wolf et al. 2025; mostly upper-body studies). For these lifts the stretch is at the far end of the rep…
-const DEEP_END = new Set(['squat', 'pushup', 'bench', 'dip']);
-// …and for these it is where the rep starts
-const DEEP_START = new Set(['curl', 'pullup', 'press']);
-const deepReps = s => s.reps.filter(r => r.deep).length;
-function countDeep(e) {
-  if (!DEEP_END.has(exKey) || !rep || rep.minV > DIAL[exKey].hi || (rep.feetMoved ?? 0) > FEET_MAX) return false;
-  cur.reps.push({ partial: true, deep: true, faults: ['partial'], t0: e.t0, t1: e.t, dur: (e.t - e.t0) / 1000 });
-  cue('Deep half rep', 'good'); say('Deep half'); renderTrain(); return true;
-}
+// coming only part-way up between two reps, or bouncing the bar at the bottom, is not a rep of its own
+const PART_WAY = new Set(['squat', 'pushup', 'bench', 'dip']);
+const partWay = () => PART_WAY.has(exKey) && !!rep && rep.minV <= DIAL[exKey].hi && !((rep.feetMoved ?? 0) > FEET_MAX);
 
 /* =============== lifting speed ===============
    How fast the body (or the hands) rises in the lifting half of each rep, compared with the fastest rep of the set.
@@ -1953,7 +1943,7 @@ function drawTrace() {
   const span = Math.max(1, t1 - t0), X = t => (t - t0) / span * w;
   for (const r of S?.reps || []) {
     if (!r.t1 || r.t1 < t0) continue;
-    tctx.fillStyle = r.deep ? 'rgba(70,85,154,.28)' : r.partial ? 'rgba(27,36,64,.10)' : r.faults.length ? 'rgba(216,120,40,.24)' : 'rgba(43,127,128,.20)';
+    tctx.fillStyle = r.deep ? 'transparent' : r.partial ? 'rgba(27,36,64,.10)' : r.faults.length ? 'rgba(216,120,40,.24)' : 'rgba(43,127,128,.20)';
     tctx.fillRect(X(r.t0), 0, Math.max(2, X(r.t1) - X(r.t0)), h);
   }
   const pts = fr.filter(f => f.v != null && f.t >= t0);
@@ -2043,7 +2033,7 @@ function drawReplay() {
   if (done.length - 1 !== rLastMark) {
     rLastMark = done.length - 1;
     if (!last) cue('');
-    else if (last.deep) cue('Deep half rep', 'good');
+    else if (last.deep) cue('');
     else if (last.partial) cue('Half rep – ' + ex.partialTip, 'bad');
     else cue(last.faults.length ? `Rep ${last.n}: ${last.faults.map(id => FAULTS[id].t).join(' · ')}` : `Rep ${last.n}`, last.faults.length ? 'warn' : '');
   }
@@ -2251,7 +2241,7 @@ function miniBalance(ex, sets) {
 const miniSet = r => `<div class="minis">${mini('Seconds per rep', r.sets, z => z.dur, { band: speedAim(r.ex), f: one, u: ' s', zero: true })}${mini(keyLabel(r.ex), r.sets, z => sweet(z, r.ex), { band: [DIAL[r.ex].lo, DIAL[r.ex].hi], u: keyUnit(r.ex) })}${BALANCE[r.ex] ? miniBalance(r.ex, r.sets) : ''}</div>`;
 const picked = {}; // workout id → which stop is open
 const timeline = w => { const runs = runsOf(w), k = picked[w.id];
-  return `<div class="tl" data-tl="${esc(w.id)}">${workoutStats(w)}<div class="tlrail">${runs.map((r, i) => `<button class="stop${k === i ? ' on' : ''}" data-stop="${i}" aria-expanded="${k === i}" style="--c:${EX_COL[r.ex]}">${ART(r.ex)}<b>${esc(EX[r.ex].name)}</b><span class="blobs">${r.sets.map(s => `<i>${setReps(s)}${deepReps(s) ? `+${deepReps(s)}` : ''}${s.kg ? `×${esc(s.kg)}kg` : ''}</i>`).join('')}</span></button>${k === i ? miniSet(r) : ''}`).join('')}</div></div>`; };
+  return `<div class="tl" data-tl="${esc(w.id)}">${workoutStats(w)}<div class="tlrail">${runs.map((r, i) => `<button class="stop${k === i ? ' on' : ''}" data-stop="${i}" aria-expanded="${k === i}" style="--c:${EX_COL[r.ex]}">${ART(r.ex)}<b>${esc(EX[r.ex].name)}</b><span class="blobs">${r.sets.map(s => `<i>${setReps(s)}${s.kg ? `×${esc(s.kg)}kg` : ''}</i>`).join('')}</span></button>${k === i ? miniSet(r) : ''}`).join('')}</div></div>`; };
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-stop]'); if (!b) return; const box = b.closest('[data-tl]'), id = box.dataset.tl, i = +b.dataset.stop; if (picked[id] === i) delete picked[id]; else picked[id] = i; const w = workoutOf(id); if (w) { box.outerHTML = timeline(w); document.querySelector(`[data-tl="${CSS.escape(id)}"] [data-stop="${i}"]`)?.focus({ preventScroll: true }); } });
 const allWorkouts = () => { const by = new Map(); for (const s of saved) { const l = by.get(s.wid); if (l) l.push(s); else by.set(s.wid, [s]); } return [...by].map(([id, l]) => workoutOf(id, l)).sort((a, b) => b.start - a.start); };
 function newest(ok = () => true) { const from = new Map(); let id = null; for (const s of saved) if (!(from.get(s.wid) <= s.start)) from.set(s.wid, s.start); for (const s of saved) if (ok(s) && (id === null || from.get(s.wid) > from.get(id))) id = s.wid; return id; } // the latest workout with a set like this
@@ -3028,7 +3018,7 @@ const trackedFigures = (set, st, full) => `
       ${hangTile([set])}
       ${balTile(st, set.ex)}
     </div>
-    <div class="reps" role="group" aria-label="Reps">${set.reps.map((r, i) => `<button data-ri="${i}" aria-pressed="false" class="${r.partial ? 'half' : repFix(r, set.ex).length ? 'miss' : 'fine'}" aria-label="${r.partial ? 'Half rep' : `Rep ${r.n}, ${repFix(r, set.ex).length ? 'something to improve' : 'good'}`}">${r.partial ? '½' : r.n}</button>`).join('')}</div>
+    <div class="reps" role="group" aria-label="Reps">${set.reps.map((r, i) => r.deep ? '' : `<button data-ri="${i}" aria-pressed="false" class="${r.partial ? 'half' : repFix(r, set.ex).length ? 'miss' : 'fine'}" aria-label="${r.partial ? 'Half rep' : `Rep ${r.n}, ${repFix(r, set.ex).length ? 'something to improve' : 'good'}`}">${r.partial ? '½' : r.n}</button>`).join('')}</div>
     <p class="rkey"><span class="k1">Good rep</span><span class="k2">Something to improve</span></p>
     <div class="repd" id="repd" hidden></div>`;
 function openReport(id) {
@@ -3086,7 +3076,7 @@ function openReport(id) {
   const pct = new Map(speeds(set).map(z => [z.r, z.pct]));
   el.querySelectorAll('[data-ri]').forEach(b => b.onclick = () => {
     const on = b.getAttribute('aria-pressed') === 'true', r = set.reps[+b.dataset.ri], v = r.partial ? null : sweet(r, set.ex); el.querySelectorAll('[data-ri]').forEach(x => x.setAttribute('aria-pressed', x === b && !on)); $('repd').hidden = on; if (on) return;
-    $('repd').innerHTML = `<b>${r.deep ? 'Deep half rep' : r.partial ? 'Half rep, not counted' : 'Rep ' + r.n}</b><span>${[r.dur ? r.dur.toFixed(1) + ' s' : '', v != null ? Math.round(v) + keyUnit(set.ex) : '', pct.has(r) ? pct.get(r) + '% speed' : ''].filter(Boolean).join(' · ')}</span>${r.partial ? '' : `<b class="${repFix(r, set.ex).length ? 'rfix' : 'rgood'}">${esc(repFix(r, set.ex).join('. ') || 'Good rep')}</b>`}<button data-a="w">Watch</button><button data-a="d" class="del">Delete rep</button>`;
+    $('repd').innerHTML = `<b>${r.partial ? 'Half rep, not counted' : 'Rep ' + r.n}</b><span>${[r.dur ? r.dur.toFixed(1) + ' s' : '', v != null ? Math.round(v) + keyUnit(set.ex) : '', pct.has(r) ? pct.get(r) + '% speed' : ''].filter(Boolean).join(' · ')}</span>${r.partial ? '' : `<b class="${repFix(r, set.ex).length ? 'rfix' : 'rgood'}">${esc(repFix(r, set.ex).join('. ') || 'Good rep')}</b>`}<button data-a="w">Watch</button><button data-a="d" class="del">Delete rep</button>`;
     $('repd').onclick = e => { const a = e.target.dataset?.a; if (a === 'w') enterReplay(set, r.t0 - 400); if (a === 'd') removeRep(set, r); };
   });
   $('rpNote').onchange = async e => { set.note = e.target.value.slice(0, 200); await DB.put(set); };
@@ -3752,8 +3742,7 @@ function processFrame(lm, wl, now) {
   if (ev.rep && ex.count.kneeLimit && rep?.legMin < ex.count.kneeLimit) { rep = null; ev.rep = null; }
   // shallower than usual AND short of the lift's standard (lockout, chin over bar, depth) with the camera where it needs to be → half rep
   if (ev.rep && !ev.rep.half && rep && ex.count.std && ex.away && rep.frames && rep.viewOk / rep.frames > .6 && !rep.reached && ev.rep.amp < .8 * counter.state.typ) ev.rep.half = true;
-  if (ev.pulse) countDeep(ev.pulse);
-  if (ev.rep?.shortStart && countDeep({ t0: ev.rep.t0, t: ev.rep.t })) { rep = null; ev.rep = null; }
+  if (ev.rep?.shortStart && partWay()) { rep = null; ev.rep = null; }
   if (ev.rep) repCounted(ev.rep);
   if (ev.disarmed) { settlePending(); dropTentative(); }
   if (A.ok && C && raw != null) {
@@ -3787,7 +3776,7 @@ navigator.storage?.persist?.().catch(() => {});
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) $('loadMsg').textContent = 'Camera is not available here. Open the app from its https:// link in Safari or Chrome, or from the Home Screen icon.';
 SYNC.paint();
-window.__fc = { formRead, trimEnds, missing, SYNC, progs, activeProg, startProg, sess, saveSess, editItem, deleteSets, GROUPS, goalOf, restOf, aimReps, nextExercise, get mode() { return mode; }, get rest() { return resting; }, skipGate: () => { gate = null; goAt = performance.now(); resetCounter(); }, removeRep, strength, FIVE, weekSets, oneMax, maxes, lastKg, radarCurve, speedOf, speeds, lostSpeed, reread, labCheck, labLoad, labFrame, labUndo, keepPicture, widgetText, workoutOf, deepReps, sampleAt, get clip() { return clip; }, clipVid, enterReplay, fakeRun: v => { running = v; $('startBox').hidden = v; $('countBox').hidden = !v; }, get resting() { return resting; }, paintRest, store, dial: () => dialV, drawNow: (f, A) => { drawFrame({ lm: f.lm, mir: false, lr: lrShow }, A, true, exKey, null); drawDial(dialV, dialLast, exKey); }, bothSidesAngles, startTape, get tape() { return tape; }, clipReady, get replayT() { return rT; }, openGate, get gated() { return !!gate; }, get viewState() { return { frontOn, viewScore }; }, stats, setEx: k => { exKey = k; }, smoothLive, openWorkout, wMeta, allWorkouts, get tier() { return { tier, busy: tierBusy, ms: [...tierMs] }; }, processFrame, EX, FAULTS, analyse, joints, makeCounter, get cur() { return cur; }, endSet, openReport, showPage, get saved() { return saved; }, DB,
+window.__fc = { formRead, trimEnds, missing, SYNC, progs, activeProg, startProg, sess, saveSess, editItem, deleteSets, GROUPS, goalOf, restOf, aimReps, nextExercise, get mode() { return mode; }, get rest() { return resting; }, skipGate: () => { gate = null; goAt = performance.now(); resetCounter(); }, removeRep, strength, FIVE, weekSets, oneMax, maxes, lastKg, radarCurve, speedOf, speeds, lostSpeed, reread, labCheck, labLoad, labFrame, labUndo, keepPicture, widgetText, workoutOf, sampleAt, get clip() { return clip; }, clipVid, enterReplay, fakeRun: v => { running = v; $('startBox').hidden = v; $('countBox').hidden = !v; }, get resting() { return resting; }, paintRest, store, dial: () => dialV, drawNow: (f, A) => { drawFrame({ lm: f.lm, mir: false, lr: lrShow }, A, true, exKey, null); drawDial(dialV, dialLast, exKey); }, bothSidesAngles, startTape, get tape() { return tape; }, clipReady, get replayT() { return rT; }, openGate, get gated() { return !!gate; }, get viewState() { return { frontOn, viewScore }; }, stats, setEx: k => { exKey = k; }, smoothLive, openWorkout, wMeta, allWorkouts, get tier() { return { tier, busy: tierBusy, ms: [...tierMs] }; }, processFrame, EX, FAULTS, analyse, joints, makeCounter, get cur() { return cur; }, endSet, openReport, showPage, get saved() { return saved; }, DB,
   setWH: (w, h) => { W = w; H = h; cv.width = w; cv.height = h; cur.rec.W = w; cur.rec.H = h; },
   flush: () => flushReps(),
   selectExercise: async k => { if (k === exKey) { editItem(k); resetCounter(); renderTrain(); return; } await endSet(false); exKey = k; editItem(k); store.set('ex', k); for (const c of chips.children) c.setAttribute('aria-pressed', c.dataset.k === k); cur.ex = k; resetCounter(); renderTrain(); } };
