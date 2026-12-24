@@ -341,7 +341,7 @@ ol.log .g{font-weight:600}
 .check{position:absolute;right:12px;top:78px;z-index:2;display:flex;align-items:center;gap:14px;background:#000a;border-radius:16px;padding:12px 16px;color:#fff}.check[hidden]{display:none}.check ul{list-style:none;margin:0;padding:0;display:grid;gap:6px;font:700 26px/1.1 "Barlow Condensed","Arial Narrow",system-ui,sans-serif}.check li{color:var(--warn)}.check li.ok{color:var(--go)}@media(min-width:900px){.check ul{font-size:44px}.check svg{width:120px;height:200px}}@media(max-height:480px){.check{top:8px}.check svg{height:80px;width:48px}}.gated .count,.gated #dial{visibility:hidden}
 .spot{display:flex;align-items:center;gap:14px;text-align:left;font-size:16px;color:var(--mute);line-height:1.4;max-width:420px}.spot b{color:var(--ink)}
 .sport.gym #hTrain{line-height:1.05;padding:8px 14px!important;max-width:60vw;white-space:normal;flex:none}.restp .did span{white-space:nowrap}.rhead>.outline{flex:none}.rhead>div{min-width:0}#hTrain small{display:block;font:500 13px/1.3 Barlow,system-ui,sans-serif;letter-spacing:0;opacity:.75}#hOther{margin-top:12px;margin-right:8px;padding:0 16px;border:1px solid var(--line);font-weight:600}
-.recent{display:flex;gap:8px;overflow-x:auto;align-items:stretch;scrollbar-width:none}.recent h3{font-size:15px;color:var(--mute);font-weight:600;align-self:center;margin:0 4px 0 0;font-family:inherit}.recent button{flex:none;text-align:left;border:1px solid var(--line);background:none;padding:6px 12px;height:auto;min-height:48px;max-width:190px}.recent b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.recent small{color:var(--mute);font-size:13px;font-weight:400}
+.recent{display:flex;gap:8px;overflow-x:auto;align-items:stretch;scrollbar-width:none}.recent h3{flex:none;font-size:15px;color:var(--mute);font-weight:600;align-self:center;margin:0 4px 0 0;font-family:inherit}.recent button{flex:none;text-align:left;border:1px solid var(--line);background:none;padding:6px 12px;height:auto;min-height:48px;max-width:190px}.recent b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.recent small{color:var(--mute);font-size:13px;font-weight:400}
 .wc.due{border-color:var(--go)}.wc em{font-style:normal;color:var(--go);font-size:13px;font-weight:600;display:block}
 #restBar{display:flex;align-items:center;gap:12px;font-size:17px}#restBar[hidden]{display:none}#restBar b{font:800 30px/1 "Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--go);margin-left:4px}#restBar i{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}#restBar u{display:block;height:100%;background:var(--go)}
 .restp .did b{font-size:54px!important}.restp .did button{min-width:64px!important;min-height:56px!important;font-size:28px!important;border-color:#cfd8d2!important}
@@ -369,6 +369,8 @@ body:not(.rec) .chips,body:not(.idle) #start,body:not(.idle) #wo,.idle #today{di
 .prow{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);margin-top:10px;padding-top:10px}.pinfo{flex:1;min-width:0;text-align:left;background:none;padding:0;height:auto}.pinfo b{display:block;font-size:17px}.pinfo small{color:var(--mute);font-size:14px;line-height:1.4;font-weight:400}.pgo{background:var(--go);color:#10140f;font-weight:700;padding:0 18px;min-height:48px}
 .progline{display:flex;align-items:center;gap:10px;margin:0 16px 8px;color:var(--mute);font-size:15px}.progline[hidden]{display:none}.progline span{flex:1}.progline b{color:var(--ink)}.progline button{padding:0 12px;min-height:40px;border:1px solid var(--line);font-size:14px}.rec .progline{display:none}
 .pitem{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:10px}.ptop{display:flex;align-items:center;gap:6px}.ptop b{flex:1}.ptop button{min-width:44px;min-height:40px;border:1px solid var(--line)}.ptop button:disabled{opacity:.35}
+#progD .row{position:sticky;bottom:-20px;z-index:1;margin:16px -20px -20px;padding:12px 20px 14px;background:var(--panel);border-top:1px solid var(--line)}#progD .row .go{flex:1;min-height:50px}#progD .row .both{flex:1 0 100%;order:-1;min-height:46px}
+.addx summary{display:flex;align-items:center;min-height:50px;margin-top:14px;padding:0 16px;border:1px dashed var(--line);border-radius:12px;font-weight:600;cursor:pointer;list-style:none}.addx summary::-webkit-details-marker{display:none}
 .pnum{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-top:6px}.pnum label{font-size:13px;color:var(--mute)}#progD .pnum input{padding:0 8px;min-height:44px;margin-top:2px;font-weight:600;text-align:center}
 .pgrid{display:grid;grid-template-columns:2.6em repeat(var(--n),minmax(54px,1fr));gap:6px;align-items:center;margin-top:8px;overflow-x:auto;padding-bottom:2px}.pgrid b,.pgrid span{font-size:13px;color:var(--mute);font-weight:600}.pgrid b{text-align:center}#progD .pgrid input{padding:0 2px;min-height:46px;margin:0;font-weight:700;font-size:17px;text-align:center;-moz-appearance:textfield}.pgrid input::-webkit-inner-spin-button{display:none}.pset{display:flex;gap:8px;align-items:center;margin-top:8px}.pset button{padding:0 12px;min-height:40px;border:1px solid var(--line);font-size:14px}.pset button:disabled{opacity:.35}.pset label{margin-left:auto;font-size:14px;color:var(--mute)}#progD .pset input{width:62px;min-height:40px;margin:0 2px;padding:0 6px;text-align:center}
 #progD #progBody>p{margin-top:14px}.padd{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.padd button{padding:0 12px;min-height:42px;border:1px solid var(--line);font-size:15px}
@@ -2298,37 +2300,39 @@ function progFrom(w) {
   if (old) return { ...old, items: [...old.items.map(q => items.find(i => i.ex === q.ex) || q), ...items.filter(i => !old.items.some(q => q.ex === i.ex))] };
   return { id: newProgId(), name: wMeta.get(w.id)?.name || '', items };
 }
-let draft = null;
+let draft = null, draftWas = '', addOpen = false; // the exercise list stays open while you add several
+const dropDraft = () => { const d = draft; if (d && JSON.stringify(d) !== draftWas) toast('Changes not saved', 'Undo', () => { const was = draftWas; editProg(d); draftWas = was; }); };
 /* One tap fills every set from the first: heavier sets get fewer reps. */
 const SHAPES = [['same', 'Same', [9, 9, 9, 9]], ['up', 'Build up', [4, 7, 10, 13]], ['pyr', 'Pyramid', [4, 8, 13, 8, 4]], ['down', 'Drop', [13, 10, 7, 4]]];
 function shape(q, k) { const a = q.plan[0], step = ['squat', 'trapdl', 'rdl', 'bench', 'row'].includes(q.ex) ? 5 : 2.5, n = k === 'pyr' ? 5 : Math.max(3, q.plan.length), at = i => k === 'same' ? 0 : k === 'up' ? i : k === 'down' ? -i : Math.min(i, n - 1 - i);
   q.plan = Array.from({ length: n }, (_, i) => ({ reps: Math.max(1, a.reps - 2 * at(i)), kg: a.kg == null ? null : Math.max(0, a.kg + step * at(i)) })); }
-function editProg(q) { draft = JSON.parse(JSON.stringify(q)); paintDraft(); if (!$('progD').open) $('progD').showModal(); }
+function editProg(q) { draft = JSON.parse(JSON.stringify(q)); draftWas = JSON.stringify(draft); addOpen = !draft.items.length; paintDraft(); if (!$('progD').open) $('progD').showModal(); }
 function paintDraft() {
   const left = Object.keys(EX).filter(k => !draft.items.some(q => q.ex === k)), cell = (i, k, f, v, l) => `<input type="number" inputmode="${f === 'kg' ? 'decimal' : 'numeric'}" step="${f === 'kg' ? .5 : 1}" min="0" data-i="${i}" data-k="${k}" data-f="${f}" value="${v ?? ''}" aria-label="${l}">`;
   const S = draft.id === 'sess'; $('progH').textContent = S ? "Today's workout" : 'Program';
-  $('progBody').innerHTML = `${S ? (draft.from ? `<p>Only changes today. ${esc(draft.from)} stays as it is.</p>` : '') : ''}<input ${S ? 'hidden' : ''} id="pgName" value="${esc(draft.name)}" maxlength="40" placeholder="Name, such as Full body" aria-label="Program name">
+  $('progBody').innerHTML = `<input ${S ? 'hidden' : ''} id="pgName" value="${esc(draft.name)}" maxlength="40" placeholder="Name, such as Full body" aria-label="Program name">
     ${draft.items.map((q, i) => `<div class="pitem"><div class="ptop">${bodyIcon(q.ex)}<b>${esc(EX[q.ex].name)}</b><button data-mv="-1" data-i="${i}" aria-label="Move up" ${i ? '' : 'disabled'}>↑</button><button data-mv="1" data-i="${i}" aria-label="Move down" ${i < draft.items.length - 1 ? '' : 'disabled'}>↓</button><button data-rmx="${i}" aria-label="Remove ${esc(EX[q.ex].name)}">✕</button></div>
       <div class="pgrid" style="--n:${q.plan.length}"><i></i>${q.plan.map((x, k) => `<b>Set ${k + 1}</b>`).join('')}
         <span>Reps</span>${q.plan.map((x, k) => cell(i, k, 'reps', x.reps, `Set ${k + 1} reps`)).join('')}${NO_KG.has(q.ex) ? '' : `<span>kg</span>${q.plan.map((x, k) => cell(i, k, 'kg', x.kg, `Set ${k + 1} weight, kg`)).join('')}`}</div>
       <div class="shape" role="group" aria-label="Fill in the sets">${SHAPES.map(([k, n, h]) => `<button data-shape="${k}" data-i="${i}"><svg width="22" height="14" viewBox="0 0 22 14" fill="currentColor" aria-hidden="true">${h.map((v, x) => `<rect x="${x * 4.6}" y="${14 - v}" width="3.4" height="${v}" rx="1"/>`).join('')}</svg>${n}</button>`).join('')}</div>
       <div class="pset"><button data-sets="-1" data-i="${i}" ${q.plan.length > 1 ? '' : 'disabled'}>− Set</button><button data-sets="1" data-i="${i}" ${q.plan.length < 10 ? '' : 'disabled'}>+ Set</button><label>Rest <input type="number" inputmode="numeric" data-i="${i}" data-f="rest" value="${q.rest}" min="15" max="600" step="15"> s</label></div></div>`).join('')}
-    <p>${draft.items.length ? 'Add another' : 'Add exercises in the order you do them'}</p>${groupsHTML('data-add', new Set(), new Set(draft.items.map(q => q.ex)))}
-    <div class="row"><button class="go" data-p="save" ${draft.items.length ? '' : 'disabled'}>Save</button><button data-p="x">Cancel</button>${progs.has(draft.id) ? '<button data-p="del">Delete</button>' : ''}</div>`;
+    <details class="addx" ${addOpen ? 'open' : ''}><summary>+ Add exercise</summary>${groupsHTML('data-add', new Set(), new Set(draft.items.map(q => q.ex)))}</details>
+    <div class="row">${S && draft.from && progs.has(sess()?.id) ? `<button class="both" data-p="both" ${draft.items.length ? '' : 'disabled'}>Save for today and in ${esc(draft.from)}</button>` : ''}<button class="go" data-p="save" ${draft.items.length ? '' : 'disabled'}>${S && draft.from ? 'Save for today' : 'Save'}</button><button data-p="x">Cancel</button>${progs.has(draft.id) ? '<button data-p="del">Delete</button>' : ''}</div>`;
 }
 $('progD').addEventListener('input', e => { const d = e.target.dataset; if (e.target.id === 'pgName') draft.name = e.target.value; else if (d.f) { const q = draft.items[+d.i], v = e.target.value === '' ? null : +e.target.value; if (d.k == null) { q[d.f] = v; return; }
   // later sets that still match follow along, so one number fills the row
   const was = q.plan[+d.k][d.f]; for (let k = +d.k; k < q.plan.length && (k === +d.k || q.plan[k][d.f] === was); k++) { q.plan[k][d.f] = v; if (k > +d.k) $('progBody').querySelector(`[data-i="${d.i}"][data-k="${k}"][data-f="${d.f}"]`).value = v ?? ''; } } });
+$('progD').addEventListener('cancel', dropDraft); $('progD').addEventListener('toggle', e => { if (e.target.matches('.addx') && e.target.isConnected) addOpen = e.target.open; }, true);
 $('progD').addEventListener('focusin', e => { if (e.target.dataset?.k != null) e.target.select(); });
 $('progD').addEventListener('click', async e => {
   if (e.target === $('progD')) return; const b = e.target.closest('button'), d = b?.dataset; if (!d) return;
-  if (d.add) { draft.items.push(newItem(d.add, allWorkouts().map(w => w.groups.find(g => g.ex === d.add)).find(Boolean)?.sets || [])); paintDraft(); }
+  if (d.add) { draft.items.push(newItem(d.add, allWorkouts().map(w => w.groups.find(g => g.ex === d.add)).find(Boolean)?.sets || [])); paintDraft(); $('progBody').querySelectorAll('.pitem')[draft.items.length - 1].scrollIntoView({ block: 'center' }); }
   else if (d.sets) { const q = draft.items[+d.i]; if (+d.sets > 0) q.plan.push({ ...q.plan[q.plan.length - 1] }); else q.plan.pop(); paintDraft(); }
   else if (d.shape) { shape(draft.items[+d.i], d.shape); paintDraft(); }
   else if (d.rmx) { draft.items.splice(+d.rmx, 1); paintDraft(); }
   else if (d.mv) { const i = +d.i, [q] = draft.items.splice(i, 1); draft.items.splice(i + +d.mv, 0, q); paintDraft(); }
-  else if (d.p === 'x') $('progD').close();
-  else if (d.p === 'save') { const q = cleanProg(draft); if (!q) return; if (draft.id === 'sess') { saveSess({ ...sess(), items: q.items }); cur.kg = undefined; $('progD').close(); fixEx(); renderTrain(); if (resting) paintRest(true); return; } await saveProg(q); $('progD').close(); toast(`${q.name} saved`); after(); }
+  else if (d.p === 'x') { $('progD').close(); dropDraft(); }
+  else if (d.p === 'save' || d.p === 'both') { const q = cleanProg(draft); if (!q) return; if (draft.id === 'sess') { const o = d.p === 'both' && progs.get(sess()?.id); if (o) { await saveProg(cleanProg({ ...o, items: q.items })); toast(`${o.name} saved`); } saveSess({ ...sess(), items: q.items }); cur.kg = undefined; $('progD').close(); fixEx(); renderTrain(); if (resting) paintRest(true); return; } await saveProg(q); $('progD').close(); toast(`${q.name} saved`); after(); }
   else if (d.p === 'del') { const q = progs.get(draft.id); progs.delete(q.id); await DB.del(q.id); $('progD').close(); after(); toast('Program deleted', 'Undo', async () => { await saveProg(q); after(); }); }
 });
 const after = () => { renderTrain(); if (page === 'home') renderHome(); else if (page === 'workout') renderWorkout(); };
@@ -2943,12 +2947,12 @@ $('importFile').onchange = async e => {
   try {
     const data = JSON.parse(await file.text(), (k, v) => v && typeof v === 'object' && Array.isArray(v.f32) ? new Float32Array(v.f32) : v);
     if (data.app !== 'form-coach' || !Array.isArray(data.sets)) throw 0;
-    let n = 0;
+    let n = 0, np = 0;
     for (const s of data.sets) if (s?.id && EX[s.ex] && Array.isArray(s.reps) && !byId(s.id)) { rateSet(s); await DB.put(s); saved.push(s); n++; } // sets already here are left alone
     for (const m of data.workouts || []) if (m?.id && m.kind === 'workout' && !wMeta.has(m.id)) await setMeta(m.id, { name: String(m.name || '').slice(0, 60), done: !!m.done, ...(m.prog ? { prog: String(m.prog) } : {}) });
-    for (const m of data.programs || []) { const q = m?.id && !progs.has(m.id) && cleanProg(m); if (q) await saveProg(q); }
+    for (const m of data.programs || []) { const q = m?.id && !progs.has(m.id) && cleanProg(m); if (q) { await saveProg(q); np++; } }
     await linkSets();
-    toast(`Imported ${n} new set${n === 1 ? '' : 's'}`); renderHistory();
+    toast(`Imported ${[n || !np ? many(n, 'new set') : '', np ? many(np, 'program') : ''].filter(Boolean).join(' and ')}`); renderHistory();
   } catch { toast('That file is not a Form Coach backup'); }
 };
 

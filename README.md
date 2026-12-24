@@ -189,6 +189,8 @@ Every exercise also flags **half reps** (not counted) and **rushed reps**.
 - **Start** makes a copy for today. Change anything: weights, reps, sets, order, exercises. The program stays as it was
 - Start heavier or lighter than planned and the later sets move by the same amount
 - After a workout, **Update** puts today's numbers into the program
+- Changed the plan during a workout? **Save for today**, or **Save for today and in** the program
+- Pressed Cancel by mistake? **Undo** brings your changes back
 - No program? **Start without a program**, or **Repeat** your last workout
 
 ---
