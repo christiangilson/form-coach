@@ -113,8 +113,8 @@ html .stop .art{width:52px;height:42px}html .restp .pick{grid-template-columns:r
 html .wex header{justify-content:flex-start;align-items:center;gap:14px}html .wex header .art{width:84px;height:68px}
 html .xg>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}html .xg button{flex-direction:column;justify-content:flex-end;gap:6px;padding:10px 6px;background:var(--bg);text-align:center;line-height:1.15;font-size:14px}html .xg .art{width:100%;height:64px}
 html .slot.done{background:#2b7f801a;border-color:var(--go)}
-html :is(#syncD,#progD,#logD,#pickD)::backdrop{background:#1b244099}
-html .syncb[data-state=bad]{color:var(--ink)}html .repd .del{color:var(--bad);border-color:#b8372a66}
+html :is(#syncD,#liveD,#progD,#logD,#pickD)::backdrop{background:#1b244099}
+#liveD ol{margin-top:16px}html #liveD .row .go{background:var(--navy);color:var(--onnavy);border-color:var(--navy)}html .syncb[data-state=bad]{color:var(--ink)}html .repd .del{color:var(--bad);border-color:#b8372a66}
 /* camera: dark, so the picture leads. Same names, brighter values */
 html .stage{background:#1b2440;border-radius:12px;color:#fbf5e9;--ink:#fbf5e9;--mute:#c9c5bd;--go:#63dccd;--warn:#ffbd66;--bad:#ff7361;--panel:#26315a;--line:#4d5a80;--deep:#141a2b;--navy:#63dccd;--onnavy:#141a2b}
 html .start{background:#1b2440}html .rtag,html .clocks .on{background:#63dccd;color:#141a2b}
@@ -180,6 +180,7 @@ nav button[aria-current=page]{background:var(--go);color:#0f1412}
   <div class="sport gym"><header><div><h2 id="hName">Gym</h2><p id="gymStat"></p></div><button class="big" id="hTrain">START WORKOUT</button></header><div id="hRoute"></div><button id="hOther" hidden>Choose another workout</button><button id="hJump" hidden>Jump back into last workout</button></div>
   <div id="hLast"></div>
   <button class="syncb" data-sync></button>
+  <button class="syncb" data-live></button>
   <div class="sport golf"><h2>Golf</h2><p>Coming later</p></div>
 </section>
 
@@ -528,16 +529,17 @@ body:not(.rec) .chips,body:not(.idle) #start,body:not(.idle) #wo,.idle #today{di
 .syncb::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;border:2px solid var(--mute)}
 .syncb[data-state=ok]::before,.syncb[data-state=busy]::before{background:var(--go);border-color:var(--go)}.syncb[data-state=busy]::before{opacity:.45}
 .syncb[data-state=bad]::before{background:var(--bad);border-color:var(--bad)}.syncb[data-state=bad]{color:#eef3ef}
-:is(#syncD,#progD,#logD,#pickD){width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:1px solid var(--line);border-radius:20px;background:var(--panel);color:inherit;padding:20px}
-:is(#syncD,#progD,#logD,#pickD)::backdrop{background:#000a}:is(#syncD,#progD,#logD,#pickD) h2{margin:0 0 12px}:is(#syncD,#progD,#logD,#pickD) ol{margin:0;padding:0;list-style:none;display:grid;gap:14px}:is(#syncD,#progD,#logD,#pickD) li>b{display:block;margin-bottom:4px}
-:is(#syncD,#progD,#logD,#pickD) p,:is(#syncD,#progD,#logD,#pickD) li ul{margin:4px 0 0;color:var(--mute);font-size:15px;line-height:1.45}:is(#syncD,#progD,#logD,#pickD) li ul{padding-left:18px}:is(#syncD,#progD,#logD,#pickD) a{color:var(--go);font-weight:600}
-:is(#syncD,#progD,#logD,#pickD) input{width:100%;box-sizing:border-box;min-height:48px;font-size:16px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--deep);color:inherit;margin-top:6px}
-:is(#syncD,#progD,#logD,#pickD) .row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}:is(#syncD,#progD,#logD,#pickD) .row button{padding:0 18px;border:1px solid var(--line)}:is(#syncD,#progD,#logD,#pickD) .row .go{background:var(--go);color:#10140f;border-color:var(--go);font-weight:700}
+:is(#syncD,#liveD,#progD,#logD,#pickD){width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:1px solid var(--line);border-radius:20px;background:var(--panel);color:inherit;padding:20px}
+:is(#syncD,#liveD,#progD,#logD,#pickD)::backdrop{background:#000a}:is(#syncD,#liveD,#progD,#logD,#pickD) h2{margin:0 0 12px}:is(#syncD,#liveD,#progD,#logD,#pickD) ol{margin:0;padding:0;list-style:none;display:grid;gap:14px}:is(#syncD,#liveD,#progD,#logD,#pickD) li>b{display:block;margin-bottom:4px}
+:is(#syncD,#liveD,#progD,#logD,#pickD) p,:is(#syncD,#liveD,#progD,#logD,#pickD) li ul{margin:4px 0 0;color:var(--mute);font-size:15px;line-height:1.45}:is(#syncD,#liveD,#progD,#logD,#pickD) li ul{padding-left:18px}:is(#syncD,#liveD,#progD,#logD,#pickD) a{color:var(--go);font-weight:600}
+:is(#syncD,#liveD,#progD,#logD,#pickD) input{width:100%;box-sizing:border-box;min-height:48px;font-size:16px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--deep);color:inherit;margin-top:6px}
+:is(#syncD,#liveD,#progD,#logD,#pickD) .row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}:is(#syncD,#liveD,#progD,#logD,#pickD) .row button{padding:0 18px;border:1px solid var(--line)}:is(#syncD,#liveD,#progD,#logD,#pickD) .row .go{background:var(--go);color:#10140f;border-color:var(--go);font-weight:700}
 #syncErr{color:var(--bad)!important;min-height:1.4em}
 </style>
 <dialog id="progD" aria-labelledby="progH"><h2 id="progH">Program</h2><div id="progBody"></div></dialog>
 <dialog id="pickD" aria-labelledby="pickH"><h2 id="pickH">Add exercise</h2><div id="pickBody"></div></dialog>
 <dialog id="logD" aria-labelledby="logH"><h2 id="logH"></h2><div id="logBody"></div></dialog>
+<dialog id="liveD" aria-labelledby="liveH"><h2 id="liveH">Live widget</h2><div id="liveBody"></div></dialog>
 <dialog id="syncD" aria-labelledby="syncH"><h2 id="syncH">Sync</h2><div id="syncBody"></div></dialog>
 
 <!-- ================= WORKOUT ================= -->
@@ -2129,7 +2131,7 @@ const SYNC = (() => {
     try {
       const go = () => pass(), news = navigator.locks ? await navigator.locks.request('fc-sync', go) : await go();
       if (conf()) store.set('sync', { ...conf(), at: Date.now() }); set('ok');
-      if (news) repaint();
+      if (news) { repaint(); LIVE.later(); }
     } catch (e) { if (e.message === 'offline') set('wait'); else { console.warn('sync', e); set('bad', e instanceof Stop ? e.message : 'Sync stopped. Will try again'); } later(60000); }
     busy = false; if (again) later(2000);
   }
@@ -2143,7 +2145,7 @@ const SYNC = (() => {
   }
   addEventListener('online', () => later(500)); document.addEventListener('visibilitychange', () => { if (!document.hidden) later(300); }); setInterval(() => { if (!document.hidden && !busy) run(); }, 60000);
   return { run, connect, paint, conf, start() { ready = true; run(); }, off() { store.set('sync', null); store.set('syncBase', {}); set('idle'); },
-    changed(id) { const g = gone(); if (g[id]) { delete g[id]; store.set('syncGone', g); } later(3000); }, removed(id) { store.set('syncGone', { ...gone(), [id]: Date.now() }); later(6000); }, get state() { return [state, note]; }, pack, unzip };
+    changed(id) { LIVE.later(); const g = gone(); if (g[id]) { delete g[id]; store.set('syncGone', g); } later(3000); }, removed(id) { LIVE.later(); store.set('syncGone', { ...gone(), [id]: Date.now() }); later(6000); }, get state() { return [state, note]; }, pack, unzip };
 })();
 /* =============== storage (on this device) =============== */
 const TABS = 'BroadcastChannel' in window ? new BroadcastChannel('form-coach') : null;
@@ -2420,9 +2422,10 @@ const setRow = (s, i) => { const q = stats([s]), u = EX[s.ex].unit || '°', cell
 let wkId = null, wkEdit = false;
 function openWorkout(id) { wkId = id; wkEdit = false; showPage('workout'); scrollTo({ top: 0 }); }
 // The Home Screen widget can't see this app's data. This hands Claude the numbers (no video, no pictures) to put on it.
-const widgetText = w => 'Update my "Latest workout" widget. Replace its data.json with this:\n' + JSON.stringify({ at: new Date().toISOString(), five: FIVE.map(f => { const z = strength(f), v = z.v ?? z.old?.v; return { k: f[0], v: v == null ? null : Math.round(v) }; }), recent: FIVE.find(f => w.sets.some(x => x.ex === f[0]))?.[0] ?? null,
-  start: new Date(w.start).toISOString(), end: new Date(w.end).toISOString(),
-  sets: w.sets.map(s => { const st = stats([s]), n = (v, d) => v == null || isNaN(v) ? null : +v.toFixed(d); return { name: EX[s.ex].name, reps: setReps(s), kg: s.kg || 0, secs: n(st.dur, 1), angle: keyUnit(s.ex) === '°' ? n(st.key, 0) : null, balance: st.balN ? n(st.bal, 1) : null }; }) });
+const widgetData = w => ({ at: new Date().toISOString(), five: FIVE.map(f => { const z = strength(f), v = z.v ?? z.old?.v; return { k: f[0], v: v == null ? null : Math.round(v) }; }), recent: w ? FIVE.find(f => w.sets.some(x => x.ex === f[0]))?.[0] ?? null : null,
+  ...(w ? { start: new Date(w.start).toISOString(), end: new Date(w.end).toISOString() } : {}),
+  sets: (w?.sets || []).map(s => { const st = stats([s]), n = (v, d) => v == null || isNaN(v) ? null : +v.toFixed(d); return { name: EX[s.ex].name, reps: setReps(s), kg: s.kg || 0, secs: n(st.dur, 1), angle: keyUnit(s.ex) === '°' ? n(st.key, 0) : null, balance: st.balN ? n(st.bal, 1) : null }; }) });
+const widgetText = w => 'Update my "Latest workout" widget. Replace its data.json with this:\n' + JSON.stringify(widgetData(w));
 async function sendToWidget(w) { const text = widgetText(w);
   try { if (PHONE && navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast('Copied. Paste it into Claude'); } } catch (e) { if (e.name !== 'AbortError') toast('Could not share that'); } }
 function renderWorkout() {
@@ -2455,7 +2458,7 @@ function renderWorkout() {
     <div class="ractions">
       ${live ? '<button class="big" id="wkGo" style="min-height:48px">NEXT SET</button><button id="wkDone">Finish workout</button>' : ''}
       <button id="wkProg">${w.prog && progs.has(w.prog) ? `Update ${esc(progs.get(w.prog).name)}` : 'Save as program'}</button>
-      <button id="wkSend">Send to widget</button>
+      <button id="wkSend" ${LIVE.conf() ? 'hidden' : ''}>Send to widget</button>
       <button id="wkEdit" aria-pressed="${wkEdit}">${wkEdit ? 'Done editing' : 'Edit'}</button>
       ${wkEdit && before ? `<button id="wkJoin">Join with ${esc(fmtDate(before.start))}, ${esc(fmtTime(before.start))}</button>` : ''}
       ${wkEdit ? '<button id="wkDel">Delete workout</button>' : ''}
@@ -2999,6 +3002,58 @@ async function paintLab(set) {
   b.hidden = false; b.textContent = labBusy ? 'Measuring' : 'Measure again from video'; b.disabled = !!labBusy;
   b.onclick = async () => { if (labBusy) return; labBusy = set.id; b.disabled = true; try { await labCheck(set, t => { const q = $('rpLab'); if (q && q.dataset.for === set.id) q.textContent = t; }); labBusy = null; if (page === 'report' && $('rpLab')?.dataset.for === set.id) openReport(set.id); else toast('Measured again from the video'); } catch (e) { labBusy = null; toast(e.message || 'Could not measure from the video on this device'); paintLab(set); } };
 }
+
+/* =============== live widget ===============
+   Optional. After every change the latest workout and the five numbers go to one small unlisted page on your GitHub (a secret gist),
+   where the Home Screen widget reads them. Anyone who has its address can read it, so nothing else is ever sent: no video, tracking or notes. */
+const LIVE = (() => {
+  const FILE = 'form-coach.json', ABOUT = 'Form Coach live widget', API = 'https://api.github.com/gists'; let timer = 0, busy = false, again = false, note = '', loaded = false;
+  const conf = () => store.get('live', null), body = () => { const { at, ...d } = widgetData(allWorkouts()[0]); return [JSON.stringify({ at, ...d }), JSON.stringify(d)]; };
+  const paint = () => { const c = conf(); for (const el of document.querySelectorAll('[data-live]')) { el.dataset.state = !c ? 'off' : note ? 'bad' : busy ? 'busy' : 'ok'; el.textContent = !c ? 'Make the widget live' : note || (busy ? 'Updating the widget' : c.at ? `Widget updated ${fmtTime(c.at)}` : 'Live widget on'); } if ($('wkSend')) $('wkSend').hidden = !!c; };
+  async function call(path, key, opt = {}) {
+    let q; try { q = await fetch(API + path, { cache: 'no-store', ...opt, headers: { Authorization: 'Bearer ' + key, Accept: 'application/vnd.github+json' } }); } catch { throw Error('offline'); }
+    if (q.status === 401) throw Error('Widget key expired or wrong'); if (q.status === 403 && !/rate limit/i.test(await q.clone().text())) throw Error('Key cannot save. It needs Gists: write');
+    if (!q.ok) throw Object.assign(Error('GitHub did not answer. Will try again'), { status: q.status }); return q.json();
+  }
+  const files = text => JSON.stringify({ description: ABOUT, public: false, files: { [FILE]: { content: text } } });
+  const link = g => `https://gist.githubusercontent.com/${g.owner.login}/${g.id}/raw/${FILE}`;
+  async function turnOn(key) { // the same page is used again with a new key or on another device, so the widget keeps working
+    const old = (await call('?per_page=100', key)).find(g => g.description === ABOUT && g.files?.[FILE] && !g.public), [text, sig] = body(), g = old ? await call('/' + old.id, key, { method: 'PATCH', body: files(text) }) : await call('', key, { method: 'POST', body: files(text) });
+    note = ''; store.set('live', { key, id: g.id, url: link(g), at: Date.now(), sig }); paint(); }
+  async function send(last) {
+    clearTimeout(timer); const c = conf(); if (!c || !loaded) return; if (busy) { again = true; return; } if (running && !resting && !last) return later(5000); // never compete with counting
+    if (!saved.length) return; const [text, sig] = body(); if (sig === c.sig) return; busy = true; again = false; paint();
+    try { await call('/' + c.id, c.key, { method: 'PATCH', body: files(text), keepalive: !!last }); note = ''; if (conf()) store.set('live', { ...conf(), at: Date.now(), sig }); }
+    catch (e) { note = e.message === 'offline' ? 'Offline. The widget updates later' : e.status === 404 ? 'Widget page is gone. Set up again' : e.message; later(60000); }
+    busy = false; paint(); if (again) later(2000);
+  }
+  const later = (ms = 3000) => { if (conf()) { clearTimeout(timer); timer = setTimeout(send, ms); } };
+  addEventListener('online', () => later(1000)); document.addEventListener('visibilitychange', () => { if (document.hidden) send(true); else later(1500); });
+  return { conf, paint, turnOn, later, start() { loaded = true; paint(); later(1500); }, off() { store.set('live', null); note = ''; paint(); }, get note() { return note; } };
+})();
+const liveMsg = c => `Make my "Latest workout" widget live. Form Coach keeps its numbers up to date here:\n${c.url}`;
+function openLive() {
+  const c = LIVE.conf();
+  $('liveBody').innerHTML = c ? `<p>The widget's numbers are sent after every set.</p><p id="liveErr" role="status">${esc(LIVE.note)}</p>
+    <ol><li><b>Last step (once): tell Claude where they are</b><p>Paste this message into the chat that made your widget.</p></li></ol>
+    <div class="row"><button class="go" data-l="copy">Copy message for Claude</button><button data-l="off">Turn off</button><button data-l="x">Close</button></div>`
+    : `<form><p>After every set, your latest workout and the five numbers go to an unlisted page on your GitHub. The widget reads them there. Anyone with the page's address could see them. No video, notes or tracking.</p><ol>
+    <li><b>1. Make a key (once)</b><a href="https://github.com/settings/personal-access-tokens/new?name=Form+Coach+widget&description=Form+Coach+keeps+the+widget+up+to+date&expires_in=366&gists=write" target="_blank" rel="noopener">Open GitHub: new key</a><p>It is filled in for you. Scroll down, Generate, then copy the key.</p></li>
+    <li><b>2. Paste the key</b><input type="text" autocomplete="username" value="form-coach-widget" hidden><input id="liveKey" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" aria-label="Key" placeholder="github_pat_…"><p>Kept only in this browser. It can only change your gists, not your repos.</p></li>
+    </ol><p id="liveErr" role="alert"></p><div class="row"><button class="go" type="submit">Turn on</button><button type="button" data-l="x">Close</button></div></form>`;
+  if (!$('liveD').open) $('liveD').showModal();
+}
+document.addEventListener('click', e => { if (e.target.closest?.('[data-live]')) openLive(); });
+$('liveD').addEventListener('click', async e => {
+  if (e.target === $('liveD')) return $('liveD').close(); const a = e.target.closest('[data-l]')?.dataset.l; if (!a) return;
+  if (a === 'copy') { try { await navigator.clipboard.writeText(liveMsg(LIVE.conf())); $('liveD').close(); toast('Copied. Paste it into Claude'); } catch { $('liveErr').textContent = liveMsg(LIVE.conf()); } return; }
+  if (a === 'off') { LIVE.off(); toast('Live widget is off. It keeps the last numbers'); } $('liveD').close();
+});
+$('liveD').addEventListener('submit', async e => {
+  e.preventDefault(); const key = $('liveKey').value.trim(), b = e.target.querySelector('.go'); if (!/^[\w-]{20,}$/.test(key)) { $('liveErr').textContent = 'Paste the whole key. It starts with github_pat_'; return; }
+  b.disabled = true; b.textContent = 'Turning on'; $('liveErr').textContent = '';
+  try { await LIVE.turnOn(key); openLive(); } catch (x) { $('liveErr').textContent = x.message === 'offline' ? 'No connection to GitHub' : x.message; b.disabled = false; b.textContent = 'Turn on'; }
+});
 
 /* =============== coach report =============== */
 // Takes one rep out of a set for good: every count, average, chart and estimate is worked out from what is left
@@ -3771,12 +3826,12 @@ addEventListener('resize', () => { if (mode === 'replay') drawReplay(); else dra
 
 /* =============== start-up =============== */
 renderTrain(); drawTrace();
-DB.all().then(async all => { for (const x of all || []) if (x.kind === 'workout') wMeta.set(x.id, x); else if (x.kind === 'program') { const q = cleanProg(x); if (q) progs.set(q.id, q); } else if (EX[x.ex]) saved.push(rateSet(x)); await linkSets(); renderHome(); renderTrain(); SYNC.start(); }).catch(() => toast('Saving is unavailable in this browser mode'));
+DB.all().then(async all => { for (const x of all || []) if (x.kind === 'workout') wMeta.set(x.id, x); else if (x.kind === 'program') { const q = cleanProg(x); if (q) progs.set(q.id, q); } else if (EX[x.ex]) saved.push(rateSet(x)); await linkSets(); renderHome(); renderTrain(); SYNC.start(); LIVE.start(); }).catch(() => toast('Saving is unavailable in this browser mode'));
 navigator.storage?.persist?.().catch(() => {});
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) $('loadMsg').textContent = 'Camera is not available here. Open the app from its https:// link in Safari or Chrome, or from the Home Screen icon.';
-SYNC.paint();
-window.__fc = { formRead, trimEnds, missing, SYNC, progs, activeProg, startProg, sess, saveSess, editItem, deleteSets, GROUPS, goalOf, restOf, aimReps, nextExercise, get mode() { return mode; }, get rest() { return resting; }, skipGate: () => { gate = null; goAt = performance.now(); resetCounter(); }, removeRep, strength, FIVE, weekSets, oneMax, maxes, lastKg, radarCurve, speedOf, speeds, lostSpeed, reread, labCheck, labLoad, labFrame, labUndo, keepPicture, widgetText, workoutOf, sampleAt, get clip() { return clip; }, clipVid, enterReplay, fakeRun: v => { running = v; $('startBox').hidden = v; $('countBox').hidden = !v; }, get resting() { return resting; }, paintRest, store, dial: () => dialV, drawNow: (f, A) => { drawFrame({ lm: f.lm, mir: false, lr: lrShow }, A, true, exKey, null); drawDial(dialV, dialLast, exKey); }, bothSidesAngles, startTape, get tape() { return tape; }, clipReady, get replayT() { return rT; }, openGate, get gated() { return !!gate; }, get viewState() { return { frontOn, viewScore }; }, stats, setEx: k => { exKey = k; }, smoothLive, openWorkout, wMeta, allWorkouts, get tier() { return { tier, busy: tierBusy, ms: [...tierMs] }; }, processFrame, EX, FAULTS, analyse, joints, makeCounter, get cur() { return cur; }, endSet, openReport, showPage, get saved() { return saved; }, DB,
+SYNC.paint(); LIVE.paint();
+window.__fc = { LIVE, formRead, trimEnds, missing, SYNC, progs, activeProg, startProg, sess, saveSess, editItem, deleteSets, GROUPS, goalOf, restOf, aimReps, nextExercise, get mode() { return mode; }, get rest() { return resting; }, skipGate: () => { gate = null; goAt = performance.now(); resetCounter(); }, removeRep, strength, FIVE, weekSets, oneMax, maxes, lastKg, radarCurve, speedOf, speeds, lostSpeed, reread, labCheck, labLoad, labFrame, labUndo, keepPicture, widgetText, workoutOf, sampleAt, get clip() { return clip; }, clipVid, enterReplay, fakeRun: v => { running = v; $('startBox').hidden = v; $('countBox').hidden = !v; }, get resting() { return resting; }, paintRest, store, dial: () => dialV, drawNow: (f, A) => { drawFrame({ lm: f.lm, mir: false, lr: lrShow }, A, true, exKey, null); drawDial(dialV, dialLast, exKey); }, bothSidesAngles, startTape, get tape() { return tape; }, clipReady, get replayT() { return rT; }, openGate, get gated() { return !!gate; }, get viewState() { return { frontOn, viewScore }; }, stats, setEx: k => { exKey = k; }, smoothLive, openWorkout, wMeta, allWorkouts, get tier() { return { tier, busy: tierBusy, ms: [...tierMs] }; }, processFrame, EX, FAULTS, analyse, joints, makeCounter, get cur() { return cur; }, endSet, openReport, showPage, get saved() { return saved; }, DB,
   setWH: (w, h) => { W = w; H = h; cv.width = w; cv.height = h; cur.rec.W = w; cur.rec.H = h; },
   flush: () => flushReps(),
   selectExercise: async k => { if (k === exKey) { editItem(k); resetCounter(); renderTrain(); return; } await endSet(false); exKey = k; editItem(k); store.set('ex', k); for (const c of chips.children) c.setAttribute('aria-pressed', c.dataset.k === k); cur.ex = k; resetCounter(); renderTrain(); } };

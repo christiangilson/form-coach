@@ -191,6 +191,13 @@ Every exercise also flags **half reps** (not counted) and **rushed reps**.
 
 ---
 
+### Live widget
+
+- Home → **Make the widget live**. Make a key, paste it, then send the message it gives you to Claude once
+- After every change, the latest workout and the five numbers go to an unlisted page on your GitHub (a secret gist), which the widget reads
+- Anyone with the page's address can see those numbers. Never sent: video, tracking points or notes
+- Turn it on where you train, and on one device only unless sync is on
+
 ### Sync between phone and laptop
 
 | | |
@@ -350,6 +357,7 @@ Measured on 380 simulated sets, 20 per exercise, from Go. They include tracking 
 | Storage | The browser's own database (IndexedDB) |
 | Hosting | GitHub Pages: every push to `main` goes live in about a minute |
 | `tests/sim.js` | Simulated lifters: 3D body, virtual camera, tracking noise |
+| `tests/live.py` | The live widget against a pretend GitHub |
 | `tests/sync.py` | Two pretend devices and a pretend GitHub: checks edits, deletes, clashes and being offline |
 | `tests/bench.py` | Runs simulated sets through the real app and scores the counting |
 | `#debug` | Add to the app's address to see what the counter is thinking |
