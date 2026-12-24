@@ -1,0 +1,18 @@
+<div id="wo"><div class="wstrip"><div id="wStrip" role="group" aria-label="Exercises in this workout"></div><button id="woAdd"><span>+</span>Add</button></div>
+<div id="curCard">
+  <header class="fxh"><button id="fxPrev" aria-label="Previous exercise">‹</button><div><small id="fxPos"></small><h2 id="fxName"></h2></div><button id="fxNext" aria-label="Next exercise">›</button></header>
+  <div class="fxb"><div id="curArt"></div>
+  <div class="now" id="now">
+    <div class="nums"><div><span>Set</span><strong id="fxSet"></strong><small id="fxOf"></small></div>
+      <div id="wtTop"><label for="sKg">Weight</label><span class="step"><button data-kg="-2.5" data-for="sKg" aria-label="2.5 kg less">−</button><input id="sKg" type="number" inputmode="decimal" min="0" max="999" step="0.5"><button data-kg="2.5" data-for="sKg" aria-label="2.5 kg more">+</button></span><small>kg</small><button class="lastkg" id="lastKg" data-for="sKg" hidden></button></div>
+      <div id="rpTop"><label for="sRp">Reps</label><span class="step"><button data-kg="-1" data-for="sRp" aria-label="One rep fewer">−</button><input id="sRp" type="number" inputmode="numeric" min="1" max="100" step="1"><button data-kg="1" data-for="sRp" aria-label="One rep more">+</button></span><small>to aim for</small></div></div>
+    <p id="fxLast"></p>
+    <button class="big" id="nowNext" hidden></button>
+    <div id="restBar" hidden><span>Rest <b id="restT"></b></span><i><u id="restI"></u></i></div>
+    <button class="big" id="go">START SET 1</button>
+    <div class="ladder" id="ladder" aria-label="Sets for this exercise"></div>
+    <button id="logBtn">No camera? Type it in</button>
+  </div></div>
+  <details class="cam"><summary id="camSum"></summary><p id="setup"></p>
+  <div class="stoprow"><span>Tell me to stop when I'm</span><div class="seg" id="stopSeg" role="group" aria-label="When to stop a set"><button data-s="strength">A bit tired</button><button data-s="muscle">Very tired</button><button data-s="off">Never</button></div><small id="stopWhy"></small></div></details>
+</div></div>

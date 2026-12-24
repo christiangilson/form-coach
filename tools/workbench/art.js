@@ -47,13 +47,3 @@ const ART = (() => {
   return (ex, cls = '') => { if (!kept[ex]) { bb = [1e9, 1e9, -1e9, -1e9]; const s = (D[ex] || D.squat)(), m = 5, w = bb[2] - bb[0] + 2 * m, h = bb[3] - bb[1] + 2 * m; kept[ex] = [`${(bb[0] - m).toFixed(0)} ${(bb[1] - m).toFixed(0)} ${w.toFixed(0)} ${h.toFixed(0)}`, s]; }
     return `<svg class="art ${cls}" viewBox="${kept[ex][0]}" preserveAspectRatio="xMidYMax meet" stroke="#1b2440" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${kept[ex][1]}</svg>`; };
 })();
-/* A workout as the stations you walk round, in order. Tap one for what you did last time. */
-// sets in one line: 8 8 6 · 80 kg, or 8×60 6×70 5×80 kg when the weight changes
-const setLine = l => { const k = [...new Set(l.map(x => x.kg || 0))]; return k.length > 1 ? l.map(x => `${x.reps}×${esc(x.kg || 0)}`).join(' ') + ' kg' : l.map(x => x.reps).join(' ') + (k[0] ? ` · ${esc(k[0])} kg` : ''); };
-const route = (items, live) => `<div class="route">${items.map((i, n) => { const d = live ? doneSets(i.ex) : [], full = live && d.length >= i.plan.length, now = live && i.ex === exKey && !full;
-  return `<button class="st${full ? ' done' : now ? ' now' : ''}" data-st="${i.ex}" aria-expanded="false">${ART(i.ex)}<span class="node"><i>${full ? '✓' : n + 1}</i></span><b>${esc(EX[i.ex].name)}</b><small>${d.length ? `<em>${setLine(d.map(s => ({ reps: setReps(s), kg: s.kg })))}</em>` : ''}${d.length < i.plan.length ? setLine(i.plan.slice(d.length)) : ''}</small></button>`; }).join('')}</div>`;
-document.addEventListener('click', e => { const b = e.target.closest?.('[data-st]'); if (!b) return; const r = b.closest('.route'), open = b.getAttribute('aria-expanded') === 'true';
-  if (sess() && r.closest('#hRoute')) { showPage('train'); pickEx(b.dataset.st); return; }
-  r.nextElementSibling?.classList.contains('stinfo') && r.nextElementSibling.remove(); r.querySelectorAll('[data-st]').forEach(x => x.setAttribute('aria-expanded', x === b && !open)); if (open) return;
-  const ex = b.dataset.st, l = lastTime(ex), box = document.createElement('div'); box.className = 'stinfo'; box.setAttribute('role', 'status');
-  box.innerHTML = `<b>${esc(EX[ex].name)}</b><span>Last time</span><b>${l.length ? setLine(l.map(s => ({ reps: setReps(s), kg: s.kg }))) : 'Not done yet'}</b><span class="cam">${bodyIcon(ex, 26)} ${esc(spotText(ex))}</span>`; r.after(box); });

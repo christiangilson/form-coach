@@ -32,7 +32,7 @@ sub('<h1>Form <b>Coach</b></h1>', '<h1>Form Coach</h1><svg class="trace" viewBox
 sub('<div class="sport gym"><header><div><h2>Gym</h2>', '<div class="sport gym"><header><div><h2 id="hName">Gym</h2>')
 sub('<button id="hOther" hidden>Choose another workout</button><button id="hJump" hidden>Jump back into last workout</button><div id="hFive"></div></div>',
     '<div id="hRoute"></div><button id="hOther" hidden>Choose another workout</button><button id="hJump" hidden>Jump back into last workout</button></div>\n  <div class="sport"><div id="hFive"></div></div>')
-sub('<p id="setup"></p>', '<div id="curArt"></div><p id="setup"></p>')
+i, j = s.index('<div id="wo">'), s.index('<p id="loadMsg"'); s = s[:i] + (HERE / 'wo.html').read_text() + s[j:]  # the workout you're in
 
 # ---- colours over the camera picture: brighter, on dark ----
 sub("const GOOD = '#c6ff3d', BAD = '#ff5a4e', WARN = '#ffb020', INK = '#eef3ef', ACOL = '#7cc4ff';", "const GOOD = '#63dccd', BAD = '#ff7361', WARN = '#ffbd66', INK = '#fbf5e9', ACOL = '#9db7f5';")
@@ -50,14 +50,18 @@ span('function drawTrace()', '  let scrub = false;', [('rgba(124,196,255,.28)', 
 span('  // tile: now, and the change since', '  body.innerHTML = `<p class="mute" style="margin:0 0 8px">', [('GOOD : BAD', "'var(--go)' : 'var(--bad)'")])
 
 # ---- drawings ----
-sub('/* =============== train UI =============== */', (HERE / 'art.js').read_text() + '\n/* =============== train UI =============== */')
-sub('<div class="rows">${q.items.map(planRow).join(\'\')}</div>', '${route(q.items)}')
+sub('/* =============== train UI =============== */', (HERE / 'art.js').read_text() + (HERE / 'workout.js').read_text() + '\n/* =============== train UI =============== */')
+sub('<div class="rows">${q.items.map(planRow).join(\'\')}</div>', '${route(q.items).replace(\'class="route"\', `class="route" data-prog="${esc(q.id)}"`)}')
 sub('<div class="rows">${w.groups.map(g => planRow(newItem(g.ex, g.sets))).join(\'\')}</div>', '${route(w.groups.map(g => newItem(g.ex, g.sets)))}')
 sub("${inn.has(k) ? 'in' : ''}\">${bodyIcon(k, 24)}", "${inn.has(k) ? 'in' : ''}\">${ART(k)}")
-sub('${bodyIcon(i.ex, cur ? 34 : 28)}', '${ART(i.ex)}')
+i = s.index('function paintWo(S) { // the workout'); j = s.index("$('wo').addEventListener('click'", i); s = s[:i] + s[j:]  # redrawn in workout.js
 sub('<div class="ptop">${bodyIcon(q.ex)}', '<div class="ptop">${ART(q.ex)}')
 sub('<h2>${esc(EX[exKey].name)}</h2><div class="res">Set ${n}', '${ART(exKey, \'hero\')}<h2>${esc(EX[exKey].name)}</h2><div class="res">Set ${n}')
-sub('<div class="wex"><header><div><h3>', '<div class="wex"><header>${ART(g.ex)}<div><h3>')
+sub('<div class="wex"><header><div><h3>', '<div class="wex" id="wx-${g.ex}"><header>${ART(g.ex)}<div><h3>')
+sub('<div class="wrow" style="margin-top:8px">${timeline(w)}</div>', '${w.groups.length > 1 ? `<div class="wrow" style="margin-top:8px">${route(w.groups.map(g => ({ ex: g.ex, plan: g.sets.map(asPlan) })))}</div>` : ""}<div class="wrow" style="margin-top:8px">${timeline(w)}</div>')
+sub('style="--c:${EX_COL[r.ex]}"><b>', 'style="--c:${EX_COL[r.ex]}">${ART(r.ex)}<b>')
+sub("${k === nx ? ' class=\"on\"' : ''}>${bodyIcon(k)}", "${k === nx ? ' class=\"on\"' : ''}>${ART(k)}")
+sub('<div class="row">${nx ? `<button class="big" data-r="next"', '${nx ? ART(nx, "nxt") : ""}<div class="row">${nx ? `<button class="big" data-r="next"')
 sub('  paintStart(S); paintWo(S);\n', "  paintStart(S); paintWo(S); if ($('curArt').dataset.ex !== exKey) { $('curArt').dataset.ex = exKey; $('curArt').innerHTML = ART(exKey); }\n")
 sub('aria-expanded="${fivePick === f[0]}"><span>${f[1]}</span>', 'aria-expanded="${fivePick === f[0]}">${ART(f[0])}<span>${f[1]}</span>')
 sub("$('hOther').hidden = !nx;", """$('hOther').hidden = !nx;

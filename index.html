@@ -1249,7 +1249,7 @@ chips.addEventListener('click', async e => {
   await endSet(false);
   const was = exKey; exKey = b.dataset.k; store.set('ex', exKey); editItem(exKey);
   for (const c of chips.children) c.setAttribute('aria-pressed', c.dataset.k === exKey);
-  cur.ex = exKey; resting = null; paintRest(); if (running) { if (PHONE && LYING.has(was) !== LYING.has(exKey)) try { await openCam(); } catch {} getReady(); say(`${EX[exKey].name}. Set the weight, then start.`); } resetCounter(); renderTrain();
+  cur.ex = exKey; resting = null; paintRest(); if (running) { if (PHONE && LYING.has(was) !== LYING.has(exKey)) try { await openCam(); } catch {} getReady(); say(`${EX[exKey].name}. ${NO_KG.has(exKey) ? 'Start when you are ready.' : 'Set the weight, then start.'}`); } resetCounter(); renderTrain();
 });
 const voiceBtn = $('voice');
 const paintVoice = () => { voiceBtn.setAttribute('aria-pressed', voiceOn); voiceBtn.textContent = voiceOn ? 'Voice on' : 'Voice off'; };
@@ -1275,7 +1275,7 @@ function renderTrain() {
   $('exLabel').textContent = plural(ex.name);
   paintWorkoutBar();
   const full = cur.reps.filter(r => !r.partial);
-  if (mode === 'live') $('count').textContent = full.length;
+  if (mode === 'live') $('count').textContent = full.length + (cur.fix || 0);
   $('sReps').textContent = full.filter(r => !r.pending && !r.faults.length).length;
   const keys = full.map(r => sweet(r, cur.ex)).filter(v => v != null);
   $('sScore').textContent = keys.length ? Math.round(mean(keys)) + keyUnit(cur.ex) : '–'; $('sScoreL').textContent = keyLabel(cur.ex).toLowerCase();
@@ -1352,7 +1352,7 @@ function repCounted(e) {
   } else {
     const n = cur.reps.filter(r => !r.partial).length + 1;
     rep.entry = { n, pending: true, faults: [], t0: rep.t0, t1: e.t, dur: (e.t - rep.t0) / 1000, tentative: e.tentative || undefined };
-    const full = planSet(exKey)?.reps === n; cue(full ? `${n} reps: target reached` : `Rep ${n}`, 'good'); say(full ? `${n}. Target reached` : String(n));
+    const told = n + (cur.fix || 0), full = planSet(exKey)?.reps === told; cue(full ? `${told} reps: target reached` : `Rep ${told}`, 'good'); say(full ? `${told}. Target reached` : String(told));
   }
   cur.reps.push(rep.entry);
   rep.tailUntil = e.t + 900;
@@ -1655,7 +1655,7 @@ function sampleAt(fr, t, sigma = 55) {
   while (b < fr.length - 1 && fr[b + 1].t - t < 3 * sigma) b++;
   const lm = new Float32Array(99), wl = fr[i].wl ? new Float32Array(99) : null; let W = 0, Ww = 0;
   for (let k = a; k <= b; k++) {
-    const w = Math.exp(-(((fr[k].t - t) / sigma) ** 2) / 2); W += w;
+    const w = Math.max(k === i ? 1e-9 : 0, Math.exp(-(((fr[k].t - t) / sigma) ** 2) / 2)); W += w;
     for (let j = 0; j < 99; j++) lm[j] += fr[k].lm[j] * w;
     if (wl && fr[k].wl) { Ww += w; for (let j = 0; j < 99; j++) wl[j] += fr[k].wl[j] * w; }
   }
@@ -1738,8 +1738,10 @@ function drawTrace() {
 
 /* =============== replay =============== */
 function frameAt(fr, t) { let lo = 0, hi = fr.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (fr[m].t <= t) lo = m; else hi = m - 1; } return lo; }
+let replayFrom = null;
 function enterReplay(set, t) {
   if (!set?.rec?.frames.length) return;
+  if (mode !== 'replay') replayFrom = page === 'report' ? set.id : null;
   showPage('train');
   mode = 'replay'; rSet = set; rLastMark = -1;
   const fr = set.rec.frames;
@@ -1797,7 +1799,7 @@ function drawReplay() {
   drawTrace();
 }
 $('replayBtn').onclick = () => { if (cur.rec.frames.length > 30) enterReplay(cur, cur.rec.frames[0].t); };
-$('rLive').onclick = exitReplay;
+$('rLive').onclick = () => { const id = replayFrom; exitReplay(); if (id && byId(id)) openReport(id); };
 $('rPlay').onclick = () => setPlaying(!rPlaying);
 $('rSpeed').onclick = () => { rSpeed = rSpeed === .25 ? .5 : rSpeed === .5 ? 1 : .25; $('rSpeed').textContent = `Speed ${rSpeed}×`; clipVid.playbackRate = rSpeed; if (!rPlaying) drawReplay(); };
 const jumpRep = dir => {
@@ -1886,7 +1888,7 @@ const SYNC = (() => {
     try {
       const go = () => pass(), news = navigator.locks ? await navigator.locks.request('fc-sync', go) : await go();
       if (conf()) store.set('sync', { ...conf(), at: Date.now() }); set('ok');
-      if (news) { if (page === 'home') renderHome(); else if (page === 'history') renderHistory(); else if (page === 'workout') workoutOf(wkId) ? renderWorkout() : showPage('history'); else if (page === 'train') renderTrain(); }
+      if (news) repaint();
     } catch (e) { if (e.message === 'offline') set('wait'); else { console.warn('sync', e); set('bad', e instanceof Stop ? e.message : 'Sync stopped. Will try again'); } later(60000); }
     busy = false; if (again) later(2000);
   }
@@ -1903,6 +1905,7 @@ const SYNC = (() => {
     changed(id) { const g = gone(); if (g[id]) { delete g[id]; store.set('syncGone', g); } later(3000); }, removed(id) { store.set('syncGone', { ...gone(), [id]: Date.now() }); later(6000); }, get state() { return [state, note]; }, pack, unzip };
 })();
 /* =============== storage (on this device) =============== */
+const TABS = 'BroadcastChannel' in window ? new BroadcastChannel('form-coach') : null;
 const DB = (() => {
   let p;
   const open = () => p ??= new Promise((res, rej) => {
@@ -1916,12 +1919,19 @@ const DB = (() => {
     t.oncomplete = () => res(q.result); t.onerror = t.onabort = () => rej(t.error);
   }));
   // every change is stamped, so sync knows what is new here. keep() saves something that came from the other device
-  return { put: o => { o.mt = Math.max(Date.now(), (o.mt || 0) + 1); return run('readwrite', s => s.put(o)).then(v => { SYNC.changed(o.id); return v; }); }, keep: o => run('readwrite', s => s.put(o)), drop: id => run('readwrite', s => s.delete(id)),
-    del: id => run('readwrite', s => s.delete(id)).then(v => { SYNC.removed(id); return v; }), all: () => run('readonly', s => s.getAll()),
+  const tell = (id, q) => q.then(v => { TABS?.postMessage(id); return v; });
+  return { put: o => { o.mt = Math.max(Date.now(), (o.mt || 0) + 1); return tell(o.id, run('readwrite', s => s.put(o))).then(v => { SYNC.changed(o.id); return v; }); }, keep: o => tell(o.id, run('readwrite', s => s.put(o))), drop: id => tell(id, run('readwrite', s => s.delete(id))),
+    del: id => tell(id, run('readwrite', s => s.delete(id))).then(v => { SYNC.removed(id); return v; }), get: id => run('readonly', s => s.get(id)), all: () => run('readonly', s => s.getAll()),
     putClip: o => run('readwrite', s => s.put(o), 'clips'), getClip: id => run('readonly', s => s.get(id), 'clips'), delClip: id => run('readwrite', s => s.delete(id), 'clips'), clipIds: () => run('readonly', s => s.getAllKeys(), 'clips') };
 })();
 let saved = [];
 const byId = id => saved.find(s => s.id === id);
+const repaint = () => { if (page === 'home') renderHome(); else if (page === 'history') renderHistory(); else if (page === 'workout') workoutOf(wkId) ? renderWorkout() : showPage('history'); else if (page === 'train') renderTrain(); };
+if (TABS) TABS.onmessage = async e => { // saved in another tab: read it again here
+  const id = e.data; if (id === cur.id) return; const o = await DB.get(id).catch(() => null), i = saved.findIndex(s => s.id === id);
+  if (!o) { if (i >= 0) saved.splice(i, 1); wMeta.delete(id); progs.delete(id); } else if (o.kind === 'workout') wMeta.set(id, o); else if (o.kind === 'program') { const q = cleanProg(o); if (q) progs.set(id, q); }
+  else if (EX[o.ex]) { rateSet(o); if (i >= 0) { for (const k of Object.keys(saved[i])) delete saved[i][k]; Object.assign(saved[i], o); } else saved.push(o); }
+  clearTimeout(TABS.t); TABS.t = setTimeout(repaint, 150); };
 
 function compact(set) {
   const reps = set.reps;
@@ -1930,15 +1940,17 @@ function compact(set) {
   for (const f of set.rec.frames) if (f.t >= t0 && f.t <= t1 && f.t - last >= 30) { frames.push(f); last = f.t; }
   // real start and end come from the first and last rep, so rest times are right
   const wall = t => Date.now() - performance.now() + t, a = wall(first), z = wall(reps[reps.length - 1].t1), real = a >= set.start - 5000 && z <= Date.now() + 5000 && z >= a;
-  return { id: set.id, sport: 'gym', ex: set.ex, start: real ? a : set.start, end: real ? z : Date.now(), reps, rec: { W: set.rec.W, H: set.rec.H, frames }, starred: set.starred, note: set.note, wid: set.wid, kg: set.kg, ...(set.vidEnd ? { vidEnd: set.vidEnd } : {}), ...(set.hang ? { hang: Math.round(set.hang) } : {}) };
+  return { id: set.id, sport: 'gym', ex: set.ex, start: real ? a : set.start, end: real ? z : Date.now(), reps, rec: { W: set.rec.W, H: set.rec.H, frames }, starred: set.starred, note: set.note, wid: set.wid, kg: set.kg, ...(set.vidEnd ? { vidEnd: set.vidEnd } : {}), ...(set.hang ? { hang: Math.round(set.hang) } : {}), ...(set.fix ? { trueCount: Math.max(1, reps.filter(r => !r.partial).length + set.fix) } : {}), ...(set.cut ? { cut: set.cut } : {}) };
 }
-const tagSet = o => { saveSess(sess()); const n = doneSets(o.ex).findIndex(s => s.id === o.id); if (n >= 0) planKg(o.ex, n, o.kg); const id = sess()?.id; if (id && wMeta.get(o.wid)?.prog !== id) setMeta(o.wid, { prog: id }); };
+const tagSet = o => { saveSess(sess()); const d = doneSets(o.ex), n = d.findIndex(s => s.id === o.id); planKg(o.ex, n, o.kg, n === d.length - 1); const id = sess()?.id; if (id && wMeta.get(o.wid)?.prog !== id) setMeta(o.wid, { prog: id }); };
 async function saveSet(set) {
   if (!set.reps.length) return null;
   if (set.kg === undefined) set.kg = carryKg(set.ex);
   set.wid ??= activeWorkout()?.id ?? 'w-' + set.id;
   const o = rateSet(compact(set));
-  try { await DB.put(o); } catch (e) { toast('Could not save this set on this device'); return null; }
+  try { await DB.put(o); } catch { // usually full: old videos go first
+    try { const star = new Set(saved.filter(s => s.starred).map(s => s.id)), at = i => byId(i)?.start || 0; for (const c of (await DB.clipIds()).filter(i => !star.has(i)).sort((a, b) => at(a) - at(b)).slice(0, 20)) await DB.delClip(c); await DB.put(o); }
+    catch { toast('Not saved on this device yet. Export a backup before you close the app'); } }
   const i = saved.findIndex(s => s.id === o.id); if (i >= 0) saved[i] = o; else saved.push(o); tagSet(o);
   return o;
 }
@@ -1948,12 +1960,12 @@ async function saveSet(set) {
 const WORKOUT_GAP = 60 * 6e4;
 const wMeta = new Map(); // wid → { id, kind: 'workout', name, done }
 const setReps = s => s.trueCount ?? s.reps.filter(r => !r.partial).length;
-function workoutOf(wid) {
-  const sets = saved.filter(s => s.wid === wid).sort((a, b) => a.start - b.start); if (!sets.length) return null;
+function workoutOf(wid, of = saved.filter(s => s.wid === wid)) {
+  const sets = of.sort((a, b) => a.start - b.start); if (!sets.length) return null;
   const by = new Map(); sets.forEach(s => by.set(s.ex, [...(by.get(s.ex) || []), s]));
   const meta = wMeta.get(wid) || {}, end = Math.max(...sets.map(s => s.end || s.start)), names = [...by.keys()].map(k => EX[k].name);
   return { id: wid, sets, groups: [...by].map(([ex, sets]) => ({ ex, sets })), start: sets[0].start, end, done: !!meta.done, prog: meta.prog,
-    name: meta.name || names.slice(0, 3).join(', ') + (names.length > 3 ? ` +${names.length - 3}` : '') };
+    name: meta.name || progs.get(meta.prog)?.name || names.slice(0, 3).join(', ') + (names.length > 3 ? ` +${names.length - 3}` : '') };
 }
 // each exercise keeps its own colour everywhere
 const EX_COL = { squat: '#3987e5', pushup: '#d95926', curl: '#199e70', press: '#c98500', trapdl: '#d55181', shrug: '#9aa8a1', bench: '#e66767', rdl: '#9085e9', pullup: '#5fb3c9', dip: '#b0a441', bayes: '#2fa9a3', pushdown: '#b98be0', incline: '#c4506f', fly: '#f0946a', latraise: '#dcbc45', revfly: '#7fa8f5', sapd: '#3fb7cc', row: '#5c79d6', kneeraise: '#8dba5e' };
@@ -1990,8 +2002,9 @@ const picked = {}; // workout id → which stop is open
 const timeline = w => { const runs = runsOf(w), k = picked[w.id];
   return `<div class="tl" data-tl="${esc(w.id)}">${workoutStats(w)}<div class="tlrail">${runs.map((r, i) => `<button class="stop${k === i ? ' on' : ''}" data-stop="${i}" aria-expanded="${k === i}" style="--c:${EX_COL[r.ex]}"><b>${esc(EX[r.ex].name)}</b><span class="blobs">${r.sets.map(s => `<i>${setReps(s)}${deepReps(s) ? `+${deepReps(s)}` : ''}${s.kg ? `×${esc(s.kg)}kg` : ''}</i>`).join('')}</span></button>${k === i ? miniSet(r) : ''}`).join('')}</div></div>`; };
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-stop]'); if (!b) return; const box = b.closest('[data-tl]'), id = box.dataset.tl, i = +b.dataset.stop; if (picked[id] === i) delete picked[id]; else picked[id] = i; const w = workoutOf(id); if (w) { box.outerHTML = timeline(w); document.querySelector(`[data-tl="${CSS.escape(id)}"] [data-stop="${i}"]`)?.focus({ preventScroll: true }); } });
-const allWorkouts = () => [...new Set(saved.map(s => s.wid))].map(workoutOf).filter(Boolean).sort((a, b) => b.start - a.start);
-function activeWorkout() { const w = allWorkouts()[0]; return w && !w.done && Date.now() - Math.max(w.end, wMeta.get(w.id)?.back || 0) < WORKOUT_GAP ? w : null; }
+const allWorkouts = () => { const by = new Map(); for (const s of saved) { const l = by.get(s.wid); if (l) l.push(s); else by.set(s.wid, [s]); } return [...by].map(([id, l]) => workoutOf(id, l)).sort((a, b) => b.start - a.start); };
+function newest(ok = () => true) { const from = new Map(); let id = null; for (const s of saved) if (!(from.get(s.wid) <= s.start)) from.set(s.wid, s.start); for (const s of saved) if (ok(s) && (id === null || from.get(s.wid) > from.get(id))) id = s.wid; return id; } // the latest workout with a set like this
+function activeWorkout() { const id = newest(), w = id === null ? null : workoutOf(id); return w && !w.done && Date.now() - Math.max(w.end, wMeta.get(w.id)?.back || 0) < WORKOUT_GAP ? w : null; }
 async function setMeta(wid, change) { const m = { id: wid, kind: 'workout', ...wMeta.get(wid), ...change }; wMeta.set(wid, m); try { await DB.put(m); } catch { toast('Could not save that change'); } }
 async function linkSets() { // older sets saved before workouts existed: group them by time
   const loose = saved.filter(s => !s.wid).sort((a, b) => a.start - b.start); let prev = null;
@@ -2086,7 +2099,7 @@ function tickRest() {
 }
 $('hClock').onclick = () => { const w = activeWorkout(); w ? openWorkout(w.id) : showPage('train'); };
 setInterval(() => { if (document.visibilityState !== 'visible') return; if (page === 'train') { autoEnd(); trimTape(); paintRest(); } tickRest(); }, 500);
-$('sKg').onchange = e => { const v = parseFloat(e.target.value); cur.kg = v >= 0 && v < 1000 ? v : null; planKg(cur.ex, nth(cur.ex), cur.kg); renderTrain(); };
+$('sKg').onchange = e => { const v = parseFloat(e.target.value); cur.kg = v >= 0 && v < 1000 ? v : null; if (nth(cur.ex) < goalOf(cur.ex)) planKg(cur.ex, nth(cur.ex), cur.kg); renderTrain(); };
 $('wbEdit').onclick = () => { const q = sess(); if (q) editProg({ id: 'sess', name: 'Today', from: activeProg()?.name, items: q.items }); };
 /* A set typed in by hand: just reps and weight, no tracking. For when the camera can't see you, or got it wrong. */
 let logWhy = '';
@@ -2128,12 +2141,13 @@ $('finEx').onclick = finishExercise;
 // carry on a set that ended too soon: its reps come back and counting goes on from there. Later reps have lines but no video
 function carryOnSet() {
   const x = byId(resting?.id); if (!x) return;
-  cur = { ...x, reps: [...x.reps], rec: { ...x.rec, frames: [...x.rec.frames] }, vidEnd: x.vidEnd ?? x.rec.frames[x.rec.frames.length - 1]?.t };
+  cur = { ...x, reps: [...x.reps], rec: { ...x.rec, frames: [...x.rec.frames] }, vidEnd: x.vidEnd ?? x.rec.frames[x.rec.frames.length - 1]?.t, fix: x.trueCount != null ? x.trueCount - x.reps.filter(r => !r.partial).length : 0 };
   resting = null; resetCounter(); openGate(); paintRest(); renderTrain(); cue('Same set: get into position'); say('Carry on. Get into position.');
 }
 const JUMP = 12 * 36e5, canJump = w => !!w && w.done && allWorkouts()[0]?.id === w.id && Date.now() - w.end < JUMP;
 async function jumpBack(w) { await setMeta(w.id, { done: false, back: Date.now() }); const q = store.get('sessLast', null); saveSess(q?.wid === w.id ? { at: Date.now(), id: q.id, wid: w.id, items: q.items } : null); renderTrain(); showPage('train'); if (!running && !$('go').disabled) $('go').click(); }
 async function finishWorkout() {
+  if (starting) { goId++; letGo(); $('loadMsg').textContent = ''; }
   if (mode === 'replay') exitReplay();
   ending = true; try { await endSet(false); if (running) await stopCam(); } finally { ending = false; }
   const w = activeWorkout(), q = sess(); if (w && q) store.set('sessLast', { ...q, wid: w.id }); if (!w) { saveSess(null); renderTrain(); return; }
@@ -2238,7 +2252,7 @@ const activeProg = () => progs.get(sess()?.id) || null;
 const planItem = ex => sess()?.items.find(q => q.ex === ex);
 const nth = ex => doneSets(ex).filter(s => s.id !== cur.id).length; // sets done before the one you're on
 // a new weight for one set moves the later ones by the same amount
-function planKg(ex, n, kg) { if (kg == null || NO_KG.has(ex)) return; editItem(ex, i => { while (i.plan.length <= n) i.plan.push({ ...i.plan[i.plan.length - 1] }); const was = i.plan[n].kg; i.plan[n].kg = kg; for (const x of i.plan.slice(n + 1)) x.kg = x.kg == null || was == null ? x.kg ?? kg : Math.max(0, x.kg + kg - was); }); }
+function planKg(ex, n, kg, move = true) { if (kg == null || n < 0 || NO_KG.has(ex)) return; editItem(ex, i => { while (i.plan.length <= n) i.plan.push({ ...i.plan[i.plan.length - 1] }); const was = i.plan[n].kg; i.plan[n].kg = kg; if (move) for (const x of i.plan.slice(n + 1)) x.kg = x.kg == null || was == null ? x.kg ?? kg : Math.max(0, x.kg + kg - was); }); }
 const planSet = ex => { const l = planItem(ex)?.plan; return l && l[Math.min(l.length - 1, nth(ex))]; }; // what is planned for the set you're on
 
 const ago = t => { const d = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / DAY); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`; };
@@ -2247,7 +2261,7 @@ const planRow = i => `<div class="wl" style="--c:${EX_COL[i.ex]}"><b>${esc(EX[i.
 // what's due: the program you did longest ago
 const progDone = id => allWorkouts().find(w => w.prog === id)?.start || 0;
 const nextProg = () => [...progs.values()].sort((a, b) => progDone(a.id) - progDone(b.id) || a.name.localeCompare(b.name))[0] || null;
-const wName = w => progs.get(w.prog)?.name || w.name;
+const wName = w => w.name;
 function paintStart(S) { // nothing going on: the workouts you can start
   if (S) { $('start').innerHTML = ''; return; }
   const l = [...progs.values()].map(q => [q, progDone(q.id)]).sort((a, b) => a[1] - b[1] || a[0].name.localeCompare(b[0].name)), w = allWorkouts()[0];
@@ -2327,7 +2341,7 @@ const setGoal = (ex, n) => editItem(ex, i => { n = Math.max(1, Math.min(10, n));
 const REST_FAST = new Set(['curl', 'shrug', 'pushup', 'bayes', 'pushdown', 'fly', 'latraise', 'revfly', 'sapd', 'kneeraise']);
 const restOf = ex => planItem(ex)?.rest ?? (REST_FAST.has(ex) ? 90 : 120); // seconds
 const doneSets = ex => activeWorkout()?.sets.filter(s => s.ex === ex) || [];
-const lastTime = ex => { const now = activeWorkout()?.id; for (const w of allWorkouts()) if (w.id !== now) { const g = w.groups.find(g => g.ex === ex); if (g) return g.sets; } return []; };
+const lastTime = ex => { const now = activeWorkout()?.id, id = newest(s => s.ex === ex && s.wid !== now); return id === null ? [] : saved.filter(s => s.wid === id && s.ex === ex).sort((a, b) => a.start - b.start); };
 // reps to aim for: the same set last time, or else the set you just did
 const aimReps = ex => { const q = planSet(ex); if (q) return q.reps; const d = doneSets(ex), l = lastTime(ex)[d.length]; return l ? setReps(l) : d.length ? setReps(d[d.length - 1]) : null; };
 let restHandOk = 0; // the hand that ended the set must come down before it can start the next
@@ -2340,7 +2354,7 @@ function ladderHTML(ex, taps) {
     : `<button class="slot${i === d.length ? ' now' : ''}" tabindex="-1">Set ${i + 1}<b>${pl[i] ? `<span style="opacity:.6">${pl[i].reps}</span>` : '–'}</b>${kg(pl[i]?.kg)}</button>`).join('');
   return slots + (taps ? `<button class="lstep" data-goal="-1" aria-label="One set fewer" ${goal <= Math.max(1, d.length) ? 'disabled' : ''}>−</button><button class="lstep" data-goal="1" aria-label="One more set">+</button>` : '');
 }
-document.addEventListener('change', async e => { if (e.target.id !== 'rKg' || !resting) return; const x = byId(resting.id), v = parseFloat(e.target.value), kg = v >= 0 && v < 1000 ? v : null; cur.kg = kg; planKg(exKey, nth(exKey), kg); if (x && x.kg == null && kg != null) { x.kg = kg; await DB.put(x); } renderTrain(); }); // it's the weight for the next set. A set that had none gets it too
+document.addEventListener('change', async e => { if (e.target.id !== 'rKg' || !resting) return; const x = byId(resting.id), v = parseFloat(e.target.value), kg = v >= 0 && v < 1000 ? v : null; const n = nth(exKey); cur.kg = kg; if (n < goalOf(exKey)) planKg(exKey, n, kg); if (x && x.kg == null && kg != null) { x.kg = kg; await DB.put(x); planKg(x.ex, doneSets(x.ex).findIndex(s => s.id === x.id), kg, false); } renderTrain(); }); // it's the weight for the next set. A set that had none gets it too
 function paintLadder() {
   $('ladder').innerHTML = ladderHTML(exKey, true);
   const n = doneSets(exKey).length + 1; $('go').textContent = `START SET ${n}`;
@@ -2415,9 +2429,12 @@ function handUp(lm, now) { if (resting.pick) return; // exactly one hand held ab
   if (!restHandOk) return; resting.hand ||= now;
   if (now - resting.hand > 900) { if (doneSets(exKey).length >= goalOf(exKey)) setGoal(exKey, doneSets(exKey).length + 1); startNext(); }
 }
-async function endSet(showReport) {
+let endBusy = null;
+const endSet = showReport => endBusy ??= endNow(showReport).finally(() => { endBusy = null; });
+async function endNow(showReport) {
   flushReps();
   const taped = stopTape(), done = cur.reps.length ? await saveSet(cur) : null; if (done && !done.vidEnd) keepTape(done.id, taped);
+  if (!done && !cur.vidEnd && byId(cur.id)) { const id = cur.id; saved = saved.filter(s => s.id !== id); await DB.del(id).catch(() => {}); }
   hang.from = 0; resetCounter(); refs.reset(); centreWin.length = 0; pending = null; viewScore = null; frontOn = false; lockedSide = null; visAvg.l = visAvg.r = null; visAvg.n = 0; shrugBase = 0; liveRun = 0;
   newSet(); cue(''); renderTrain();
   if (done && showReport) openReport(done.id);
@@ -2429,7 +2446,9 @@ async function endSet(showReport) {
 }
 $('stFin').onclick = () => $('finish').onclick();
 $('finish').onclick = () => { if (running && gate && gate.stuck && !gate.skip) { gate.skip = true; paintFinish(); return; } if (mode === 'replay') exitReplay(); flushReps(); if (!cur.reps.length) return openLog('No reps were counted. Type them in?'); endSet(false); };
-addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && cur.reps.length) saveSet(cur); });
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { settlePending(); if (cur.reps.length) saveSet(cur); } else if (running) wakeUp(); });
+async function wakeUp() { // the browser drops the screen lock, and sometimes the camera, whenever the app is hidden
+  stayAwake(); try { if (stream?.getVideoTracks()[0]?.readyState !== 'live') { await openCam(); if (!resting && !cur.reps.length) openGate(); } else if (vid.paused) await vid.play(); } catch { cue('The camera stopped. Finish the workout and start again', 'bad'); } }
 
 /* =============== targets =============== */
 const DEPTH_FAULTS = ['short', 'sq_depth', 'pu_depth', 'dp_depth', 'be_depth', 'dl_knee'];
@@ -2437,8 +2456,10 @@ const speedAim = exk => [EX[exk].minDur ? 1.2 : TEMPO.lo, TEMPO.hi];
 // did the rep reach its target angle? Going further also counts
 const onTarget = (r, exk) => { const D = DIAL[exk], a = sweet(r, exk); return a != null && (D.pick === 'min' ? a <= D.hi : a >= D.lo); };
 const targetWord = exk => ['press', 'pushdown'].includes(exk) ? 'reps fully locked out' : ['fly', 'latraise', 'revfly', 'sapd', 'row', 'kneeraise', 'curl', 'bayes', 'shrug', 'pullup'].includes(exk) ? 'reps at full range' : 'reps deep enough';
-function checkRep(r, exk) { if (!r.partial && !r.pending && onTarget(r, exk)) r.faults = r.faults.filter(f => f !== 'sq_depth'); delete r.score; delete r.parts; return r; } // one rule for deep enough
-const rateSet = s => { delete s._base; delete s._arm; s.reps.forEach(r => { checkRep(r, s.ex); const b = balanceOf(s, r); if (b == null) delete r.bal; else r.bal = b; const v = speedOf(s, r); if (v) r.sp = v; else delete r.sp; }); return s; };
+function checkRep(r, exk) { if (!r.partial && !r.pending && onTarget(r, exk)) r.faults = r.faults.filter(f => !DEPTH_FAULTS.includes(f)); delete r.score; delete r.parts; return r; } // one rule for deep enough
+// sets put away in the middle of a rep used to be saved with that rep unmeasured: measure it from the tracking
+const mend = s => { if (!s.reps.some(r => r.pending)) return; let q = null; try { q = reread(s); } catch {} s.reps.forEach((r, i) => { if (!r.pending) return; delete r.pending; const z = q?.reps[i]; if (z?.rom != null) r.rom = z.rom; if (z?.dial != null && ownDial(s.ex)) r.dial = z.dial; }); };
+const rateSet = s => { mend(s); delete s._base; delete s._arm; s.reps.forEach(r => { checkRep(r, s.ex); const b = balanceOf(s, r); if (b == null) delete r.bal; else r.bal = b; const v = speedOf(s, r); if (v) r.sp = v; else delete r.sp; }); return s; };
 const keyLabel = exk => ownDial(exk) ? 'Knee angle at the bottom' : EX[exk].rom.label.replace(/ \(% of relaxed\)|, % of .*$/, '');
 const keyUnit = exk => DIAL[exk].pct ? '%' : '°';
 
@@ -2516,7 +2537,7 @@ function plot({ title, items, kind, band, u = '', f = whole, zero, max, min, ste
   if (!all.length) return '';
   let lo = zero ? 0 : Math.min(...all), hi = Math.max(...all);
   if (band) { if (!zero) lo = Math.min(lo, band[0]); hi = Math.max(hi, zero ? Math.min(band[1], band[0] * 1.5) : band[1]); }
-  step ||= Math.max(min || 0, niceStep(hi - lo || 1)); lo = zero ? 0 : Math.floor((lo - step * .2) / step) * step; hi = max ?? Math.ceil((hi + (zero ? 0 : step * .2)) / step) * step;
+  step ||= Math.max(min || 0, niceStep(hi - lo || 1)); lo = zero ? 0 : Math.floor((lo - step * .2) / step) * step; hi = Math.max(lo + step, max ?? Math.ceil((hi + (zero ? 0 : step * .2)) / step) * step);
   const Y = v => T + (h - T - B) * (1 - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo)), X = i => L + sl * (i + .5), bw = Math.min(kind === 'box' ? 36 : 44, sl * .62), o = [];
   if (ends) o.push(`<text x="0" y="11" fill="#eef3ef" font-weight="600">▲ ${ends[0]}</text><text x="0" y="${h - 3}" fill="#eef3ef" font-weight="600">▼ ${ends[1]}</text>`);
   if (band) o.push(`<rect x="${L}" y="${Y(band[1])}" width="${w - L - Rt}" height="${Y(band[0]) - Y(band[1])}" fill="${GOOD}" opacity=".13"/>`);
@@ -2585,7 +2606,7 @@ function stats(sets) {
     faults, ...(() => { const q = full.map(r => r.bal).filter(v => v != null); return { balN: q.length, bal: mean(q), balSd: sd(q) }; })()
   };
 }
-const fmtDate = ms => new Date(ms).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const fmtDate = ms => new Date(ms).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', ...(new Date(ms).getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
 const fmtTime = ms => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
 /* draws a saved key frame with its correction (or a clean highlight) onto a canvas */
@@ -2816,7 +2837,7 @@ function overview() {
     <div class="ovr"><table><tr><td></td><th>Last ${n}</th><th>Before</th></tr>${['Workouts', 'Sets', 'Reps', 'Weight lifted, kg'].map((l, i) => `<tr><td>${l}</td><td><b>${num(A[i])}</b></td><td>${num(B[i])}</td></tr>`).join('')}</table>
       ${mx.length ? `<h4>Other lifts, estimated max <small>vs workout before</small></h4><div class="maxs">${mx.map(([ex, q]) => { const v = q[q.length - 1].v, d = q.length > 1 ? Math.round(v) - Math.round(q[q.length - 2].v) : null; return `<button data-ov="${ex}" aria-expanded="${ovPick === ex}"><span>${esc(EX[ex].name)}</span>${spark(q, EX_COL[ex])}<b>${Math.round(v)}<em> kg</em></b><small>${d == null ? '' : d > 0 ? '+' + d : d < 0 ? '−' + -d : 'same'}</small></button>`; }).join('')}</div>` : ''}</div>${ovDetail(mx)}</section>`;
 }
-const wCard = (w, live) => { const nm = wMeta.get(w.id)?.name; return `<article class="wrow"><header class="whd"><span><b>${esc(nm || fmtDate(w.start))}</b><small>${nm ? esc(fmtDate(w.start)) + ' · ' : ''}${esc(fmtTime(w.start))}–${esc(fmtTime(w.end))}${w.id === live ? '<span class="tagnow">In progress</span>' : ''}</small></span><button data-w="${esc(w.id)}">Open</button></header>${timeline(w)}</article>`; };
+const wCard = (w, live) => { const nm = wMeta.get(w.id)?.name || progs.get(w.prog)?.name; return `<article class="wrow"><header class="whd"><span><b>${esc(nm || fmtDate(w.start))}</b><small>${nm ? esc(fmtDate(w.start)) + ' · ' : ''}${esc(fmtTime(w.start))}–${esc(fmtTime(w.end))}${w.id === live ? '<span class="tagnow">In progress</span>' : ''}</small></span><button data-w="${esc(w.id)}">Open</button></header>${timeline(w)}</article>`; };
 function renderHistory() {
   for (const b of $('hTab').children) b.setAttribute('aria-pressed', b.dataset.t === hTab);
   $('hSelect').hidden = $('hStar').hidden = hTab === 'workouts';
@@ -2876,7 +2897,7 @@ $('hList').addEventListener('click', e => {
   if (selecting) { const c = b.parentElement.querySelector('[data-sel]'); c.checked = !c.checked; c.dispatchEvent(new Event('change', { bubbles: true })); }
   else openReport(b.dataset.id);
 });
-hEx.onchange = renderHistory;
+hEx.onchange = () => { selected.clear(); paintSelect(); renderHistory(); }; // never delete ticked sets you can no longer see
 hStar.onclick = () => { hStar.setAttribute('aria-pressed', hStar.getAttribute('aria-pressed') !== 'true'); renderHistory(); };
 
 /* sync set-up */
@@ -2907,9 +2928,10 @@ $('syncD').addEventListener('submit', async e => {
 });
 
 $('exportBtn').onclick = () => {
-  const json = JSON.stringify({ app: 'form-coach', version: 2, sets: saved, workouts: [...wMeta.values()], programs: [...progs.values()] }, (k, v) => v instanceof Float32Array ? { f32: Array.from(v, x => Math.round(x * 1e4) / 1e4) } : v);
+  // one piece per set: a single long text runs out of room after a few hundred sets
+  const say = o => JSON.stringify(o, (k, v) => v instanceof Float32Array ? { f32: Array.from(v, x => Math.round(x * 1e4) / 1e4) } : v), json = ['{"app":"form-coach","version":2,"workouts":', say([...wMeta.values()]), ',"programs":', say([...progs.values()]), ',"sets":[', ...saved.flatMap((x, i) => i ? [',', say(x)] : [say(x)]), ']}'];
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+  a.href = URL.createObjectURL(new Blob(json, { type: 'application/json' }));
   a.download = `form-coach-backup-${new Date().toLocaleDateString('en-CA')}.json`;
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
@@ -2923,7 +2945,7 @@ $('importFile').onchange = async e => {
     if (data.app !== 'form-coach' || !Array.isArray(data.sets)) throw 0;
     let n = 0;
     for (const s of data.sets) if (s?.id && EX[s.ex] && Array.isArray(s.reps) && !byId(s.id)) { rateSet(s); await DB.put(s); saved.push(s); n++; } // sets already here are left alone
-    for (const m of data.workouts || []) if (m?.id && m.kind === 'workout' && !wMeta.has(m.id)) await setMeta(m.id, { name: String(m.name || '').slice(0, 60), done: !!m.done });
+    for (const m of data.workouts || []) if (m?.id && m.kind === 'workout' && !wMeta.has(m.id)) await setMeta(m.id, { name: String(m.name || '').slice(0, 60), done: !!m.done, ...(m.prog ? { prog: String(m.prog) } : {}) });
     for (const m of data.programs || []) { const q = m?.id && !progs.has(m.id) && cleanProg(m); if (q) await saveProg(q); }
     await linkSets();
     toast(`Imported ${n} new set${n === 1 ? '' : 's'}`); renderHistory();
@@ -3023,7 +3045,7 @@ function paintFive() {
       : z.blank && u === 'kg' ? `<span>Needs the weight on a set of 10 reps or fewer.</span><button data-fset="${esc(z.blank.id)}">Open last set</button>` : `<span>No ${esc(EX[ex].name.toLowerCase())} sets yet${u === 'kg' ? '. Needs a set of 10 reps or fewer, with the weight' : ''}.</span><button data-fgo="${ex}">Train it</button>`; }
   $('hFive').innerHTML = `<div class="five">${all.map(([f, z]) => `<button data-five="${f[0]}" aria-expanded="${fivePick === f[0]}"><span>${f[1]}</span><b class="${z.v == null ? 'z' : ''}">${z.v != null ? Math.round(z.v) : z.old ? Math.round(z.old.v) : '–'}</b><small>${sub(f, z)}</small></button>`).join('')}</div>${more ? `<div class="fived">${more}</div>` : ''}<p class="fnote">Best of the last ${RECENT} days. Bench, squat and deadlift: about the most you could lift once${all.some(q => q[1].d) ? `. Change over ${SINCE} days` : ''}</p>`;
 }
-$('hFive').onclick = async e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.fset) return openReport(b.dataset.fset); if (b.dataset.fgo) { showPage('train'); await selectExercise(b.dataset.fgo); return; }
+$('hFive').onclick = async e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.fset) return openReport(b.dataset.fset); if (b.dataset.fgo) { showPage('train'); pickEx(b.dataset.fgo); return; }
   if (!b.dataset.five) return; const k = b.dataset.five; fivePick = fivePick === k ? null : k; paintFive(); $('hFive').querySelector(`[data-five="${k}"]`)?.focus({ preventScroll: true }); };
 function renderHome() {
   const w = allWorkouts()[0], d = w && Math.round((new Date().setHours(0, 0, 0, 0) - new Date(w.start).setHours(0, 0, 0, 0)) / DAY);
@@ -3104,24 +3126,29 @@ async function openCam() {
 $('camSel').onchange = async e => { camId = e.target.value; store.set('cam', camId); if (!running) return; try { await openCam(); openGate(); } catch { cue('Could not switch camera', 'bad'); } };
 navigator.mediaDevices?.addEventListener?.('devicechange', async () => { if (running && !PHONE) { const all = await cams(), on = $('camSel').value; $('camSel').innerHTML = all.map((d, i) => `<option value="${esc(d.deviceId)}" ${d.deviceId === on ? 'selected' : ''}>${esc(d.label.replace(/ \([0-9a-f:]+\)$/i, '') || 'Camera ' + (i + 1))}</option>`).join(''); } });
 let wake = null;
+async function stayAwake() { try { wake = await navigator.wakeLock?.request('screen'); if (!running && !starting) wake?.release(); } catch {} }
+let goId = 0; // cancelling while the camera or tracker is still loading
+const letGo = () => { stream?.getTracks().forEach(t => t.stop()); stream = null; $('go').disabled = false; starting = false; };
 $('go').onclick = async () => {
-  const go = $('go'); go.disabled = true; starting = true; paintFinish();
+  const go = $('go'), me = ++goId; go.disabled = true; starting = true; paintFinish();
   say('');
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera is not available here. Open the app from its https:// link or Home Screen icon.');
     await openCam();
-    if (!landmarker) await loadModel();
+    if (me === goId && !landmarker) await loadModel();
+    if (me !== goId) { if (!starting) letGo(); return; }
     $('startBox').hidden = true; $('countBox').hidden = false; $('read').hidden = !DEBUG; $('dial').hidden = DEBUG;
     $('flip').disabled = false; $('stop').disabled = $('finEx').disabled = false;
-    try { wake = await navigator.wakeLock?.request('screen'); } catch {}
+    stayAwake();
     running = true; starting = false; $('loadMsg').textContent = ''; $('restp').hidden = true; openGate(); paintFinish(); if (voiceOn) say('Step back until I can see you');
     requestAnimationFrame(loop);
   } catch (e) {
-    $('loadMsg').textContent = e.name === 'NotAllowedError' ? 'Camera permission was blocked – allow it in your browser settings and try again.' : e.message || String(e);
-    go.disabled = false; starting = false; paintFinish();
+    if (me !== goId) return; letGo();
+    $('loadMsg').textContent = e.name === 'NotAllowedError' ? 'Camera permission was blocked – allow it in your browser settings and try again.' : navigator.onLine === false || /fetch|import|network/i.test(e.message) ? 'Could not load body tracking. Check your connection and try again' : e.message || String(e);
+    paintFinish();
   }
 };
-$('flip').onclick = async () => { facing = facing === 'user' ? 'environment' : 'user'; try { await openCam(); openGate(); } catch { cue('Could not switch camera', 'bad'); } };
+$('flip').onclick = async () => { const was = facing; facing = facing === 'user' ? 'environment' : 'user'; try { await openCam(); openGate(); } catch { facing = was; try { await openCam(); } catch {} cue('Could not switch camera', 'bad'); } };
 $('stop').onclick = () => finishWorkout();
 async function stopCam() {
   running = false; gate = null; resting = null; paintRest(); $('cd').hidden = true; stream?.getTracks().forEach(t => t.stop()); stream = null;
@@ -3131,12 +3158,17 @@ async function stopCam() {
   if (cur.reps.length) await endSet(false);
 }
 
+function turned() {
+  if (cur.reps.length) endSet(false); // the phone was picked up
+  W = cv.width = vid.videoWidth; H = cv.height = vid.videoHeight; refs.reset(); resetCounter(); centreWin.length = 0; guideKey = ''; if (tape) startTape();
+}
 let frames = 0, fpsT = performance.now();
 function loop() {
   if (!running) return;
   requestAnimationFrame(loop);
   if (mode === 'replay' || page !== 'train') return;
   if (vid.readyState < 2 || vid.currentTime === lastT) return;
+  if (vid.videoWidth && (vid.videoWidth !== W || vid.videoHeight !== H)) turned();
   lastT = vid.currentTime;
   const now = performance.now();
   const res = landmarker.detectForVideo(vid, now);
@@ -3360,7 +3392,7 @@ SYNC.paint();
 window.__fc = { SYNC, progs, activeProg, startProg, sess, saveSess, editItem, deleteSets, GROUPS, goalOf, restOf, aimReps, nextExercise, get mode() { return mode; }, get rest() { return resting; }, skipGate: () => { gate = null; goAt = performance.now(); resetCounter(); }, removeRep, strength, FIVE, weekSets, oneMax, maxes, lastKg, radarCurve, speedOf, speeds, lostSpeed, reread, labCheck, labLoad, labFrame, labUndo, keepPicture, widgetText, workoutOf, deepReps, sampleAt, get clip() { return clip; }, clipVid, enterReplay, fakeRun: v => { running = v; $('startBox').hidden = v; $('countBox').hidden = !v; }, get resting() { return resting; }, paintRest, store, dial: () => dialV, drawNow: (f, A) => { drawFrame({ lm: f.lm, mir: false, lr: lrShow }, A, true, exKey, null); drawDial(dialV, dialLast, exKey); }, bothSidesAngles, startTape, get tape() { return tape; }, clipReady, get replayT() { return rT; }, openGate, get gated() { return !!gate; }, get viewState() { return { frontOn, viewScore }; }, stats, setEx: k => { exKey = k; }, smoothLive, openWorkout, wMeta, allWorkouts, get tier() { return { tier, busy: tierBusy, ms: [...tierMs] }; }, processFrame, EX, FAULTS, analyse, joints, makeCounter, get cur() { return cur; }, endSet, openReport, showPage, get saved() { return saved; }, DB,
   setWH: (w, h) => { W = w; H = h; cv.width = w; cv.height = h; cur.rec.W = w; cur.rec.H = h; },
   flush: () => flushReps(),
-  selectExercise: async k => { if (k === exKey) { editItem(k); resetCounter(); renderTrain(); return; } exKey = k; editItem(k); store.set('ex', k); for (const c of chips.children) c.setAttribute('aria-pressed', c.dataset.k === k); await endSet(false); cur.ex = k; resetCounter(); renderTrain(); } };
+  selectExercise: async k => { if (k === exKey) { editItem(k); resetCounter(); renderTrain(); return; } await endSet(false); exKey = k; editItem(k); store.set('ex', k); for (const c of chips.children) c.setAttribute('aria-pressed', c.dataset.k === k); cur.ex = k; resetCounter(); renderTrain(); } };
 }
 </script>
 </body>
