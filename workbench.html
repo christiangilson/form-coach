@@ -885,7 +885,7 @@ const EX = {
     live: C => {
       if (!C.lr) return Math.abs(lean(C.j.h, C.j.s)) > 50 ? 'sq_lean' : null;
       const an = Math.abs(C.L.a.x - C.R.a.x); // front-on: knees should stay at least as wide as the feet once you're down
-      return (C.lr.l + C.lr.r) / 2 < 125 && an > .4 * Math.abs(C.L.s.x - C.R.s.x) && Math.abs(C.L.k.x - C.R.k.x) < .8 * an ? 'sq_cave' : null;
+      return viewScore > .6 && (C.lr.l + C.lr.r) / 2 < 125 && an > .4 * Math.abs(C.L.s.x - C.R.s.x) && Math.abs(C.L.k.x - C.R.k.x) < .8 * an ? 'sq_cave' : null;
     },
     end: (r, out) => { if (!r.data.depth && r.minV > DIAL.squat.hi) out.push('sq_depth'); },
     partialTip: 'Sit lower before standing back up.'
@@ -1053,13 +1053,13 @@ const EX = {
     partialTip: 'Push your hips further back until your hamstrings stretch.'
   },
   pullup: {
-    name: 'Pull-up', label: 'Elbows', setup: 'Face the camera, or back to it. Your hands on the bar down to your chest in the picture. Hips and legs can be out of it.',
+    name: 'Pull-up', label: 'Elbows', setup: 'Behind you at an angle works best. In front is fine too. Your hands on the bar down to your chest in the picture. Hips and legs can be out of it.',
     need: ['s', 'e', 'w'], both: true, rom: { label: 'Elbow angle at the top', pick: 'min', better: 'lower' },
-    metric: C => (ang(C.L.s, C.L.e, C.L.w) + ang(C.R.s, C.R.e, C.R.w)) / 2,
+    metric: C => elbowBoth(C),
     home: v => v > 150, start: v => v < 140,
     away: (v, C) => C.nose.y < (C.L.w.y + C.R.w.y) / 2 + .02 * H,
     track: (C, r) => { if (!okJ(C.L, 'h') || !okJ(C.R, 'h')) return; const x = (C.L.h.x + C.R.h.x) / 2; r.data.lo = Math.min(r.data.lo ?? x, x); r.data.hi = Math.max(r.data.hi ?? x, x); r.data.sw = dist(C.L.s, C.R.s); },
-    live: C => Math.abs(ang(C.L.s, C.L.e, C.L.w) - ang(C.R.s, C.R.e, C.R.w)) > 25 ? 'pl_uneven' : null,
+    live: C => squareOn(C) && Math.abs(ang(C.L.s, C.L.e, C.L.w) - ang(C.R.s, C.R.e, C.R.w)) > 25 ? 'pl_uneven' : null,
     end: (r, out) => { if (r.data.hi - r.data.lo > .5 * r.data.sw) out.push('pl_swing'); },
     partialTip: 'Pull until your chin is over the bar, then lower to straight arms.'
   },
@@ -1087,14 +1087,18 @@ const mean2 = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 const bothSides = (C, ks, fn) => mean2([C.L, C.R].filter(j => okJ(j, ...ks)).map(fn));
 const upright = (C, R, f) => (okJ(C.b, 's', 'h') && C.b.h.y - C.b.s.y > f * R.torsoLong) || (!okJ(C.b, 'h') ? C.nose.v > .4 && okJ(C.b, 's') && C.b.s.y - C.nose.y > .3 * (R.sw || 1e9) : C.tv != null && C.tv > .78);
 const lying = (C, R) => (okJ(C.b, 's', 'h') && C.b.h.y - C.b.s.y < .45 * R.torsoLong) || (C.tv != null && C.tv < .5);
+// both arms clear and the shoulders square to the camera: only then can left and right be compared
+const squareOn = C => okJ(C.L, 's', 'e', 'w') && okJ(C.R, 's', 'e', 'w') && Math.min(C.L.w.v, C.R.w.v, C.L.e.v, C.R.e.v) > .6 && refs.get('sw') > .52 * refs.get('arm');
 const hanging = C => bothSides(C, ['s', 'w'], j => j.w.y < j.s.y ? 1 : 0) > .5;
 const slope = (C, R) => okJ(C.b, 's', 'h') && R.torsoLong ? (C.b.h.y - C.b.s.y) / R.torsoLong : null; // 1 = standing, 0 = flat
 const raisedArm = C => { const off = j => okJ(j, 's', 'w') ? Math.abs(j.w.y - j.s.y) : 1e9; return off(C.L) <= off(C.R) ? C.L : C.R; }; // the arm held at shoulder height; the other one hangs
 const reachOut = (C, arm) => { const j = raisedArm(C), o = j === C.L ? C.R : C.L; return (j.w.x - j.s.x) * Math.sign(j.s.x - o.s.x || 1) / arm; }; // hand out to the side: 1 = full arm, below 0 = across the body
 /* Lying presses. Plates and dumbbells hide the hands, so the tracker marks them "not sure" even when it has them in the right place, and one of the two
    arms is often a wild guess. So nothing is thrown away: both arms count, weighted by how sure the tracker is and how little each one jumps about. */
-const PRESS = new Set(['bench', 'incline']), armSeen = {};
-const resetArms = () => { delete armSeen.l; delete armSeen.r; };
+const PRESS = new Set(['bench', 'incline']), HIDDEN = new Set([...PRESS, 'pullup']), armSeen = {}; // HIDDEN: lifts where an arm or the hands are often out of sight
+const resetArms = () => { delete armSeen.l; delete armSeen.r; bodyPath.length = 0; };
+const armW = k => armSeen[k] ? ((armSeen[k].v + .03) / (armSeen[k].n + .04)) ** 2 : 1;
+const elbowBoth = C => { const a = ang(C.L.s, C.L.e, C.L.w), b = ang(C.R.s, C.R.e, C.R.w), x = armW('l'), y = armW('r'); return (a * x + b * y) / (x + y); };
 function pressSig(C, R) {
   let z = 0, w = 0; if (!(R.arm > 0)) return null;
   for (const [k, J] of [['l', C.L], ['r', C.R]]) {
@@ -1166,9 +1170,8 @@ const COUNTING = {
     sig: (C, R) => okJ(C.b, 's', 'a') ? (C.b.s.y - C.b.a.y) / R.chain : null,
     ready: (C, R, v) => upright(C, R, .6) && v < -.86 && 'top', inPose: (C, R) => !lying(C, R) || upright(C, R, .3) },
   pullup: { view: null, count: { A0: .6, floor: .18, still: .06, maxAmp: 1.4, std: true },
-    sig: (C, R) => bothSides(C, ['s', 'w'], j => (j.w.y - j.s.y) / R.arm),
-    ready: (C, R, v) => okJ(C.L, 'w') && okJ(C.R, 'w') && C.L.w.y < C.nose.y && C.R.w.y < C.nose.y && v < -.7 && 'top',
-    inPose: C => bothSides(C, ['s', 'w'], j => j.w.y < j.s.y ? 1 : 0) > .5 },
+    sig: pressSig, // works from the front, from behind or at an angle, with one arm or the hands hidden
+    ready: (C, R, v) => v < -.7 && 'top', inPose: (C, R, v) => v < .35 },
   // shoulders sinking towards hands that stay put on the bars
   dip: { view: 'side', count: { A0: .5, floor: .15, still: .07, maxAmp: 1.15, std: true },
     sig: (C, R) => okJ(C.b, 's', 'w') ? (C.b.s.y - C.b.w.y) / R.arm : null,
@@ -1393,8 +1396,8 @@ function bodyIcon(ex, h = 26, seen) { // seen: what the camera can see right now
   return `<svg class="bi" width="${h * .6}" height="${h}" viewBox="0 0 24 40" fill="currentColor" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="4.2" r="3.7" stroke="none"${st(HEAD)}/><g stroke="none"><path d="M6.6 9.4h10.8a1.6 1.6 0 0 1 1.6 1.6l-1.3 5.2H6.3L5 11a1.6 1.6 0 0 1 1.6-1.6z"${st(up)}/><path d="M6.6 17.2h10.8l.5 5.3H6.1z"${st(HIPS)}/></g><g fill="none" stroke-width="2.7"><path d="M3.4 12.2 1.9 21M20.6 12.2 22.1 21"${st(HANDS, 1)}/><path d="M8.6 25v3.4M15.4 25v3.4"${st(leg, 1)}/><path d="M8.6 30.6v3.6M15.4 30.6v3.6"${st(ANKLES, 1)}/><path d="M8.4 38H6M15.6 38H18" opacity=".26"/></g></svg>`;
 }
 /* Where the camera goes, so moving it between exercises is the exception. */
-const SPOT = { side: 'Side-on to the camera', front: 'Face the camera' }, LOW = { pushup: 'floor', bench: 'bench', incline: 'bench' };
-const spotOf = ex => ({ at: LOW[ex] || 'standing', way: ex === 'pullup' ? 'front' : ex === 'kneeraise' ? 'side' : EX[ex].view });
+const SPOT = { back: 'Camera behind you, at an angle', side: 'Side-on to the camera', front: 'Face the camera' }, LOW = { pushup: 'floor', bench: 'bench', incline: 'bench' };
+const spotOf = ex => ({ at: LOW[ex] || 'standing', way: ex === 'pullup' ? 'back' : ex === 'kneeraise' ? 'side' : EX[ex].view });
 function spotText(ex, was) { const a = spotOf(ex), b = was && spotOf(was), way = ex === 'squat' ? 'Side-on or facing the camera' : SPOT[a.way]; return !b ? way : a.at !== b.at ? `Move the camera to ${a.at === 'standing' ? 'hip height' : a.at === 'floor' ? 'the floor' : 'bench height'}. ${way}` : `Camera stays where it is. ${way}`; }
 const needText = ex => { const t = GUIDE[ex].see.join(', '); return t[0].toUpperCase() + t.slice(1); };
 
@@ -1593,14 +1596,14 @@ function trackForm(rp, v, C, t, lm, viewOk, dim) {
 function repCounted(e) {
   const ex = EX[exKey];
   if (!rep) rep = newRep(e.t0);
-  rep.t1 = e.t; rep.extra = e.extra || 0; rep.amp = e.amp; rep.half = e.half; rep.tentative = e.tentative;
+  rep.t1 = e.t; rep.extra = e.extra || 0; rep.amp = e.amp; rep.half = e.half; rep.tentative = e.tentative; rep.unsure = e.unsure && !e.half;
   if (e.half) {
     rep.entry = { partial: true, faults: ['partial'], t0: rep.t0, t1: e.t, dur: (e.t - rep.t0) / 1000 };
     cue('Half rep – not counted. ' + ex.partialTip, 'bad'), say('Half rep. ' + ex.partialTip);
   } else {
     const n = cur.reps.filter(r => !r.partial).length + 1;
     rep.entry = { n, pending: true, faults: [], t0: rep.t0, t1: e.t, dur: (e.t - rep.t0) / 1000, tentative: e.tentative || undefined };
-    const told = n + (cur.fix || 0), full = planSet(exKey)?.reps === told; cue(full ? `${told} reps: target reached` : `Rep ${told}`, 'good'); say(full ? `${told}. Target reached` : String(told));
+    const told = n + (cur.fix || 0), full = planSet(exKey)?.reps === told; cue(full ? `${told} reps: target reached` : `Rep ${told}`, 'good'); if (!rep.unsure) say(full ? `${told}. Target reached` : String(told));
   }
   if (rep.spot) rep.entry.at = { x: midOf(rep.spot.map(p => p[0])), z: midOf(rep.spot.map(p => p[1])), amp: e.amp };
   cur.reps.push(rep.entry);
@@ -1610,6 +1613,7 @@ function repCounted(e) {
 }
 function scoreRep(rp) {
   const ex = EX[exKey], E = rp.entry; if (!E) return;
+  if (rp.unsure) { if (!wentBack(rp)) { const i = cur.reps.indexOf(E); if (i >= 0) cur.reps.splice(i, 1); let n = 0; for (const q of cur.reps) if (!q.partial) q.n = ++n; cue(''); renderTrain(); return; } say(String((E.n || 0) + (cur.fix || 0))); }
   const key = { lm: rp.best, mir: facing === 'user', img: rp.hasImg ? rp.kc.toDataURL('image/jpeg', .72) : null };
   Object.assign(E, { rom: Math.round(ex.rom.pick === 'min' ? rp.minV : rp.maxV), dial: rp.dialExt == null ? undefined : Math.round(rp.dialExt), key, fk: rp.fk });
   if (rp.dim > .5 * rp.frames) { E.rom = null; delete E.dial; } // arm hidden: the rep counts, its angle isn't known
@@ -1627,7 +1631,7 @@ function scoreRep(rp) {
     ex.end(rp, out, rp.t1);
     if (!rp.reached && ex.away && !out.some(f => /depth/.test(f))) out.push('short');
   }
-  if (rp.t1 - rp.t0 < (ex.minDur || 1000)) out.push('tempo');
+  if (forTime()) E.race = 1; else if (rp.t1 - rp.t0 < (ex.minDur || 1000)) out.push('tempo');
   E.faults = out;
   checkRep(E, exKey);
   const sp = speedOf(cur, E); if (sp) E.sp = sp;
@@ -1712,7 +1716,7 @@ const FRONT_SIDES = { press: ['s', 'e', 'w'], pullup: ['s', 'e', 'w'] };
 function bothSidesAngles(C, lm, wl, exk, r = n => refs.get(n)) {
   const one = sd => {
     const J = C[sd === 'l' ? 'L' : 'R'], k = FRONT_SIDES[exk];
-    if (k) return okJ(J, ...k) ? ang(J[k[0]], J[k[1]], J[k[2]]) : null;
+    if (k) return okJ(J, ...k) && (exk !== 'pullup' || squareOn(C)) ? ang(J[k[0]], J[k[1]], J[k[2]]) : null;
     if (!EX[exk].front || !frontOn || !okJ(J, 'h', 'k', 'a')) return null;
     // Known limb length + its size in the picture = how far it points towards the camera (Taylor 2000).
     // At the knee both thigh and shin run back, away from the camera, so the 3D angle follows directly.
@@ -1744,7 +1748,7 @@ function analyse(lm, exk, sticky) {
     side = lockedSide || best;
   }
   const both = ex.both || (ex.front && (sticky ? frontOn : lookFront(lm)));
-  const ok = PRESS.has(exk) ? Math.max(lm[11].visibility ?? 1, lm[12].visibility ?? 1) > .5 : ex.both ? Math.min(vl, vr) > .5 : (side === 'l' ? vl : vr) > .5;
+  const ok = HIDDEN.has(exk) ? Math.max(lm[11].visibility ?? 1, lm[12].visibility ?? 1) > .5 : ex.both ? Math.min(vl, vr) > .5 : (side === 'l' ? vl : vr) > .5;
   const sides = both && Math.min(vl, vr) > .4 ? ['l', 'r'] : [side];
   const active = new Set();
   if (ok) sides.forEach(sd => ex.need.forEach(k => active.add(SIDE[sd][k])));
@@ -2426,6 +2430,17 @@ const widgetData = w => ({ at: new Date().toISOString(), five: FIVE.map(f => { c
   ...(w ? { start: new Date(w.start).toISOString(), end: new Date(w.end).toISOString() } : {}),
   sets: (w?.sets || []).map(s => { const st = stats([s]), n = (v, d) => v == null || isNaN(v) ? null : +v.toFixed(d); return { name: EX[s.ex].name, reps: setReps(s), kg: s.kg || 0, secs: n(st.dur, 1), angle: keyUnit(s.ex) === '°' ? n(st.key, 0) : null, balance: st.balN ? n(st.bal, 1) : null }; }) });
 const widgetText = w => 'Update my "Latest workout" widget. Replace its data.json with this:\n' + JSON.stringify(widgetData(w));
+/* One workout with everything the camera tracked (body points, never video or photos), small enough to attach in a chat. */
+async function workoutFile(w) {
+  const gz = await SYNC.pack({ app: 'form-coach', version: 2, name: wName(w), sets: w.sets }); let o = ''; for (let i = 0; i < gz.length; i += 32766) o += btoa(String.fromCharCode(...gz.subarray(i, i + 32766)));
+  return new File([`FORMCOACH-GZ64\n${o}`], `form-coach-${wName(w).toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${new Date(w.start).toLocaleDateString('en-CA')}.txt`, { type: 'text/plain' });
+}
+async function sendToClaude(w) {
+  toast('Preparing the file'); let f; try { f = await workoutFile(w); } catch (e) { console.warn(e); toast('Could not make the file'); return; }
+  const save = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); toast('Saved to Downloads. Attach it in the chat'); };
+  if (!navigator.canShare?.({ files: [f] })) return save();
+  try { await navigator.share({ files: [f] }); } catch (e) { if (e.name === 'NotAllowedError') toast('File is ready', 'Share', () => navigator.share({ files: [f] }).catch(() => {})); else if (e.name !== 'AbortError') save(); }
+}
 async function sendToWidget(w) { const text = widgetText(w);
   try { if (PHONE && navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast('Copied. Paste it into Claude'); } } catch (e) { if (e.name !== 'AbortError') toast('Could not share that'); } }
 function renderWorkout() {
@@ -2458,6 +2473,7 @@ function renderWorkout() {
     <div class="ractions">
       ${live ? '<button class="big" id="wkGo" style="min-height:48px">NEXT SET</button><button id="wkDone">Finish workout</button>' : ''}
       <button id="wkProg">${w.prog && progs.has(w.prog) ? `Update ${esc(progs.get(w.prog).name)}` : 'Save as program'}</button>
+      <button id="wkFile">Send tracking to Claude</button>
       <button id="wkSend" ${LIVE.conf() ? 'hidden' : ''}>Send to widget</button>
       <button id="wkEdit" aria-pressed="${wkEdit}">${wkEdit ? 'Done editing' : 'Edit'}</button>
       ${wkEdit && before ? `<button id="wkJoin">Join with ${esc(fmtDate(before.start))}, ${esc(fmtTime(before.start))}</button>` : ''}
@@ -2466,7 +2482,7 @@ function renderWorkout() {
   const on = (id, fn) => { if ($(id)) $(id).onclick = fn; };
   on('wkGo', () => showPage('train')); on('wkDone', finishWorkout);
   on('wkReopen', () => jumpBack(w)); on('wkProg', () => editProg(progFrom(w)));
-  on('wkSend', () => sendToWidget(w));
+  on('wkSend', () => sendToWidget(w)); on('wkFile', () => sendToClaude(w));
   on('wkEdit', () => { wkEdit = !wkEdit; renderWorkout(); });
   on('wkDel', () => deleteSets(w.sets.map(s => s.id)));
   on('wkJoin', async () => {
@@ -2509,6 +2525,7 @@ function sess() {
 const saveSess = q => store.set('sess', q);
 const editItem = (ex, fn) => { const q = sess() || { at: Date.now(), id: null, items: [] }; let i = q.items.find(z => z.ex === ex); if (!i) q.items.push(i = newItem(ex)); fn?.(i); saveSess(q); };
 const activeProg = () => progs.get(sess()?.id) || null;
+const forTime = () => /cindy|amrap/i.test(activeProg()?.name || ''); // against the clock, so quick reps are the point
 const planItem = ex => sess()?.items.find(q => q.ex === ex);
 const nth = ex => doneSets(ex).filter(s => s.id !== cur.id).length; // sets done before the one you're on
 // a new weight for one set moves the later ones by the same amount
@@ -2625,7 +2642,7 @@ const MORE = { shrug: 'Lift your shoulders higher', fly: 'Bring your hands close
    Each check lands in one place: good (at least 8 in 10 reps right), improve, or not checked because the camera could not see it.
    [ what to say when it is right, what to do when it is not, joints it needs ] */
 const FORM = {
-  sq_lean: ['Chest up', 'Keep your chest up', ['s', 'h'], 'side'], sq_cave: ['Knees in line with your feet', 'Push your knees out', ['k', 'a'], 'front'],
+  sq_lean: ['Chest up', 'Keep your chest up', ['s', 'h'], 'side'], sq_cave: ['Knees in line with your feet', 'Push your knees out', ['k', 'a'], 'square'],
   pu_sag: ['Body in a straight line', 'Lift your hips into line', ['s', 'h', 'k']], pu_pike: ['Body in a straight line', 'Lower your hips into line', ['s', 'h', 'k']],
   cu_elbow: ['Elbow by your side', 'Keep your elbow by your side', ['s', 'e', 'h']], cu_swing: ['Body still', 'Keep your body still', ['s', 'h']], cu_ecc: ['Lowered under control', 'Lower the weight slowly', ['s', 'e', 'w']],
   pd_elbow: ['Elbows by your sides', 'Keep your elbows by your sides', ['s', 'e', 'h']], in_steep: ['Bench angle', 'Lower the bench a notch', ['s', 'h']], fl_bend: ['Elbow bend held', 'Keep the same slight bend in your elbows'],
@@ -2638,7 +2655,7 @@ const CHECKS = { squat: ['sq_lean', 'sq_cave'], pushup: ['pu_sag', 'pu_pike'], c
   sapd: ['sa_bend', 'sa_swing'], row: ['ro_up', 'ro_high'], kneeraise: ['kr_swing'], press: ['pr_uneven'], trapdl: ['dl_hips', 'dl_leanback'], shrug: ['sh_arms', 'sh_pause'], bench: ['be_wrist', 'be_bridge'], rdl: ['rdl_bar', 'rdl_knee'], pullup: ['pl_uneven', 'pl_swing'], dip: [] };
 const RANGE_FAULT = { squat: 'sq_depth', pushup: 'pu_depth', dip: 'dp_depth', bench: 'be_depth', trapdl: 'dl_knee' };
 const rangeGood = exk => ({ 'reps fully locked out': 'Full lockout', 'reps at full range': 'Full range', 'reps deep enough': 'Deep enough' })[targetWord(exk)];
-const tooFast = (r, exk) => r.dur < speedAim(exk)[0] * .8;
+const tooFast = (r, exk) => !r.race && r.dur < speedAim(exk)[0] * .8;
 const missed = (r, exk) => sweet(r, exk) != null && !onTarget(r, exk);
 // what one rep needs, in plain words. Empty = a good rep
 const repFix = (r, exk) => [...(missed(r, exk) ? [MORE[exk] || (DIAL[exk].pick === 'max' ? 'Finish with straight arms' : ['curl', 'pullup', 'bayes'].includes(exk) ? 'Bend your elbows more' : 'Go deeper')] : []), ...r.faults.filter(f => FORM[f]).map(f => FORM[f][1]), ...(tooFast(r, exk) ? ['Slow down'] : [])];
@@ -2649,7 +2666,7 @@ function couldSee(s, id) {
   const [, , js = EX[s.ex].need, side] = FORM[id], view = side || EX[s.ex].view, rs = fullReps(s), need = PRESS.has(s.ex) ? .5 : .4; let n = 0, ok = 0;
   for (const f of s.rec.frames) { if (!f.lm || !rs.some(r => f.t >= r.t0 && f.t <= r.t1)) continue; n++;
     const vis = q => js.every(k => f.lm[SIDE[q][k] * 3 + 2] > need); if (!(EX[s.ex].both ? vis('l') && vis('r') : vis('l') || vis('r'))) continue;
-    if (view && f.lm[SIDE.l.h * 3 + 2] > .4) { const w = isFront(f, s.rec.W, s.rec.H); if (view === 'side' ? w > .5 : w < .4) continue; } ok++; }
+    if (view && f.lm[SIDE.l.h * 3 + 2] > .4) { const w = isFront(f, s.rec.W, s.rec.H); if (view === 'side' ? w > .5 : w < (view === 'square' ? .6 : .4)) continue; } ok++; }
   return m[key] = n > 5 && ok / n > .6;
 }
 function formRead(sets) {
@@ -3615,7 +3632,7 @@ function updateRefs(C, t, refs = liveRefs(), exk = exKey) {
   if (okJ(j, 's', 'h')) { refs.push('torso', t, dist(j.s, j.h)); refs.push('torsoLong', t, dist(j.s, j.h), 30000); }
   if (okJ(j, 's', 'h', 'k', 'a')) refs.push('chain', t, dist(j.s, j.h) + dist(j.h, j.k) + dist(j.k, j.a));
   const arm = jj => dist(jj.s, jj.e) + dist(jj.e, jj.w);
-  const best = PRESS.has(exk) && ((armSeen.l?.v ?? C.L.w.v) >= (armSeen.r?.v ?? C.R.w.v) ? C.L : C.R);
+  const best = HIDDEN.has(exk) && ((armSeen.l?.v ?? C.L.w.v) >= (armSeen.r?.v ?? C.R.w.v) ? C.L : C.R);
   const armV = best ? arm(best) : both ? bothSides(C, ['s', 'e', 'w'], arm) : okJ(j, 's', 'e', 'w') ? arm(j) : null;
   if (armV) refs.push('arm', t, armV);
   if (okJ(C.L, 's') && okJ(C.R, 's')) refs.push('sw', t, dist(C.L.s, C.R.s));
@@ -3647,7 +3664,7 @@ function settled(C, R, t) {
    turn green once everything needed is in view, and fade out with the first rep. */
 const SEE = { knees: [[25], [26]], ankles: [[27], [28]], shoulders: [[11], [12]], hands: [[15], [16]], hips: [[23], [24]], head: [[0], [0]] };
 const TELL = { knees: "I can't see your knees. Step back or tilt the camera down", ankles: "I can't see your ankles. Step back or tilt the camera down", shoulders: "I can't see your shoulders. Step back or tilt the camera up", hands: "I can't see your hands. Step back a little", hips: "I can't see your hips. Step back", head: "I can't see your head. Step back or tilt the camera up", above: 'Leave room above your head. Step back a little' };
-function partsSeen(lm, exk) { const both = lm && (EX[exk].both || lookFront(lm)), inn = i => (lm[i].visibility ?? 1) > .5 && lm[i].x > .005 && lm[i].x < .995 && lm[i].y > .005 && lm[i].y < .985, seen = k => k === HANDS && PRESS.has(exk) ? i => lm[i].x > .005 && lm[i].x < .995 && lm[i].y > .005 && lm[i].y < .985 : inn; return Object.fromEntries(GUIDE[exk].see.map(k => { const [l, q] = lm ? SEE[k].map(a => a.every(seen(k))) : [false, false]; return [k, both ? l && q : l || q]; })); }
+function partsSeen(lm, exk) { const both = lm && (EX[exk].both || lookFront(lm)), inn = i => (lm[i].visibility ?? 1) > .5 && lm[i].x > .005 && lm[i].x < .995 && lm[i].y > .005 && lm[i].y < .985, seen = k => (k === HANDS || k === HEAD) && HIDDEN.has(exk) ? i => lm[i].x > .005 && lm[i].x < .995 && lm[i].y > .005 && lm[i].y < .985 : inn; return Object.fromEntries(GUIDE[exk].see.map(k => { const [l, q] = lm ? SEE[k].map(a => a.every(seen(k))) : [false, false]; return [k, both ? l && q : l || q]; })); }
 let checkKey = '';
 function paintCheck(lm) { const on = !!gate && running && mode === 'live' && !gate.count, box = $('check'); if (box.hidden === on) box.hidden = !on; if (!on) { checkKey = ''; return; }
   const z = partsSeen(lm, exKey), key = exKey + Object.values(z); if (key === checkKey) return; checkKey = key;
@@ -3655,7 +3672,7 @@ function paintCheck(lm) { const on = !!gate && running && mode === 'live' && !ga
 function missing(lm, exk) { // → the first thing that isn't in the picture, or null
   const g = GUIDE[exk], inn = i => (lm[i].visibility ?? 1) > .5 && lm[i].x > .005 && lm[i].x < .995 && lm[i].y > .005 && lm[i].y < .985, both = EX[exk].both || lookFront(lm);
   const inside = i => lm[i].x > .005 && lm[i].x < .995 && lm[i].y > .005 && lm[i].y < .985;
-  for (const k of g.see) { const [l, r] = SEE[k].map(a => a.every(k === HANDS && PRESS.has(exk) ? inside : inn)); if (!(both ? l && r : l || r)) return k; }
+  for (const k of g.see) { const [l, r] = SEE[k].map(a => a.every((k === HANDS || k === HEAD) && HIDDEN.has(exk) ? inside : inn)); if (!(both ? l && r : l || r)) return k; }
   if (g.above) for (const [a, b, c] of [[11, 13, 15], [12, 14, 16]]) { const d = (p, q) => Math.hypot((lm[p].x - lm[q].x) * W, (lm[p].y - lm[q].y) * H); if (lm[a].y * H - .95 * (d(a, b) + d(b, c)) < 0) return 'above'; }
   return null;
 }
@@ -3723,6 +3740,23 @@ function trackFeet(rp, C) {
   e.x += .15 * (a.x - e.x); e.y += .15 * (a.y - e.y); e.x0 = Math.min(e.x0, e.x); e.x1 = Math.max(e.x1, e.x); e.y0 = Math.min(e.y0, e.y); e.y1 = Math.max(e.y1, e.y);
   rp.feetMoved = Math.hypot(e.x1 - e.x0, e.y1 - e.y0) / T;
 }
+/* With the hands fixed on the bar it is the body that moves. Getting on and off a dip bar bends and straightens the arms too, but then the hands
+   move and the shoulders don't go down and back up. So a rep only counts if the shoulders really made the trip, both ways. */
+const FIXED = { dip: 1, pullup: -1 }, bodyPath = [];
+function trackBody(C, now) { if (!FIXED[exKey] || !(Math.max(C.L.s.v, C.R.s.v) > .4)) return; bodyPath.push([now, (C.L.s.y * C.L.s.v + C.R.s.y * C.R.s.v) / (C.L.s.v + C.R.s.v)]); while (bodyPath.length > 900) bodyPath.shift(); }
+function bodyMoved(e) {
+  const d = FIXED[exKey], arm = refs.get('arm'); if (!d || !(arm > 0)) return true; const q = bodyPath.filter(p => p[0] >= e.t0 - 120 && p[0] <= e.t); if (q.length < 6) return true;
+  const y = q.map(p => p[1] * d); let k = 0; y.forEach((v, i) => { if (v > y[k]) k = i; });
+  const near = (a, up) => a.length ? [...a].sort((x, z) => up ? z - x : x - z)[Math.min(2, a.length - 1)] : y[k], top = near(y, 1), go = e.amp * arm; // third most extreme, so one bad frame can't decide
+  if (top - near(y.slice(0, k + 1)) < .35 * go) return false;
+  e.unsure = top - near(y.slice(k)) < .3 * go; // not back up yet: look again in a moment (wentBack)
+  return true;
+}
+function wentBack(rp) { // did the shoulders come back after the turn, or had you let go of the bar?
+  const d = FIXED[exKey], go = rp.amp * refs.get('arm'), q = bodyPath.filter(p => p[0] >= rp.t0 && p[0] <= rp.t1 + 950); if (!d || !(go > 0) || q.length < 6) return true;
+  let i = 0; q.forEach((p, k) => { if (p[0] <= rp.t1 && p[1] * d > q[i][1] * d) i = k; });
+  const after = q.slice(i).map(p => p[1] * d).sort((a, b) => a - b); return q[i][1] * d - after[Math.min(2, after.length - 1)] > .4 * go;
+}
 /* Lifts done standing on one spot: if your body crosses the picture or gets much bigger or smaller, you're walking, not lifting. */
 const STAY_F = new Set(['fly', 'latraise', 'revfly', 'press', 'shrug']), STAY_S = new Set(['curl', 'bayes', 'pushdown', 'sapd']);
 function trackSpot(rp, C) {
@@ -3764,7 +3798,7 @@ function processFrame(lm, wl, now) {
     // body-length scale: frozen once counting starts, so it can't drift mid-set
     const R = counter.state.armed && frozenR ? frozenR : (frozenR = null, updateRefs(C, now));
     if (A.ok) {
-      viewOk = viewCheck(C); dim = PRESS.has(exKey) && Math.min(C.j.e.v, C.j.w.v) < .5; if (!ex.front) frontOn = false;
+      viewOk = viewCheck(C); dim = PRESS.has(exKey) ? Math.min(C.j.e.v, C.j.w.v) < .5 : exKey === 'pullup' && Math.max(Math.min(C.L.e.v, C.L.w.v), Math.min(C.R.e.v, C.R.w.v)) < .5; trackBody(C, now); if (!ex.front) frontOn = false;
       C.lr = bothSidesAngles(C, lm, wl, exKey);
       lrShow = C.lr && lrShow ? { l: lrShow.l * .75 + C.lr.l * .25, r: lrShow.r * .75 + C.lr.r * .25 } : C.lr;
       const v = ex.metric(C);
@@ -3793,10 +3827,10 @@ function processFrame(lm, wl, now) {
   if (ev.abort) rep = null;
   if (rep && C) { trackFeet(rep, C); trackSpot(rep, C); }
   // not a rep: walking about, or a movement far too small for this lift
-  if (ev.rep && (walkedIn(rep) || (rep?.feetMoved ?? 0) > FEET_MAX || ev.rep.amp < MIN_SWING * ex.count.A0)) { rep = null; ev.rep = null; }
+  if (ev.rep && (!bodyMoved(ev.rep) || walkedIn(rep) || (rep?.feetMoved ?? 0) > FEET_MAX || ev.rep.amp < MIN_SWING * ex.count.A0)) { rep = null; ev.rep = null; }
   if (ev.rep && ex.count.kneeLimit && rep?.legMin < ex.count.kneeLimit) { rep = null; ev.rep = null; }
   // shallower than usual AND short of the lift's standard (lockout, chin over bar, depth) with the camera where it needs to be → half rep
-  if (ev.rep && !ev.rep.half && rep && ex.count.std && ex.away && rep.frames && rep.viewOk / rep.frames > .6 && !rep.reached && ev.rep.amp < .8 * counter.state.typ) ev.rep.half = true;
+  if (ev.rep && !ev.rep.half && rep && ex.count.std && ex.away && rep.frames && rep.viewOk / rep.frames > .6 && !((rep.dim || 0) > .3 * rep.frames) && !rep.reached && ev.rep.amp < .8 * counter.state.typ) ev.rep.half = true;
   if (ev.rep?.shortStart && partWay()) { rep = null; ev.rep = null; }
   if (ev.rep) repCounted(ev.rep);
   if (ev.disarmed) { settlePending(); dropTentative(); }
@@ -3831,7 +3865,7 @@ navigator.storage?.persist?.().catch(() => {});
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) $('loadMsg').textContent = 'Camera is not available here. Open the app from its https:// link in Safari or Chrome, or from the Home Screen icon.';
 SYNC.paint(); LIVE.paint();
-window.__fc = { LIVE, formRead, trimEnds, missing, SYNC, progs, activeProg, startProg, sess, saveSess, editItem, deleteSets, GROUPS, goalOf, restOf, aimReps, nextExercise, get mode() { return mode; }, get rest() { return resting; }, skipGate: () => { gate = null; goAt = performance.now(); resetCounter(); }, removeRep, strength, FIVE, weekSets, oneMax, maxes, lastKg, radarCurve, speedOf, speeds, lostSpeed, reread, labCheck, labLoad, labFrame, labUndo, keepPicture, widgetText, workoutOf, sampleAt, get clip() { return clip; }, clipVid, enterReplay, fakeRun: v => { running = v; $('startBox').hidden = v; $('countBox').hidden = !v; }, get resting() { return resting; }, paintRest, store, dial: () => dialV, drawNow: (f, A) => { drawFrame({ lm: f.lm, mir: false, lr: lrShow }, A, true, exKey, null); drawDial(dialV, dialLast, exKey); }, bothSidesAngles, startTape, get tape() { return tape; }, clipReady, get replayT() { return rT; }, openGate, get gated() { return !!gate; }, get viewState() { return { frontOn, viewScore }; }, stats, setEx: k => { exKey = k; }, smoothLive, openWorkout, wMeta, allWorkouts, get tier() { return { tier, busy: tierBusy, ms: [...tierMs] }; }, processFrame, EX, FAULTS, analyse, joints, makeCounter, get cur() { return cur; }, endSet, openReport, showPage, get saved() { return saved; }, DB,
+window.__fc = { LIVE, workoutFile, formRead, trimEnds, missing, SYNC, progs, activeProg, startProg, sess, saveSess, editItem, deleteSets, GROUPS, goalOf, restOf, aimReps, nextExercise, get mode() { return mode; }, get rest() { return resting; }, skipGate: () => { gate = null; goAt = performance.now(); resetCounter(); }, removeRep, strength, FIVE, weekSets, oneMax, maxes, lastKg, radarCurve, speedOf, speeds, lostSpeed, reread, labCheck, labLoad, labFrame, labUndo, keepPicture, widgetText, workoutOf, sampleAt, get clip() { return clip; }, clipVid, enterReplay, fakeRun: v => { running = v; $('startBox').hidden = v; $('countBox').hidden = !v; }, get resting() { return resting; }, paintRest, store, dial: () => dialV, drawNow: (f, A) => { drawFrame({ lm: f.lm, mir: false, lr: lrShow }, A, true, exKey, null); drawDial(dialV, dialLast, exKey); }, bothSidesAngles, startTape, get tape() { return tape; }, clipReady, get replayT() { return rT; }, openGate, get gated() { return !!gate; }, get viewState() { return { frontOn, viewScore }; }, stats, setEx: k => { exKey = k; }, smoothLive, openWorkout, wMeta, allWorkouts, get tier() { return { tier, busy: tierBusy, ms: [...tierMs] }; }, processFrame, EX, FAULTS, analyse, joints, makeCounter, get cur() { return cur; }, endSet, openReport, showPage, get saved() { return saved; }, DB,
   setWH: (w, h) => { W = w; H = h; cv.width = w; cv.height = h; cur.rec.W = w; cur.rec.H = h; },
   flush: () => flushReps(),
   selectExercise: async k => { if (k === exKey) { editItem(k); resetCounter(); renderTrain(); return; } await endSet(false); exKey = k; editItem(k); store.set('ex', k); for (const c of chips.children) c.setAttribute('aria-pressed', c.dataset.k === k); cur.ex = k; resetCounter(); renderTrain(); } };

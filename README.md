@@ -191,6 +191,10 @@ Every exercise also flags **half reps** (not counted) and **rushed reps**.
 
 ---
 
+### Sending a workout for tuning
+
+- Open a workout → **Send tracking to Claude**. One file with the body points, reps and weights. Never video or photos
+
 ### Live widget
 
 - Home → **Make the widget live**. Make a key, paste it, then send the message it gives you to Claude once
