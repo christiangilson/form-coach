@@ -1085,7 +1085,7 @@ const EX = {
 const okJ = (j, ...ks) => ks.every(k => j[k] && j[k].v > .4);
 const mean2 = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 const bothSides = (C, ks, fn) => mean2([C.L, C.R].filter(j => okJ(j, ...ks)).map(fn));
-const upright = (C, R, f) => (okJ(C.b, 's', 'h') && C.b.h.y - C.b.s.y > f * R.torsoLong) || (!okJ(C.b, 'h') ? C.nose.v > .4 && okJ(C.b, 's') && C.b.s.y - C.nose.y > .3 * (R.sw || 1e9) : C.tv != null && C.tv > .78);
+const upright = (C, R, f) => (okJ(C.b, 's', 'h') && C.b.h.y - C.b.s.y > f * R.torsoLong) || (!okJ(C.b, 'h') ? C.nose.v > .4 && okJ(C.b, 's') && C.b.s.y - C.nose.y > .3 * (R.sw || 1e9) : C.tv != null && C.tv > .78 && !C.headLow);
 const lying = (C, R) => (okJ(C.b, 's', 'h') && C.b.h.y - C.b.s.y < .45 * R.torsoLong) || (C.tv != null && C.tv < .5);
 // both arms clear and the shoulders square to the camera: only then can left and right be compared
 const squareOn = C => okJ(C.L, 's', 'e', 'w') && okJ(C.R, 's', 'e', 'w') && Math.min(C.L.w.v, C.R.w.v, C.L.e.v, C.R.e.v) > .6 && refs.get('sw') > .52 * refs.get('arm');
@@ -3621,7 +3621,7 @@ function buildC(lm, wl, side) {
   if (wl) { // torso direction from the 3D estimate: 1 = vertical (standing), 0 = horizontal (lying)
     const m = (a, b) => ({ x: (wl[a].x + wl[b].x) / 2, y: (wl[a].y + wl[b].y) / 2, z: (wl[a].z + wl[b].z) / 2 });
     const sh = m(11, 12), hp = m(23, 24), d = Math.hypot(sh.x - hp.x, sh.y - hp.y, sh.z - hp.z);
-    if (d > .05) C.tv = Math.abs(sh.y - hp.y) / d;
+    if (d > .05) { C.tv = Math.abs(sh.y - hp.y) / d; C.headLow = sh.y > hp.y; } // shoulders under the hips: hands on the floor, not standing
   }
   return C;
 }
@@ -3742,7 +3742,7 @@ function trackFeet(rp, C) {
 }
 /* With the hands fixed on the bar it is the body that moves. Getting on and off a dip bar bends and straightens the arms too, but then the hands
    move and the shoulders don't go down and back up. So a rep only counts if the shoulders really made the trip, both ways. */
-const FIXED = { dip: 1, pullup: -1 }, bodyPath = [];
+const FIXED = { dip: 1, pushup: 1, pullup: -1 }, bodyPath = [];
 function trackBody(C, now) { if (!FIXED[exKey] || !(Math.max(C.L.s.v, C.R.s.v) > .4)) return; bodyPath.push([now, (C.L.s.y * C.L.s.v + C.R.s.y * C.R.s.v) / (C.L.s.v + C.R.s.v)]); while (bodyPath.length > 900) bodyPath.shift(); }
 function bodyMoved(e) {
   const d = FIXED[exKey], arm = refs.get('arm'); if (!d || !(arm > 0)) return true; const q = bodyPath.filter(p => p[0] >= e.t0 - 120 && p[0] <= e.t); if (q.length < 6) return true;
@@ -3758,9 +3758,9 @@ function wentBack(rp) { // did the shoulders come back after the turn, or had yo
   const after = q.slice(i).map(p => p[1] * d).sort((a, b) => a - b); return q[i][1] * d - after[Math.min(2, after.length - 1)] > .4 * go;
 }
 /* Lifts done standing on one spot: if your body crosses the picture or gets much bigger or smaller, you're walking, not lifting. */
-const STAY_F = new Set(['fly', 'latraise', 'revfly', 'press', 'shrug']), STAY_S = new Set(['curl', 'bayes', 'pushdown', 'sapd']);
+const STAY_F = new Set(['fly', 'latraise', 'revfly', 'press', 'shrug']), STAY_S = new Set(['curl', 'bayes', 'pushdown', 'sapd']), SPOT_S = new Set([...STAY_S, 'squat', 'dip']);
 function trackSpot(rp, C) {
-  const f = STAY_F.has(exKey); if (!f && !STAY_S.has(exKey)) return;
+  const f = STAY_F.has(exKey); if (!f && !SPOT_S.has(exKey)) return;
   if (f ? !(okJ(C.L, 's') && okJ(C.R, 's')) : !okJ(C.b, 's', 'h')) return;
   (rp.spot ||= []).push([f ? (C.L.s.x + C.R.s.x) / 2 : C.b.h.x, f ? dist(C.L.s, C.R.s) : dist(C.b.s, C.b.h)]);
 }
@@ -3778,7 +3778,7 @@ function walkedIn(rp) { // the start of the rep against its end
 }
 /* When a set ends: a first or last rep done in another place, or cut off from the rest and an odd size, was you setting up or coming back to the camera. */
 function trimEnds(set) {
-  if (!(STAY_F.has(set.ex) || STAY_S.has(set.ex)) || set.fix) return 0; const mid = midOf, wide = STAY_F.has(set.ex) ? .9 : .6; let cut = 0;
+  if (!(STAY_F.has(set.ex) || SPOT_S.has(set.ex)) || set.fix) return 0; const mid = midOf, wide = STAY_F.has(set.ex) ? .9 : .6; let cut = 0;
   for (const end of [() => 0, () => set.reps.length - 1]) for (let k = 0; k < 3 && set.reps.length > 3; k++) {
     const i = end(), r = set.reps[i], o = set.reps.filter(q => q !== r && q.at), a = r.at; if (!a || o.length < 3) break;
     const x = mid(o.map(q => q.at.x)), z = mid(o.map(q => q.at.z)), m = mid(o.map(q => q.at.amp)), gaps = set.reps.slice(1).map((q, j) => q.t0 - set.reps[j].t1), g = i ? gaps[gaps.length - 1] : gaps[0];
@@ -3830,7 +3830,7 @@ function processFrame(lm, wl, now) {
   if (ev.rep && (!bodyMoved(ev.rep) || walkedIn(rep) || (rep?.feetMoved ?? 0) > FEET_MAX || ev.rep.amp < MIN_SWING * ex.count.A0)) { rep = null; ev.rep = null; }
   if (ev.rep && ex.count.kneeLimit && rep?.legMin < ex.count.kneeLimit) { rep = null; ev.rep = null; }
   // shallower than usual AND short of the lift's standard (lockout, chin over bar, depth) with the camera where it needs to be → half rep
-  if (ev.rep && !ev.rep.half && rep && ex.count.std && ex.away && rep.frames && rep.viewOk / rep.frames > .6 && !((rep.dim || 0) > .3 * rep.frames) && !rep.reached && ev.rep.amp < .8 * counter.state.typ) ev.rep.half = true;
+  if (ev.rep && !ev.rep.half && rep && ex.count.std && ex.away && rep.frames && rep.viewOk / rep.frames > .6 && !((rep.dim || 0) > .3 * rep.frames) && !rep.reached && ev.rep.amp < .68 * counter.state.typ) ev.rep.half = true;
   if (ev.rep?.shortStart && partWay()) { rep = null; ev.rep = null; }
   if (ev.rep) repCounted(ev.rep);
   if (ev.disarmed) { settlePending(); dropTentative(); }

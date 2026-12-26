@@ -1,5 +1,5 @@
 // Form Coach service worker: makes the app installable and usable offline after the first load.
-const CACHE = 'form-coach-v39';
+const CACHE = 'form-coach-v40';
 const LIBS = 'form-coach-libs-1'; // tracking models and libraries: kept when the app updates
 const SHELL = ['./', './index.html', './manifest.webmanifest', './workbench.html', './workbench.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 const CDN = /^https:\/\/(cdn\.jsdelivr\.net|storage\.googleapis\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
